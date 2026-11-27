@@ -44,8 +44,8 @@ def run_bootstrap(config: dict, feature_sets: dict, pools=("full",), n_boot: int
         classes = list(pred["class_names"])
         models[label] = {"y_true": np.asarray(pred["y_test"]), "y_pred": np.asarray(pred["y_pred"]),
                          "unknown_flags": np.asarray(pred["open_set_is_unknown"])[np.asarray(pred["is_true_unknown"])]}
-    normal, fuzzers = classes.index(config["data"]["normal_category"]), classes.index("Fuzzers")
-    point, draws = bootstrap(models, len(classes), normal, fuzzers, n_boot, seed)
+    normal = classes.index(config["data"]["normal_category"])
+    point, draws = bootstrap(models, len(classes), normal, n_boot, seed)
     cis = intervals(point, draws)
     diffs = paired_differences(point, draws, list(itertools.combinations(labels, 2)))
     metrics_dir = get_metrics_dir(config)

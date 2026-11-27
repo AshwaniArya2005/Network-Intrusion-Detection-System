@@ -36,7 +36,7 @@ from src.utils.logger import add_file_logging, get_logger
 logger = get_logger(__name__)
 
 PROTOCOLS = (("official", True), ("pooled_random", False))
-KEY_METRICS = ["accuracy", "f1", "detection_rate", "false_positive_rate", "recall_Normal", "normal_to_Fuzzers",
+KEY_METRICS = ["accuracy", "f1", "detection_rate", "false_positive_rate", "recall_Normal",
                "roc_auc_macro", "pr_auc_macro", "roc_auc_attack_vs_normal", "ece", "brier",
                "fpr_at_95_detection", "unknown_detection_rate", "false_unknown_alarm_rate", "unknown_auroc"]
 NOT_AGGREGATED = {"seed", "n_features", "n_train", "n_val", "n_test"}

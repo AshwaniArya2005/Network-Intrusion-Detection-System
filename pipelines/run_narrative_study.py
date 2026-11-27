@@ -6,7 +6,7 @@
 
 narrative  per model: the narratives of the classic and the class-relative style for the same flows, both through the dashboard's PredictionService on the same saved artifacts, audited with
            checks a-f of the explanation study and the new check g (clauses and calibrated number against independent computations). Writes narrative_<source>_<N>f_{narratives,failures,summary,calibration}.csv.
-falsepos   official-test groups (false-positive Normal flows, true Normal flows predicted Normal, true Fuzzers): deletion faithfulness, cited features, raw and calibrated confidence and what
+falsepos   test groups (false-positive Normal flows, true Normal flows predicted Normal, true flows of the false-positive sink class): deletion faithfulness, cited features, raw and calibrated confidence and what
            separates a false positive from a correct flow. Writes narrative_falsepos_<N>f_{faithfulness,groups,features,separation}.csv.
 """
 from __future__ import annotations
@@ -134,10 +134,16 @@ def run_narrative(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, sour
 
 # ---------------------------------------------------------------- Step 2: false-positive explanations
 def group_masks(true_labels: np.ndarray, fine: np.ndarray, pred_labels: np.ndarray, normal: str) -> dict[str, np.ndarray]:
-    """FP-attack (true Normal predicted as an attack), FP-Fuzzers (predicted Fuzzers), TN (true Normal predicted Normal) and TP-Fuzzers (true Fuzzers predicted Fuzzers)."""
+    """FP-attack (true Normal predicted as an attack), TN (true Normal predicted Normal) and, for the attack class most often predicted for true Normal flows (the false-positive
+    "sink"), FP-<sink> (true Normal predicted <sink>) and TP-<sink> (true <sink> predicted <sink>)."""
     true_normal = true_labels == normal
-    return {"FP-attack": true_normal & (pred_labels != normal), "FP-Fuzzers": true_normal & (pred_labels == "Fuzzers"), "TN": true_normal & (pred_labels == normal),
-            "TP-Fuzzers": (fine == "Fuzzers") & (pred_labels == "Fuzzers")}
+    fp = true_normal & (pred_labels != normal)
+    masks = {"FP-attack": fp, "TN": true_normal & (pred_labels == normal)}
+    if fp.any():
+        sink = pd.Series(pred_labels[fp]).mode().iloc[0]
+        masks[f"FP-{sink}"] = true_normal & (pred_labels == sink)
+        masks[f"TP-{sink}"] = (fine == sink) & (pred_labels == sink)
+    return masks
 
 
 def atypicality(parsed: dict) -> float:
@@ -209,7 +215,7 @@ def run_falsepos(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, group
                            "share_flagged_unknown": float(flagged[pick].mean()), "mean_cited_features_class_relative": float(np.mean([len([r for r in p["reasons"] if r[0]]) for p in parsed])),
                            "atypicality_mean": float(np.nanmean(atyp)) if (~np.isnan(atyp)).any() else float("nan"), "atypicality_defined": int((~np.isnan(atyp)).sum())})
             scores[name] = {"raw": 1 - proba[pick].max(axis=1), "calibrated": 1 - calibrated[pick], "atypicality": atyp}
-        for pos, neg in (("FP-Fuzzers", "TP-Fuzzers"), ("FP-attack", "TN")):
+        for pos, neg in [*((k, "TP-" + k[3:]) for k in scores if k.startswith("FP-") and k != "FP-attack"), ("FP-attack", "TN")]:
             if pos not in scores or neg not in scores:
                 continue
             for score in ("raw", "calibrated", "atypicality"):
@@ -230,7 +236,7 @@ def save(config: dict, name: str, label: str, tables: dict[str, pd.DataFrame]) -
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--part", required=True, choices=["narrative", "falsepos"])
-    parser.add_argument("--pools", nargs="*", default=["full"], help="default: the primary pool 48 (full); add base (40) or full_no_ttl (45) for the comparison pools")
+    parser.add_argument("--pools", nargs="*", help="default: tier_study.pools (base, the 83-feature pool); no_dst_port is the comparison pool")
     parser.add_argument("--seeds", nargs="*", type=int)
     parser.add_argument("--source", choices=["test", "validation"], default="test")
     args = parser.parse_args()
@@ -238,7 +244,7 @@ def main() -> None:
     require_xgboost(config, "the narrative study")
     add_file_logging(str(resolve_path(config["logging"]["log_file"])))
     seeds = tuple(args.seeds) if args.seeds else SEEDS
-    for pool in args.pools:
+    for pool in args.pools or config["tier_study"]["pools"]:
         label = pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
         if args.part == "narrative":
             save(config, args.source, label, run_narrative(config, feature_sets, pool, seeds, args.source))

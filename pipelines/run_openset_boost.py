@@ -1,11 +1,11 @@
 """Try to improve zero-day (open-set) detection (protocol: results/02_novelty1_open_set.md, section `Source: open_set_boost_protocol.md`). XGBoost, flat model, official split, ZERO-SHOT.
 
-    python pipelines/run_openset_boost.py --idea calibration|perclass|ensemble|distance|oe [--pools full base]   (default: the primary pool 48 only) [--seeds 42 43 44 45 46] [--specs ...]
-    python pipelines/run_openset_boost.py --idea selection   # pseudo-unknown validation of every individual score (inner models without Reconnaissance / Generic)
+    python pipelines/run_openset_boost.py --idea calibration|perclass|ensemble|distance|oe [--pools base]   (default: tier_study.pools) [--seeds 42 43 44 45 46] [--specs ...]
+    python pipelines/run_openset_boost.py --idea selection   # pseudo-unknown validation of every individual score (inner models without each of open_set.inner_classes)
     python pipelines/run_openset_boost.py --idea combo       # rank-average of the two best individual scores by that selection
     python pipelines/run_openset_boost.py --idea iforest     # the isolation-forest sign check
 
-Each idea is evaluated on the same held-out sets as the open-set study: Worms + Shellcode, the nine leave-one-class-out classes and the Overlap-Group-1 trio, thresholds fixed at 5% false-Unknown on the
+Each idea is evaluated on the same held-out sets as the open-set study: the configured unknown set, the leave-one-class-out classes and the held-out group, thresholds fixed at 5% false-Unknown on the
 known threshold half of block-grouped validation. Files go under results/metrics/xgboost/ with the pool size in the name (open_set_boost_<idea>_<N>f_<kind>.csv).
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from pipelines.run_open_set_study import (
-    CANDIDATES, INNER_CLASSES, TARGET, OpenSetRun, curve_rows, rotation_specs, source_rows, zero_day_rows, zero_sets_of,
+    CANDIDATES, TARGET, OpenSetRun, curve_rows, rotation_specs, source_rows, zero_day_rows, zero_sets_of,
 )
 from pipelines.run_tier_study import prepare
 from src.fpr_methods import apply_temperature, fit_temperature
@@ -51,12 +51,12 @@ BASELINES = ["msp", "entropy"]
 ELIGIBLE = ["msp", "entropy", "msp_cal", "entropy_cal", "ens_mi", "ens_var", "ens_msp", "knn", "maha", "oe_pu"]    # the individual scores the combination may use
 MEMBER = {"subsample": 0.7, "colsample_bytree": 0.7, "n_estimators": 150, "learning_rate": 0.2}
 ENSEMBLE_SIZE, KNN_K, KNN_REFERENCE = 5, 10, 20000
-WORMS_SHELLCODE = ("Worms + Shellcode", ["Worms", "Shellcode"])
+MAIN_UNKNOWN = ("Configured unknown set", list(load_config()["data"]["unknown_attack_categories"]))   # the held-out zero-day families of data.unknown_attack_categories
 
 
 def specs_for(names: list[str] | None = None) -> list[tuple[str, list[str]]]:
-    """The held-out sets: Worms + Shellcode, the nine rotation classes and the trio (or the subset named in `names`)."""
-    every = [WORMS_SHELLCODE, *rotation_specs()]
+    """The held-out sets: the configured unknown set, the rotation classes and the group (or the subset named in `names`)."""
+    every = [MAIN_UNKNOWN, *rotation_specs(None, load_config())]
     return every if not names else [s for s in every if s[0] in names]
 
 
@@ -190,7 +190,7 @@ def prepare_run(config: dict, feature_sets: dict, pool: str, seed: int, held: li
 
 def run_idea(config: dict, feature_sets: dict, pool: str, idea: str, seeds, specs, save=None) -> dict[str, pd.DataFrame]:
     """One idea over every held-out set and seed. Rows: `runs` (per score and zero-day set), `diagnostics` (per run: temperature / ECE, ensemble-free, outlier-exposure recall cost),
-    and for Worms + Shellcode the review-queue `curve` and the flagged-bucket `composition`."""
+    and for the configured unknown set the review-queue `curve` and the flagged-bucket `composition`."""
     runs, curve, composition, diagnostics, checks = [], [], [], [], []
     names = [*BASELINES, *SCORE_NAMES.get(idea, [])] if idea != "iforest" else ["msp"]
     for held_name, held in specs:
@@ -215,14 +215,14 @@ def run_idea(config: dict, feature_sets: dict, pool: str, idea: str, seeds, spec
                 elif idea == "iforest":
                     add_distance(run, seed)
                     checks += [{**r, "held_out": held_name} for r in iforest_rows(run, label, seed)]
-            sets_of_zero = zero_sets_of(splits.unknown) if held_name == WORMS_SHELLCODE[0] else {held_name: np.ones(len(splits.unknown), bool)}
+            sets_of_zero = zero_sets_of(splits.unknown) if held_name == MAIN_UNKNOWN[0] else {held_name: np.ones(len(splits.unknown), bool)}
             twin = float(exact_twin_mask(splits.unknown, pd.concat([splits.train, splits.val, splits.test], ignore_index=True), features).mean())
             rows = zero_day_rows(run, label, seed, sets_of_zero, run_names)
             rename = {"msp": "noP_msp", "entropy": "noP_entropy"} if idea == "oe" else {}
             runs += [{**r, "score": rename.get(r["score"], r["score"]), "held_out": held_name, "exact_twin_share_in_known": twin} for r in rows]
             if extra:
                 diagnostics.append({"pool": label, "seed": seed, "held_out": held_name, **extra})
-            if held_name == WORMS_SHELLCODE[0]:
+            if held_name == MAIN_UNKNOWN[0]:
                 curve += [{**r, "score": rename.get(r["score"], r["score"])} for r in curve_rows(run, label, seed, run_names)]
                 composition += [{**r, "score": rename.get(r["score"], r["score"])} for r in composition_rows(run, label, seed, held_name, run_names)]
             logger.info(f"[boost {idea} {label}] held out {held_name} seed={seed} done")
@@ -259,7 +259,7 @@ def run_pass(config: dict, feature_sets: dict, pool: str, seeds, specs, selectio
             add_distance(run, seed)
             if combo_here:
                 add_combination(run, chosen)
-            is_ws = held_name == WORMS_SHELLCODE[0]
+            is_ws = held_name == MAIN_UNKNOWN[0]
             zero = zero_sets_of(splits.unknown) if is_ws else {held_name: np.ones(len(splits.unknown), bool)}
             twin = float(exact_twin_mask(splits.unknown, pd.concat([splits.train, splits.val, splits.test], ignore_index=True), features).mean())
             rows = [{**r, "held_out": held_name, "exact_twin_share_in_known": twin, **({"combo_of": "+".join(chosen)} if combo_here else {})} for r in zero_day_rows(run, label, seed, zero, every)]
@@ -299,7 +299,7 @@ def inner_scores(config: dict, feature_sets: dict, pool: str, seed: int, x_class
 def run_selection(config: dict, feature_sets: dict, pool: str, seeds) -> pd.DataFrame:
     rows = []
     for seed in seeds:
-        for x_class in INNER_CLASSES:
+        for x_class in config["open_set"]["inner_classes"]:
             label, scores = inner_scores(config, feature_sets, pool, seed, x_class)
             rows += [{"pool": label, "seed": seed, "inner_class": x_class, "score": n, "pseudo_auroc": unknown_auroc(k, u), "n_pseudo": int(len(u))} for n, (k, u) in scores.items()]
             logger.info(f"[boost selection {label}] seed={seed} inner={x_class} done")
@@ -340,13 +340,13 @@ def run_combo(config: dict, feature_sets: dict, pool: str, seeds, specs, selecti
             add_distance(run, seed)
             add_combination(run, chosen)
             names = list(dict.fromkeys([*BASELINES, *chosen, "combo", *(SCORE_NAMES["oe"] if uses_oe else [])]))   # the Unknown-class scores are recorded too: one pass serves `oe` and `combo`
-            sets_of_zero = zero_sets_of(splits.unknown) if held_name == WORMS_SHELLCODE[0] else {held_name: np.ones(len(splits.unknown), bool)}
+            sets_of_zero = zero_sets_of(splits.unknown) if held_name == MAIN_UNKNOWN[0] else {held_name: np.ones(len(splits.unknown), bool)}
             rename = {"msp": "noP_msp", "entropy": "noP_entropy"} if uses_oe else {}
             rows = zero_day_rows(run, label, seed, sets_of_zero, names)
             twin = float(exact_twin_mask(splits.unknown, pd.concat([splits.train, splits.val, splits.test], ignore_index=True), features).mean())
             runs += [{**r, "score": rename.get(r["score"], r["score"]), "held_out": held_name, "exact_twin_share_in_known": twin, "combo_of": "+".join(chosen)} for r in rows]
             diagnostics.append({"pool": label, "seed": seed, "held_out": held_name, "combo_of": "+".join(chosen), **extra})
-            if held_name == WORMS_SHELLCODE[0]:
+            if held_name == MAIN_UNKNOWN[0]:
                 curve += [{**r, "score": rename.get(r["score"], r["score"])} for r in curve_rows(run, label, seed, names)]
                 composition += [{**r, "score": rename.get(r["score"], r["score"])} for r in composition_rows(run, label, seed, held_name, names)]
             logger.info(f"[boost combo {label}] held out {held_name} seed={seed} done")
@@ -376,15 +376,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--idea", required=True, choices=[*SCORE_NAMES, "selection", "combo", "iforest", "pass"],
                         help="pass = ideas 1-4, the isolation-forest check and (when the selection file exists and needs no Unknown-class model) the combination, from one base model per run")
-    parser.add_argument("--pools", nargs="*", default=["full"], help="default: the primary pool 48 (full); add base (40) or full_no_ttl (45) for the comparison pools")
+    parser.add_argument("--pools", nargs="*", help="default: tier_study.pools (base, the 83-feature pool); no_dst_port is the comparison pool")
     parser.add_argument("--seeds", nargs="*", type=int)
-    parser.add_argument("--specs", nargs="*", help="held-out sets by name (default: Worms + Shellcode, the nine classes and the trio)")
+    parser.add_argument("--specs", nargs="*", help="held-out sets by name (default: the configured unknown set, the rotation classes and the group)")
     args = parser.parse_args()
     config, feature_sets = load_config(), load_feature_sets()
     require_xgboost(config, "the open-set boost study")
     add_file_logging(str(resolve_path(config["logging"]["log_file"])))
     seeds = args.seeds or config["tier_study"]["seeds"]
-    for pool in args.pools:
+    for pool in args.pools or config["tier_study"]["pools"]:
         label = pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
         if args.idea == "selection":
             df = run_selection(config, feature_sets, pool, seeds)

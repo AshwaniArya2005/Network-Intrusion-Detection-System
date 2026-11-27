@@ -13,7 +13,7 @@ CUES = ["extremely high", "unusually high", "elevated", "extremely low", "unusua
 HIGH, LOW = {"extremely high", "unusually high", "elevated"}, {"extremely low", "unusually low", "reduced"}
 Z_BOUNDARIES = (-2.5, -1.0, -0.3, 0.3, 1.0, 2.5)
 UNRECOGNIZED = "an unrecognized (potential zero-day) pattern"
-CLASS_NAMES = ("Normal", "Analysis", "Backdoor", "DoS", "Exploits", "Fuzzers", "Generic", "Reconnaissance", "Worms", "Shellcode", "Overlap-Group-1", "Overlap-Group-2")
+CLASS_NAMES = ("Normal", "DoS Hulk", "DoS GoldenEye", "DoS Slowloris", "DoS Slowhttptest", "DDoS", "Portscan", "FTP-Patator", "SSH-Patator", "Botnet", "Web Attack", "Infiltration", "Heartbleed")
 
 
 def description_of(feature: str) -> str:

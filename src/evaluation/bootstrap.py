@@ -10,12 +10,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-METRICS = ["accuracy", "f1", "detection_rate", "false_positive_rate", "normal_to_Fuzzers", "unknown_detection_rate"]
+METRICS = ["accuracy", "f1", "detection_rate", "false_positive_rate", "unknown_detection_rate"]
 
 
-def confusion_metrics(cm: np.ndarray, normal: int, fuzzers: int) -> dict[str, float]:
-    """accuracy, macro F1 (over every class), attack-vs-normal detection / false-positive rate and the share of
-    Normal flows predicted Fuzzers from one confusion matrix (rows = true, columns = predicted)."""
+def confusion_metrics(cm: np.ndarray, normal: int) -> dict[str, float]:
+    """accuracy, macro F1 (over every class), attack-vs-normal detection / false-positive rate
+    from one confusion matrix (rows = true, columns = predicted)."""
     tp = np.diag(cm).astype(float)
     denominator = 2 * tp + (cm.sum(axis=0) - tp) + (cm.sum(axis=1) - tp)
     attack = np.arange(len(cm)) != normal
@@ -23,16 +23,15 @@ def confusion_metrics(cm: np.ndarray, normal: int, fuzzers: int) -> dict[str, fl
     return {"accuracy": tp.sum() / max(cm.sum(), 1),
             "f1": float(np.mean(np.where(denominator > 0, 2 * tp / np.maximum(denominator, 1), 0.0))),
             "detection_rate": cm[np.ix_(attack, attack)].sum() / max(cm[attack].sum(), 1),
-            "false_positive_rate": cm[normal, attack].sum() / normal_total,
-            "normal_to_Fuzzers": cm[normal, fuzzers] / normal_total}
+            "false_positive_rate": cm[normal, attack].sum() / normal_total}
 
 
-def _metrics(y_true: np.ndarray, y_pred: np.ndarray, n_classes: int, normal: int, fuzzers: int, flags: np.ndarray) -> dict[str, float]:
+def _metrics(y_true: np.ndarray, y_pred: np.ndarray, n_classes: int, normal: int, flags: np.ndarray) -> dict[str, float]:
     cm = np.bincount(y_true * n_classes + y_pred, minlength=n_classes ** 2).reshape(n_classes, n_classes)
-    return {**confusion_metrics(cm, normal, fuzzers), "unknown_detection_rate": float(flags.mean())}
+    return {**confusion_metrics(cm, normal), "unknown_detection_rate": float(flags.mean())}
 
 
-def bootstrap(models: dict[str, dict], n_classes: int, normal: int, fuzzers: int, n_boot: int = 1000, seed: int = 0
+def bootstrap(models: dict[str, dict], n_classes: int, normal: int, n_boot: int = 1000, seed: int = 0
               ) -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
     """`models`: name -> {"y_true", "y_pred" (encoded known test rows, identical rows for every model), "unknown_flags"
     (bool per zero-day row: flagged Unknown)}. Returns (point estimates indexed by model, {model: draws}) with one row
@@ -48,8 +47,8 @@ def bootstrap(models: dict[str, dict], n_classes: int, normal: int, fuzzers: int
     for _ in range(n_boot):
         idx, idx_unknown = rng.integers(0, n, n), rng.integers(0, n_unknown, n_unknown)
         for name, m in models.items():
-            draws[name].append(_metrics(m["y_true"][idx], m["y_pred"][idx], n_classes, normal, fuzzers, m["unknown_flags"][idx_unknown]))
-    point = pd.DataFrame({name: _metrics(m["y_true"], m["y_pred"], n_classes, normal, fuzzers, m["unknown_flags"])
+            draws[name].append(_metrics(m["y_true"][idx], m["y_pred"][idx], n_classes, normal, m["unknown_flags"][idx_unknown]))
+    point = pd.DataFrame({name: _metrics(m["y_true"], m["y_pred"], n_classes, normal, m["unknown_flags"])
                           for name, m in models.items()}).T[METRICS]
     return point, {name: pd.DataFrame(rows)[METRICS] for name, rows in draws.items()}
 

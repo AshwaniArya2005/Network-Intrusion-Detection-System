@@ -14,7 +14,7 @@ import pandas as pd
 from sklearn.neighbors import NearestNeighbors
 
 EPS = 1e-12
-PSEUDO_ORDER = ("Reconnaissance", "Generic", "Fuzzers", "Exploits")
+PSEUDO_ORDER = ("Portscan", "DDoS", "DoS Hulk", "FTP-Patator")   # large known classes, in the order they are drawn as pseudo-unknowns for outlier exposure
 
 
 def per_class_thresholds(scores: np.ndarray, predicted: np.ndarray, n_classes: int, target: float, min_rows: int = 30) -> np.ndarray:
