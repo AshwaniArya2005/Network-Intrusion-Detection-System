@@ -8,6 +8,7 @@ dashboard) is runnable end-to-end without the real data for development/testing.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -266,3 +267,96 @@ def load_cic_common(cic_path: str | Path, cache_path: str | Path | None = None, 
         df.to_parquet(cache, index=False)
         logger.info(f"Cached {len(df)} rows to {cache}")
     return df
+
+
+# ---------------------------------------------------------------------------------------------
+# Corrected CIC-IDS2017 (Liu et al., CNS 2022 "improved" release): the project's primary dataset.
+# ---------------------------------------------------------------------------------------------
+CIC_IMPROVED_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"]
+# Identifiers and bookkeeping that are never model features (IPs / source port / flow id identify the lab setup, not the behaviour).
+CIC_IMPROVED_NON_FEATURES = {"id", "flow_id", "src_ip", "dst_ip", "src_port", "timestamp", "label", "attempted_category"}
+SPLIT_PROTOCOLS = ("temporal", "daynormal", "random")
+
+
+def _snake(col: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", col.strip().lower()).strip("_")
+
+
+def _assign_split(y: pd.Series, ts: pd.Series, protocol: str, seed: int, normal: str = "Normal") -> np.ndarray:
+    """"train" / "test" / "gap" per row. The pipeline carves its own validation set out of "train", so the temporal cuts are 75 | 1% gap | 24%.
+      temporal   per class, flows in time order: first 75% train, 1% gap, last 24% test (a flow never has a near neighbour on the other side)
+      daynormal  as temporal for attacks; Normal flows of Mon-Wed train, Thu-Fri test (Normal drift across days, UNSW's failure mode)
+      random     stratified random 75 / 25 (optimistic: neighbouring flows leak across the split; kept as the reference)"""
+    if protocol not in SPLIT_PROTOCOLS:
+        raise ValueError(f"data.split_protocol must be one of {SPLIT_PROTOCOLS}, got {protocol!r}")
+    part = np.full(len(y), "gap", dtype=object)
+    rng = np.random.default_rng(seed)
+    dow = ts.dt.dayofweek.values
+    for _, idx in y.groupby(y).groups.items():
+        idx = np.asarray(idx)
+        if protocol == "daynormal" and y.values[idx[0]] == normal:
+            part[idx[dow[idx] <= 2]], part[idx[dow[idx] >= 3]] = "train", "test"
+            continue
+        if protocol == "random":
+            idx, cuts = rng.permutation(idx), (0.75, 0.75)
+        else:
+            idx, cuts = idx[np.argsort(ts.values[idx], kind="stable")], (0.75, 0.76)
+        a, c = (int(len(idx) * f) for f in cuts)
+        part[idx[:a]], part[idx[c:]] = "train", "test"
+    return part
+
+
+def load_cic_improved(raw_dir: str | Path, label_map: dict[str, str] | None = None, attempted: str = "benign", split_protocol: str = "temporal",
+                      max_train_per_class: int | None = None, seed: int = 42, drop_duplicates: bool = True) -> pd.DataFrame:
+    """Load the corrected CIC-IDS2017 day files (data/raw/cic2017_improved/{monday..friday}.csv, see scripts/download_datasets.py).
+
+    Returns the same frame shape as `load_unsw`: native CICFlowMeter feature columns (snake_case), `attack_cat`, `label` (0 Normal / 1 attack) and
+    `split` ("train" / "test"), rows in time order. `label_map` renames/merges raw labels (e.g. "Infiltration - Portscan" -> "Portscan").
+    `attempted`: the authors' "Attempted" flows (intended attacks showing no malicious behaviour; never a class of their own) become Normal
+    ("benign", their recommendation when in doubt) or are removed ("drop"). Exact duplicates (features + label) are dropped. `max_train_per_class`
+    caps every class of the TRAIN split (random, seeded; the test split is never subsampled) to bound the cost of the many-fit studies."""
+    if attempted not in ("benign", "drop"):
+        raise ValueError(f"data.attempted must be 'benign' or 'drop', got {attempted!r}")
+    raw_dir = Path(raw_dir)
+    files = [raw_dir / f"{d}.csv" for d in CIC_IMPROVED_DAYS]
+    missing = [str(f) for f in files if not f.exists()]
+    if missing:
+        raise FileNotFoundError(f"Corrected CIC-IDS2017 files not found: {missing}. See scripts/download_datasets.py for the download.")
+    logger.info(f"Loading corrected CIC-IDS2017 from {raw_dir}")
+    df = pd.concat([pd.read_csv(f, low_memory=False) for f in files], ignore_index=True)
+    df.columns = [_snake(c) for c in df.columns]
+    ts = pd.to_datetime(df["timestamp"])
+    attempted_mask = df["attempted_category"] != -1
+    label = df["label"].str.strip().where(~attempted_mask, "BENIGN").replace({"BENIGN": "Normal"}).replace(label_map or {})
+    features = [c for c in df.columns if c not in CIC_IMPROVED_NON_FEATURES]
+    X = df[features].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan).astype("float32")
+    out = X.assign(attack_cat=label.values, label=(label != "Normal").astype(int).values, _ts=ts.values)
+    if attempted == "drop":
+        out = out[~attempted_mask.values]
+        logger.info(f"Dropped {int(attempted_mask.sum())} 'Attempted' flows")
+    out = out.sort_values("_ts", kind="stable").reset_index(drop=True)
+    n_before = len(out)
+    if drop_duplicates:
+        out = out.drop_duplicates(subset=features + ["attack_cat"], keep="first").reset_index(drop=True)
+    logger.info(f"Dropped {n_before - len(out)} exact duplicate rows ({n_before} -> {len(out)})")
+    out["split"] = _assign_split(out["attack_cat"], pd.Series(pd.to_datetime(out["_ts"])), split_protocol, seed)
+    out = out[out["split"] != "gap"].drop(columns="_ts")
+    if max_train_per_class:
+        rng = np.random.default_rng(seed)
+        keep = np.ones(len(out), dtype=bool)
+        train_pos = np.flatnonzero((out["split"] == "train").values)
+        for cls, pos in pd.Series(train_pos).groupby(out["attack_cat"].values[train_pos]):
+            if len(pos) > max_train_per_class:
+                keep[rng.choice(pos.values, size=len(pos) - max_train_per_class, replace=False)] = False
+        out = out[keep]
+    logger.info(f"CIC-IDS2017 split '{split_protocol}': " + ", ".join(f"{k}={v}" for k, v in out["split"].value_counts().items()))
+    return out.reset_index(drop=True)
+
+
+def load_dataset(config: dict) -> pd.DataFrame:
+    """The project's dataset, per `config`: corrected CIC-IDS2017 with the label map / Attempted handling / split protocol / train cap of the `data` section."""
+    from src.utils.config_loader import resolve_path
+    data = config["data"]
+    return load_cic_improved(resolve_path(config["paths"]["cic_improved_dir"]), label_map=data.get("label_map"), attempted=data.get("attempted", "benign"),
+                             split_protocol=data.get("split_protocol", "temporal"), max_train_per_class=data.get("max_train_per_class"),
+                             seed=config["project"]["seed"])
