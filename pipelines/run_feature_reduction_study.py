@@ -1,0 +1,360 @@
+"""Feature-reduction study on the corrected CIC-IDS2017: how far can the feature set shrink without losing closed-set performance, zero-day detection or explanation stability?
+
+    python pipelines/run_feature_reduction_study.py --step rank                       # rank the features once (training data of the seed-42 split only)
+    python pipelines/run_feature_reduction_study.py --step run [--seeds 42 43 ...] [--parts ranked baselines dstport original probe] [--smoke]
+
+Arms (all trained with the same hyperparameters, split, validation threshold procedure and test set; the ranking is computed once and shared by every seed):
+  A_decorr       pool of ~53 features: the 83 CICFlowMeter features minus those correlated above `feature_reduction.corr_threshold` with a better-ranked one; ranked by mutual
+                 information on a CLASS-BALANCED training sample. Tiers: the whole pool and the top-N of `feature_reduction.tiers`.            (part: ranked)
+  A baselines    on the same pool and tiers: `random_draws` random subsets per (seed, tier) and the worst-N features of the ranking.            (part: baselines)
+  C_no_dst_port  arm A without dst_port (a service identifier that can act as a shortcut), same tiers; plus a dst_port-only reference fit.  (part: dstport)
+  D_original83   the original design: all 83 features, mutual information on a random 20k-row sample, no decorrelation.                         (part: original)
+  probe          mechanism probe on arm A: each feature ranked 21-30 removed one at a time from the 30-feature tier / added one at a time to the 20-feature tier. (part: probe)
+
+Outputs (all under feature_reduction.out_dir; nothing outside it is written):
+  rankings/            the rankings, the dropped (redundant) features with the feature they duplicate, ranking_meta.json
+  fits.csv             one row per trained model: every metric, per-class precision / recall / F1 / ROC-AUC / PR-AUC, open-set numbers, per-family zero-day detection, the feature list
+  confusion_long.csv   the test confusion matrix of every fit (counts)
+  unknown_routing.csv  where the held-out zero-day flows go: per family, the known class the closed-set model predicts and how many are flagged Unknown
+  shap_importance.csv  mean |SHAP| per feature of every ranked fit
+  curves_seed42.npz    thinned ROC and precision-recall curves of the seed-42 ranked fits
+  class_mapping.json, run_manifest.json
+A run resumes where it stopped: finished (arm, method, tier, draw, variant, seed) fits are skipped.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import auc, precision_recall_curve, roc_curve
+
+from pipelines.run_tier_study import model_config, shap_with_bootstrap
+from pipelines.train_pipeline import block_validation_splits, load_split_data, train_and_evaluate
+from src.data_loader import load_dataset
+from src.feature_selection import (balanced_decorrelated_ranking, class_balanced_sample, compute_feature_ranking, data_signature,
+                                   decorrelate_ranking)
+from src.preprocessing import Preprocessor
+from src.utils.config_loader import choose_pool, load_config, load_feature_sets, resolve_path
+from src.utils.logger import add_file_logging, get_logger
+
+logger = get_logger(__name__)
+
+ARMS = {"A_decorr": "A_decorr_balanced.csv", "C_no_dst_port": "C_no_dst_port.csv", "D_original83": "D_original83.csv"}
+ALL_PARTS = ["ranked", "baselines", "dstport", "original", "probe"]
+KEY = ["arm", "method", "tier", "draw", "variant", "seed"]
+
+
+# ------------------------------------------------------------------ small helpers
+def out_dir_of(config: dict, override: str | None = None) -> Path:
+    d = resolve_path(override or config["feature_reduction"]["out_dir"])
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def frame_hash(df: pd.DataFrame, columns: list[str]) -> str:
+    """Order-sensitive hash of the given columns of `df`: equal hashes mean the same rows with the same values in the same order."""
+    h = pd.util.hash_pandas_object(df[columns].reset_index(drop=True), index=False).to_numpy()
+    return hashlib.sha256(h.tobytes()).hexdigest()[:16]
+
+
+def file_sha(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+
+
+def append_csv(path: Path, rows: list[dict]) -> None:
+    """Append rows to a CSV; a file keeps the columns it was created with (an unexpected new column is an error, not a silent schema change)."""
+    if not rows:
+        return
+    df = pd.DataFrame(rows)
+    if Path(path).exists():
+        cols = list(pd.read_csv(path, nrows=0).columns)
+        extra = [c for c in df.columns if c not in cols]
+        if extra:
+            raise RuntimeError(f"{Path(path).name}: unexpected new columns {extra}")
+        df.reindex(columns=cols).to_csv(path, mode="a", header=False, index=False)
+    else:
+        df.to_csv(path, index=False)
+
+
+def seed_data(config: dict, feature_sets: dict, seed: int):
+    """(config, feature_sets, splits) of one seed: the dataset is loaded once; the seed changes the model, the per-class training cap sample and the validation blocks.
+    The temporal train/test split itself does not depend on the seed. Same procedure as run_tier_study.prepare, without its second dataset load."""
+    cfg = model_config(copy.deepcopy(config), "xgboost", seed)
+    df = load_dataset(cfg)
+    splits = load_split_data(cfg, use_official_split=True, df=df)
+    splits = block_validation_splits(cfg, splits, seed, cfg["tier_study"]["block_size"], cfg["tier_study"]["buffer"], df=df)
+    cfg, sets = choose_pool(cfg, feature_sets, splits.train.columns)
+    return cfg, sets, splits
+
+
+# ------------------------------------------------------------------ step: rank
+def build_rankings(config: dict, feature_sets: dict, out: Path) -> dict:
+    """Rank the features using the TRAINING part of the seed-42 block-grouped split only (never validation, test or zero-day rows)."""
+    fr = config["feature_reduction"]
+    seed = fr["ranking_seed"]
+    cfg, sets, splits = seed_data(config, feature_sets, seed)
+    train, pool, target = splits.train, list(sets["feature_pool"]), cfg["data"]["target_column"]
+    rdir = out / "rankings"
+    rdir.mkdir(exist_ok=True)
+
+    mi, kept, dropped, counts = balanced_decorrelated_ranking(train, pool, target, fr["ranking_per_class"], fr["corr_threshold"], seed)
+    kept.rename("mi").rename_axis("feature").reset_index().to_csv(rdir / ARMS["A_decorr"], index=False)
+    mi.rename("mi").rename_axis("feature").reset_index().to_csv(rdir / "A_mi_all_features.csv", index=False)
+    dropped.to_csv(rdir / "A_dropped_features.csv", index=False)
+    if "dst_port" not in kept.index or (dropped["kept_twin"] == "dst_port").any():
+        raise RuntimeError("arm C assumes dst_port is kept and duplicates no dropped feature (mutual information is per feature, so removing it leaves every other score unchanged)")
+    kept.drop("dst_port").rename("mi").rename_axis("feature").reset_index().to_csv(rdir / ARMS["C_no_dst_port"], index=False)
+
+    original = compute_feature_ranking(train, pool, target, max_rows=cfg["feature_selection"]["ranking_max_rows"], seed=seed)
+    original.rename("mi").rename_axis("feature").reset_index().to_csv(rdir / ARMS["D_original83"], index=False)
+    old = resolve_path("results/rankings/feature_ranking_mutual_info_blockval.csv")
+    matches_old = bool(old.exists() and list(pd.read_csv(old)["feature"]) == list(original.index))
+
+    sample = class_balanced_sample(train, target, fr["ranking_per_class"], seed)
+    X, _ = Preprocessor(feature_list=pool, target_column=target).fit(sample).transform(sample)
+    sensitivity = {str(t): int(len(decorrelate_ranking(mi, X, pool, t)[0])) for t in (0.90, 0.95, 0.99)}
+    meta = {"ranking_seed": seed, "n_train_rows": int(len(train)), "train_rows_per_class": train[target].value_counts().sort_index().to_dict(),
+            "ranking_sample_rows_per_class": {k: int(v) for k, v in counts.items()}, "corr_threshold": fr["corr_threshold"], "pool_size_before": len(pool),
+            "pool_size_after_A": int(len(kept)), "kept_features_by_threshold": sensitivity, "n_dropped": int(len(dropped)),
+            "original_ranking_reproduces_earlier_tier_study_ranking": matches_old, "train_signature": data_signature(train, seed, "feature_reduction"),
+            "uses": "training split only (the validation, test and zero-day rows are never read)"}
+    (rdir / "ranking_meta.json").write_text(json.dumps(meta, indent=2))
+    logger.info(f"Rankings written to {rdir}: pool {len(pool)} -> {len(kept)} features after decorrelation at {fr['corr_threshold']}; sensitivity {sensitivity}; "
+                f"original ranking matches the earlier tier-study ranking: {matches_old}")
+    return meta
+
+
+def load_rankings(out: Path) -> dict[str, list[str]]:
+    rdir = out / "rankings"
+    missing = [f for f in ARMS.values() if not (rdir / f).exists()]
+    if missing:
+        raise FileNotFoundError(f"rankings missing in {rdir}: {missing}; run --step rank first")
+    return {arm: list(pd.read_csv(rdir / f)["feature"]) for arm, f in ARMS.items()}
+
+
+# ------------------------------------------------------------------ step: run
+def make_jobs(seed: int, rk: dict[str, list[str]], fr: dict, parts: list[str], smoke: bool):
+    tiers = [15] if smoke else list(fr["tiers"])
+    draws = 1 if smoke else fr["random_draws"]
+    A, C, D = rk["A_decorr"], rk["C_no_dst_port"], rk["D_original83"]
+
+    def ranked(arm, ranking):
+        for t in ["all", *tiers]:
+            n = len(ranking) if t == "all" else min(t, len(ranking))
+            yield dict(arm=arm, method="ranked", tier=n, draw=0, variant="", features=ranking[:n], shap=True)
+
+    if "ranked" in parts:
+        yield from ranked("A_decorr", A)
+    if "baselines" in parts:
+        for n in tiers:
+            for d in range(draws):
+                pick = set(np.random.default_rng([seed, n, d, 20261127]).choice(A, size=n, replace=False))
+                yield dict(arm="A_decorr", method="random", tier=n, draw=d, variant="", features=[f for f in A if f in pick], shap=False)
+            yield dict(arm="A_decorr", method="worst", tier=n, draw=0, variant="", features=A[-n:], shap=False)
+    if "dstport" in parts:
+        yield from ranked("C_no_dst_port", C)
+        yield dict(arm="A_decorr", method="port_only", tier=1, draw=0, variant="dst_port", features=["dst_port"], shap=False)
+    if "original" in parts:
+        yield from ranked("D_original83", D)
+    if "probe" in parts:
+        lo, hi = fr["probe"]["low_tier"], fr["probe"]["high_tier"]
+        candidates = A[lo:hi]                      # the features ranked lo+1 .. hi
+        for f in (candidates[:1] if smoke else candidates):
+            yield dict(arm="A_decorr", method="probe_drop", tier=hi - 1, draw=0, variant=f, features=[x for x in A[:hi] if x != f], shap=False)
+            yield dict(arm="A_decorr", method="probe_add", tier=lo + 1, draw=0, variant=f, features=A[:lo] + [f], shap=False)
+
+
+def thin(x: np.ndarray, y: np.ndarray, n: int = 400):
+    idx = np.unique(np.linspace(0, len(x) - 1, n).astype(int))
+    return x[idx].astype("float32"), y[idx].astype("float32")
+
+
+class Run:
+    """Per-process state: output paths, the fits already done, the class mapping and the test-set identity seen so far."""
+
+    def __init__(self, out: Path):
+        self.out = out
+        self.fits, self.conf, self.route, self.shap = (out / n for n in ("fits.csv", "confusion_long.csv", "unknown_routing.csv", "shap_importance.csv"))
+        self.curves_path = out / "curves_seed42.npz"
+        self.curves = dict(np.load(self.curves_path)) if self.curves_path.exists() else {}
+        self.done = set()
+        if self.fits.exists():
+            d = pd.read_csv(self.fits, usecols=KEY, keep_default_na=False)
+            self.done = {tuple(r) for r in zip(d.arm, d.method, d.tier.astype(int), d.draw.astype(int), d.variant.astype(str), d.seed.astype(int))}
+        self.manifest_path = out / "run_manifest.json"
+        self.manifest = json.loads(self.manifest_path.read_text()) if self.manifest_path.exists() else {"test_hash": None, "unknown_hash": None, "invocations": []}
+        self.mapping_path = out / "class_mapping.json"
+
+    def check_split(self, splits, pool: list[str]) -> tuple[str, str]:
+        """The temporal test split and the zero-day flows must be identical in every seed and arm: compare their hashes with those recorded by the first seed."""
+        cols = [*pool, "attack_cat"]
+        test_hash, unknown_hash = frame_hash(splits.test, cols), frame_hash(splits.unknown, cols)
+        for name, value in (("test_hash", test_hash), ("unknown_hash", unknown_hash)):
+            if self.manifest[name] is None:
+                self.manifest[name] = value
+            elif self.manifest[name] != value:
+                raise RuntimeError(f"{name} changed between seeds ({self.manifest[name]} vs {value}): the test split is not identical across runs")
+        return test_hash, unknown_hash
+
+    def check_classes(self, classes: list[str], known: list[str], normal: str, unknown_families: list[str]) -> None:
+        mapping = {"classes": classes, "index": {c: i for i, c in enumerate(classes)}, "normal": normal, "unknown_families": unknown_families}
+        if classes != known:
+            raise RuntimeError(f"class order {classes} is not the sorted known classes {known}")
+        if self.mapping_path.exists():
+            if json.loads(self.mapping_path.read_text()) != mapping:
+                raise RuntimeError("class mapping differs from the one recorded by the first fit")
+        else:
+            self.mapping_path.write_text(json.dumps(mapping, indent=2))
+
+
+def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashes: tuple[str, str], fr: dict) -> None:
+    features = list(job["features"])
+    if len(set(features)) != len(features) or any(f not in splits.train.columns for f in features):
+        raise RuntimeError(f"bad feature list for {job['arm']}/{job['method']}/{job['tier']}")
+    if job["arm"] == "C_no_dst_port" and "dst_port" in features:
+        raise RuntimeError("dst_port present in an arm that excludes it")
+    t0 = time.time()
+    pred: dict = {}
+    res = train_and_evaluate(cfg, sets, str(len(features)), True, splits, False, pred, features=features)
+    fit_s = time.time() - t0
+
+    target, normal = cfg["data"]["target_column"], cfg["data"]["normal_category"]
+    classes = [str(c) for c in pred["class_names"]]
+    known = sorted(set(splits.train[target].astype(str)))
+    families = sorted(set(splits.unknown["attack_cat"]))
+    run.check_classes(classes, known, normal, families)
+    k = len(classes)
+    y, yp, proba = np.asarray(pred["y_test"]), np.asarray(pred["y_pred"]), np.asarray(pred["y_proba"])
+    if proba.shape != (len(y), k) or not np.allclose(proba[:2000].sum(axis=1), 1.0, atol=1e-3) or not (yp == proba.argmax(axis=1)).all():
+        raise RuntimeError("probabilities are not (n_test, n_classes), do not sum to 1, or disagree with the predicted class")
+    cm = np.bincount(y * k + yp, minlength=k * k).reshape(k, k)
+    if abs(np.trace(cm) / cm.sum() - res["accuracy"]) > 1.5e-4 or int(cm.sum()) != len(splits.test):
+        raise RuntimeError("the confusion matrix does not reproduce the reported accuracy / test size")
+
+    flags_all, is_unk_row = np.asarray(pred["open_set_is_unknown"]), np.asarray(pred["is_true_unknown"])
+    unk_flag, known_flag = flags_all[is_unk_row], flags_all[~is_unk_row]
+    conf_all, closed = np.asarray(pred["open_set_confidence"]), np.asarray(pred["open_set_closed_label"])
+    fam = splits.unknown["attack_cat"].to_numpy()
+    if len(unk_flag) != len(fam):
+        raise RuntimeError("zero-day flag rows do not match the zero-day frame")
+    true_known = np.asarray(splits.test[target].astype(str))
+    val_fu = res.get("false_unknown_alarm_rate_val", float("nan"))
+
+    row = {"arm": job["arm"], "method": job["method"], "tier": int(job["tier"]), "draw": int(job["draw"]), "variant": job["variant"], "seed": seed,
+           "n_features": len(features), "features": ";".join(features), "features_hash": hashlib.sha1("|".join(features).encode()).hexdigest()[:10],
+           "fit_seconds": round(fit_s, 1), "test_hash": hashes[0], "unknown_hash": hashes[1], "n_train": len(splits.train), "n_val": len(splits.val),
+           "n_test": len(splits.test), "n_unknown": len(splits.unknown)}
+    row.update({kk: v for kk, v in res.items() if isinstance(v, (int, float, np.floating)) and not isinstance(v, bool) and kk not in row})
+    row.update(threshold_exact=float(pred["open_set_threshold"]), val_false_unknown_ok=bool(0.02 <= val_fu <= 0.06),
+               known_conf_q05=float(np.quantile(conf_all[~is_unk_row], 0.05)), unknown_conf_median=float(np.median(conf_all[is_unk_row])))
+    for f in families:
+        row[f"detect_{f}"] = float(unk_flag[fam == f].mean())
+        row[f"unknown_conf_median_{f}"] = float(np.median(conf_all[is_unk_row][fam == f]))
+    for c in classes:
+        m = true_known == c
+        row[f"false_unknown_{c}"] = float(known_flag[m].mean()) if m.any() else float("nan")
+    if not row["val_false_unknown_ok"]:
+        logger.warning(f"validation false-unknown rate {val_fu} is far from the {cfg['open_set']['target_false_unknown_rate']} target")
+
+    meta = {kk: row[kk] for kk in ("arm", "method", "tier", "draw", "variant", "seed")}
+    append_csv(run.conf, [{**meta, "true": classes[i], "pred": classes[j], "count": int(cm[i, j])} for i in range(k) for j in range(k) if cm[i, j]])
+    routing = []
+    for f in families:
+        for ci, c in enumerate(classes):
+            sel = (fam == f) & (closed[is_unk_row] == ci)
+            if sel.any():
+                routing.append({**meta, "family": f, "predicted_class": c, "n": int(sel.sum()), "n_flagged_unknown": int(unk_flag[sel].sum())})
+    append_csv(run.route, routing)
+    if job["shap"]:
+        imp, _ = shap_with_bootstrap(pred["model"], pred["preprocessor"], splits.train, features, fr["shap_rows"], 1, seed)
+        append_csv(run.shap, [{**meta, "feature": f, "importance": float(v)} for f, v in imp.items()])
+    if seed == cfg["feature_reduction"]["ranking_seed"] and job["method"] == "ranked":
+        aucs = []
+        for ci, c in enumerate(classes):
+            fpr, tpr, _ = roc_curve(y == ci, proba[:, ci])
+            pr, rc, _ = precision_recall_curve(y == ci, proba[:, ci])
+            aucs.append(auc(fpr, tpr))
+            tag = f"{job['arm']}|{job['tier']}|{c}"
+            run.curves[f"{tag}|roc_fpr"], run.curves[f"{tag}|roc_tpr"] = thin(fpr, tpr)
+            run.curves[f"{tag}|pr_recall"], run.curves[f"{tag}|pr_precision"] = thin(rc[::-1], pr[::-1])
+        if abs(float(np.mean(aucs)) - res["roc_auc_macro"]) > 1e-3:
+            raise RuntimeError("ROC curves do not reproduce the reported macro AUC")
+        np.savez_compressed(run.curves_path, **run.curves)
+    append_csv(run.fits, [row])       # last: a fit counts as done only when all its other outputs are written
+    run.done.add((row["arm"], row["method"], row["tier"], row["draw"], row["variant"], seed))
+    logger.info(f"[{job['arm']}/{job['method']} tier={row['tier']} draw={row['draw']} {row['variant']}] seed={seed} acc={row['accuracy']:.4f} f1={row['f1']:.4f} "
+                f"fpr={row['false_positive_rate']:.4f} zero-day={row.get('unknown_detection_rate', float('nan')):.3f} ({fit_s:.0f}s)")
+
+
+def git_commit() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=resolve_path(".")).stdout.strip()
+    except OSError:
+        return "unknown"
+
+
+def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[str], out: Path, smoke: bool) -> None:
+    fr = config["feature_reduction"]
+    rankings = load_rankings(resolve_path(fr["out_dir"]))   # the rankings always live in the real output directory
+    run = Run(out)
+    import sklearn
+    import xgboost
+    run.manifest["invocations"].append({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "seeds": seeds, "parts": parts, "smoke": smoke, "git_commit": git_commit(),
+                                        "versions": {"xgboost": xgboost.__version__, "sklearn": sklearn.__version__, "pandas": pd.__version__},
+                                        "ranking_files": {f: file_sha(resolve_path(fr["out_dir"]) / "rankings" / f) for f in ARMS.values()},
+                                        "config": {"feature_reduction": fr, "model": config["model"], "data": config["data"], "open_set": {"target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"]},
+                                        "block_validation": {"block_size": config["tier_study"]["block_size"], "buffer": config["tier_study"]["buffer"]}}})
+    run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
+    n_total = n_done = 0
+    for seed in seeds:
+        jobs = [j for j in make_jobs(seed, rankings, fr, parts, smoke)]
+        todo = [j for j in jobs if (j["arm"], j["method"], int(j["tier"]), int(j["draw"]), j["variant"], seed) not in run.done]
+        n_total += len(todo)
+        if not todo:
+            logger.info(f"seed {seed}: nothing to do")
+            continue
+        t_seed = time.time()
+        cfg, sets, splits = seed_data(config, feature_sets, seed)
+        hashes = run.check_split(splits, list(sets["feature_pool"]))
+        run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
+        for job in todo:
+            run_fit(cfg, sets, splits, job, seed, run, hashes, fr)
+            n_done += 1
+        logger.info(f"seed {seed} done in {(time.time() - t_seed) / 60:.1f} min ({len(todo)} fits)")
+    run.manifest["invocations"][-1]["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
+    logger.info(f"Feature-reduction run finished: {n_done} fits of {n_total} planned")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--step", choices=["rank", "run"], required=True)
+    parser.add_argument("--seeds", nargs="*", type=int, help="default: feature_reduction.pilot_seeds")
+    parser.add_argument("--parts", nargs="*", choices=ALL_PARTS, default=ALL_PARTS)
+    parser.add_argument("--smoke", action="store_true", help="a few fits (seed 42, tier 15 only) into <out_dir>/_smoke to check the machinery; the pilot results are untouched")
+    parser.add_argument("--out-dir")
+    args = parser.parse_args()
+    config, feature_sets = load_config(), load_feature_sets()
+    out = out_dir_of(config, args.out_dir)
+    add_file_logging(str(out / "feature_reduction.log"))
+    if args.step == "rank":
+        build_rankings(config, feature_sets, out)
+        return
+    seeds = args.seeds or ([42] if args.smoke else config["feature_reduction"]["pilot_seeds"])
+    target = out / "_smoke" if args.smoke else out
+    target.mkdir(exist_ok=True)
+    run_study(config, feature_sets, seeds, args.parts, target, args.smoke)
+
+
+if __name__ == "__main__":
+    main()

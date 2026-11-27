@@ -59,6 +59,41 @@ def compute_feature_ranking(train_df: pd.DataFrame, pool: list[str], target_colu
     return ranking
 
 
+def class_balanced_sample(df: pd.DataFrame, target_column: str, per_class: int, seed: int = 42) -> pd.DataFrame:
+    """Up to `per_class` random rows of every class (all rows of the classes that have fewer), so rare classes are not drowned out by the large ones
+    when a ranking is computed on a subsample."""
+    parts = [g.sample(min(len(g), per_class), random_state=seed) for _, g in df.groupby(target_column, sort=True)]
+    return pd.concat(parts).sort_index()
+
+
+def decorrelate_ranking(ranking: pd.Series, X: np.ndarray, feature_names: list[str], threshold: float) -> tuple[pd.Series, pd.DataFrame]:
+    """Greedy REMOVAL of redundant features: walk `ranking` best-first and drop a feature whose |Pearson r| with an already kept feature exceeds `threshold`.
+    Returns (the kept features in ranking order, a table of the dropped ones with the kept feature they duplicate and the correlation). Unlike
+    `redundancy_reorder`, the dropped features leave the pool instead of moving to the end of the ranking."""
+    corr = pd.DataFrame(X, columns=feature_names).corr().abs().fillna(0.0)
+    kept: list[str] = []
+    dropped: list[dict] = []
+    for f in ranking.index:
+        if kept:
+            twin = corr.loc[f, kept].idxmax()
+            if corr.loc[f, twin] > threshold:
+                dropped.append({"dropped": f, "kept_twin": twin, "abs_r": float(corr.loc[f, twin]), "mi_dropped": float(ranking[f]), "mi_twin": float(ranking[twin])})
+                continue
+        kept.append(f)
+    return ranking.reindex(kept), pd.DataFrame(dropped, columns=["dropped", "kept_twin", "abs_r", "mi_dropped", "mi_twin"])
+
+
+def balanced_decorrelated_ranking(train_df: pd.DataFrame, pool: list[str], target_column: str, per_class: int = 2000, threshold: float = 0.95,
+                                  seed: int = 42) -> tuple[pd.Series, pd.Series, pd.DataFrame, dict[str, int]]:
+    """Feature ranking from the TRAINING split only: mutual information with the target on a class-balanced sample (`per_class` rows per class), then greedy removal of
+    features correlated above `threshold` with a better-ranked one. Returns (MI of every pool feature, the decorrelated ranking, the dropped table, rows per class used)."""
+    sample = class_balanced_sample(train_df, target_column, per_class, seed)
+    X, y = Preprocessor(feature_list=pool, target_column=target_column).fit(sample).transform(sample)
+    mi = rank_by_mutual_info(X, y, pool, seed=seed)
+    kept, dropped = decorrelate_ranking(mi, X, pool, threshold)
+    return mi, kept, dropped, sample[target_column].value_counts().sort_index().to_dict()
+
+
 def data_signature(df: pd.DataFrame, seed: int, extra: str = "") -> str:
     """Short hash of what a ranking was computed from: the frame's shape and columns, ~200 evenly
     spaced rows, the seed and `extra` (pool / source / redundancy settings)."""
