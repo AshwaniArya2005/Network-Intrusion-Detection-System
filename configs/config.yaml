@@ -12,6 +12,7 @@ paths:
   processed_dir: "data/processed"
   models_dir: "models_saved"
   results_dir: "results"
+  cic_improved_dir: "data/raw/cic2017_improved"   # corrected CIC-IDS2017 day files (Liu et al., CNS 2022); see scripts/download_datasets.py
   unsw_train: "data/raw/unsw_nb15_train.csv"
   unsw_test: "data/raw/unsw_nb15_test.csv"
   cic_file: "data/raw/cicids2017_combined.csv"
@@ -22,51 +23,46 @@ data:
   target_column: "label_merged"                # primary multiclass target used for training/explanations
   fine_grained_target_column: "attack_cat"     # original, ungrouped attack categories (kept for diagnostics)
   normal_category: "Normal"
-  # Categories withheld from training entirely to simulate zero-day / open-set attacks.
-  unknown_attack_categories: ["Worms", "Shellcode"]
-  # true: train on unsw_nb15_train.csv, test on unsw_nb15_test.csv (the official split;
-  # exact duplicates are dropped first, train copies win). false: pool both files and
-  # split randomly with `test_size`. Synthetic fallback data always splits randomly.
-  use_official_split: true
-  test_size: 0.2   # random-split mode only
+  # Categories withheld from training entirely to simulate zero-day / open-set attacks. Each is a single short attack session in the
+  # capture (Botnet 1 h, Infiltration ~1.4 h, Web Attack < 1 h, Heartbleed 20 min) and structurally unlike the DoS / scan / brute-force
+  # families that stay known. They are rare (Web Attack ~100 flows, Infiltration 36, Heartbleed 11 after de-duplication): treat the
+  # open-set numbers as indicative, not tight.
+  unknown_attack_categories: ["Botnet", "Web Attack", "Infiltration", "Heartbleed"]
+
+  # Dataset: the corrected CIC-IDS2017 (Liu et al., CNS 2022). Loaded by src/data_loader.load_dataset.
+  # split_protocol (src/data_loader._assign_split): "temporal" = per class, first 75% of the flows in time order train / 24% last test with a 1% gap;
+  # "daynormal" = as temporal for attacks, Normal flows of Mon-Wed train and Thu-Fri test; "random" = stratified random (optimistic reference).
+  split_protocol: "temporal"
+  use_official_split: true   # true: the loader's `split` column is the train/test split; false: pool and split randomly with `test_size`
+  # The authors' "Attempted" flows (intended attacks showing no malicious behaviour, e.g. closed port) are never a class of their own:
+  # "benign" relabels them Normal (their advice when in doubt), "drop" removes them.
+  attempted: "benign"
+  # Raw label -> project label. Infiltration's NMAP scan from the compromised host is the same behaviour as Portscan; the three
+  # web attacks are too few (73 / 18 / 13 flows) to be separate classes.
+  label_map:
+    "Infiltration - Portscan": "Portscan"
+    "Web Attack - Brute Force": "Web Attack"
+    "Web Attack - XSS": "Web Attack"
+    "Web Attack - SQL Injection": "Web Attack"
+  # Cap on the rows of every class in the TRAIN split (random, seeded; the test split is never subsampled): ~1.1M training rows make the
+  # many-fit studies (tiers x seeds x models) impractical. null = no cap.
+  max_train_per_class: 100000
+  test_size: 0.2   # random-split mode only (use_official_split: false)
   val_size: 0.15   # fraction of the training rows held out to choose the open-set threshold
-  synthetic_fallback_rows: 4000  # used only if raw dataset files are missing
-  cic_max_rows: 200000           # CICIDS2017 is stratified-subsampled to this many rows for the cross-dataset study
+  synthetic_fallback_rows: 4000  # legacy (UNSW-era pipelines); the CIC loader has no synthetic fallback
+  cic_max_rows: 200000           # legacy cross-dataset study (UNSW <-> CIC); to be replaced
 
-  # Original fine-grained classes whose recall is reported as `fine_recall_<class>`: the share of
-  # their test rows predicted as the label that contains them under the active scheme, so a
-  # merge cannot hide them.
-  report_fine_recall: ["Analysis", "Backdoor", "DoS", "Exploits", "Fuzzers", "Generic", "Reconnaissance", "Normal"]
+  # Original classes whose recall is reported as `fine_recall_<class>`: the share of their test rows predicted as the label that
+  # contains them under the active scheme, so a merge cannot hide them.
+  report_fine_recall: ["DoS Hulk", "DoS GoldenEye", "DoS Slowloris", "DoS Slowhttptest", "DDoS", "Portscan", "FTP-Patator", "SSH-Patator", "Normal"]
 
-  # Label scheme for the primary classification target: a named entry of `label_schemes`.
-  # Pick another with `data.label_scheme` (outputs of a non-"current" scheme carry its name
-  # in their filenames and never overwrite the default's).
-  #
-  # Why "current" merges Analysis/Backdoor/DoS: most of their rows have an exact feature twin
-  # in another class (72-80% of Analysis/Backdoor/DoS rows in the 34-feature data), so no
-  # classifier on these columns can separate them reliably; medians alone would not show
-  # that, exact twins do. The official UNSW-NB15 release also has sttl, dttl, ct_state_ttl,
-  # ct_srv_src, ct_dst_ltm, ct_src_ltm, ct_srv_dst and ct_dst_src_ltm, which the data/raw copy
-  # of this project lacks; restoring them does NOT remove the overlap (twin share with another
-  # class, 34 -> 42 features: Analysis 72.0 -> 72.0%, Backdoor 78.9 -> 76.7%, DoS 79.7 -> 79.5%;
-  # they mainly help Fuzzers 21.1 -> 11.4% and Reconnaissance 35.4 -> 18.0%). Within the merged
-  # group, Exploits is the class that shares feature vectors most (78% of group rows have an
-  # exact twin in Exploits, 77% in Fuzzers, 72% in Reconnaissance, 33% in Generic, 0.1% in
-  # Normal) -- hence the "wide" scheme. Coarser labels raise the best-possible accuracy
-  # mechanically (8 classes 0.905, current merge 0.912, wide 0.969), so that number measures
-  # the information a merge discards, not which merge is right. See scripts/overlap_analysis.py.
-  # The fine-grained column is preserved (`fine_grained_target_column` above).
+  # Label scheme for the primary classification target: a named entry of `label_schemes`. No class needs merging on this dataset
+  # (the loader's label_map already harmonises the raw labels); `hierarchical` trains stage 1 attack-vs-normal, stage 2 attack family.
   label_scheme: "current"
   label_schemes:
     current:
-      merge_groups:
-        "Overlap-Group-1": ["Analysis", "Backdoor", "DoS"]
-    none:                      # 8 known classes, nothing merged
       merge_groups: {}
-    wide:                      # current merge plus Exploits
-      merge_groups:
-        "Overlap-Group-2": ["Analysis", "Backdoor", "DoS", "Exploits"]
-    hierarchical:              # stage 1 attack vs. normal, stage 2 attack family (8 classes out)
+    hierarchical:
       merge_groups: {}
       hierarchical: true
 
@@ -77,7 +73,7 @@ feature_selection:
   # CSVs, models), so the two pools' results sit side by side and never overwrite each other.
   pool: "auto"
   exclude: []   # feature names removed from the chosen pool (they reach no ranking, model or SHAP output); see experiments.pool_variants
-  active_set: "40"   # one of: "40", "30", "20", "15" — see configs/feature_sets.yaml
+  active_set: "40"   # one of: "83", "40", "30", "20", "15" — see configs/feature_sets.yaml
   # "mutual_info": rank the pool by mutual information on the training split (generated);
   # "curated": the hand-written order in feature_sets.yaml (feature_curated_rank).
   ranking_source: "mutual_info"
@@ -206,7 +202,7 @@ logging:
   log_file: "results/pipeline.log"
 
 experiments:
-  feature_sets: ["40", "30", "20", "15"]
+  feature_sets: ["83", "40", "30", "20", "15"]   # the whole 83-feature CIC pool, then the top-N of the ranking
   # Tiers used instead when the 8 extra official columns are present (feature_pool_full, 48 features):
   feature_sets_full: ["48", "40", "30", "20", "15"]
   open_set_modes: [false, true]

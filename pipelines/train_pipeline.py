@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from src.data_loader import _class_split_counts, load_unsw
+from src.data_loader import _class_split_counts, load_dataset
 from src.evaluation.metrics import (
     binary_detection_metrics, build_overlap_diagnostics, compute_metrics, confusion_matrix_tables, fpr_at_detection,
     group_recall_from_diagnostics, per_class_metrics, probabilistic_metrics, threshold_sweep, unknown_auroc, unknown_detection_rate,
@@ -77,19 +77,13 @@ def _split_summary(raw: pd.DataFrame, before: pd.DataFrame, parts: dict[str, pd.
 
 
 def load_split_data(config: dict, use_official_split: bool | None = None) -> Splits:
-    """Load UNSW-NB15 (exact duplicates dropped), hold out zero-day categories, and split
-    the known traffic into train/val/test. With `data.use_official_split` (and both official
-    files present) test is unsw_nb15_test.csv and train/val come from unsw_nb15_train.csv;
-    otherwise known rows are split randomly. `use_official_split` overrides the config value."""
+    """Load the corrected CIC-IDS2017 (exact duplicates dropped), hold out zero-day categories, and split
+    the known traffic into train/val/test. With `data.use_official_split` the loader's `split` column (data.split_protocol:
+    temporal / daynormal / random) gives train+val vs test; otherwise known rows are split randomly. `use_official_split` overrides the config value."""
     data_cfg = config["data"]
     seed = config["project"]["seed"]
     target = data_cfg["target_column"]
-    df = load_unsw(
-        resolve_path(config["paths"]["unsw_train"]),
-        resolve_path(config["paths"]["unsw_test"]),
-        seed=seed,
-        synthetic_rows=data_cfg["synthetic_fallback_rows"],
-    )
+    df = load_dataset(config)
     before_dedup = df.attrs.get("counts_before_dedup")
     raw_df = df
     # Label-level only: adds `label_merged` (the primary training target) without touching
@@ -106,11 +100,11 @@ def load_split_data(config: dict, use_official_split: bool | None = None) -> Spl
     if official:
         train_full = known_df[known_df["split"] == "train"]
         test_df = known_df[known_df["split"] == "test"]
-        logger.info("Using the official UNSW-NB15 train/test split")
+        logger.info(f"Using the {data_cfg.get('split_protocol', 'temporal')} train/test split of the corrected CIC-IDS2017")
     else:
         train_full, test_df = train_test_split(known_df, test_size=data_cfg["test_size"], random_state=seed,
                                                stratify=known_df[target])
-        logger.info("Using a random train/test split of the pooled UNSW-NB15 rows")
+        logger.info("Using a random train/test split of the pooled CIC-IDS2017 rows")
     train_df, val_df = train_test_split(train_full, test_size=data_cfg["val_size"], random_state=seed,
                                         stratify=train_full[target])
     train_df, val_df, test_df = (d.reset_index(drop=True) for d in (train_df, val_df, test_df))
@@ -120,15 +114,14 @@ def load_split_data(config: dict, use_official_split: bool | None = None) -> Spl
     if before_dedup is not None:
         summary = _split_summary(raw_df, before_dedup, {"train": train_df, "val": val_df, "test": test_df,
                                                         "unknown": unknown_df}, data_cfg["fine_grained_target_column"])
-    return Splits(train_df, val_df, test_df, unknown_df, summary, "official" if official else "pooled_random")
+    return Splits(train_df, val_df, test_df, unknown_df, summary, "official" if official else "pooled_random")  # "official" = the loader's split column (the name is kept: result files and bootstraps key on it)
 
 
 def ordered_training_rows(config: dict) -> pd.DataFrame:
     """The known training-file rows in FILE order (load_split_data shuffles them when it splits train / validation). The official
     files are not shuffled: neighbouring rows share sliding-window (ct_*) values and often a class."""
     data = config["data"]
-    df = load_unsw(resolve_path(config["paths"]["unsw_train"]), resolve_path(config["paths"]["unsw_test"]), seed=config["project"]["seed"],
-                   synthetic_rows=data["synthetic_fallback_rows"])
+    df = load_dataset(config)
     df = add_merged_label(df, get_label_scheme(config)[1], source_column=data["fine_grained_target_column"], target_column=data["target_column"])
     known, _ = split_known_unknown(df, data["unknown_attack_categories"], data["fine_grained_target_column"])
     return known[known["split"] == "train"].reset_index(drop=True)
