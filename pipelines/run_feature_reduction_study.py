@@ -6,10 +6,11 @@
 Arms (all trained with the same hyperparameters, split, validation threshold procedure and test set; the ranking is computed once and shared by every seed):
   A_decorr       pool of ~53 features: the 83 CICFlowMeter features minus those correlated above `feature_reduction.corr_threshold` with a better-ranked one; ranked by mutual
                  information on a CLASS-BALANCED training sample. Tiers: the whole pool and the top-N of `feature_reduction.tiers`.            (part: ranked)
-  A baselines    on the same pool and tiers: `random_draws` random subsets per (seed, tier) and the worst-N features of the ranking.            (part: baselines)
-  C_no_dst_port  arm A without dst_port (a service identifier that can act as a shortcut), same tiers; plus a dst_port-only reference fit.  (part: dstport)
+  A baselines    on the same pool and tiers: `random_draws` random subsets per (seed, tier) (the subsets are recorded in fits.csv) and the worst-N features.  (part: baselines)
+  C_no_dst_port  arm A without dst_port (a service identifier that can act as a shortcut), same tiers.                                      (part: dstport)
+  port_only      one model on dst_port alone, a reference for how much the port explains by itself.                                         (part: portonly, opt-in)
   D_original83   the original design: all 83 features, mutual information on a random 20k-row sample, no decorrelation.                         (part: original)
-  probe          mechanism probe on arm A: each feature ranked 21-30 removed one at a time from the 30-feature tier / added one at a time to the 20-feature tier. (part: probe)
+  probe          mechanism probe on arm A: each feature ranked 21-30 removed one at a time from the 30-feature tier / added one at a time to the 20-feature tier. (part: probe, opt-in)
 
 Outputs (all under feature_reduction.out_dir; nothing outside it is written):
   rankings/            the rankings, the dropped (redundant) features with the feature they duplicate, ranking_meta.json
@@ -50,7 +51,8 @@ from src.utils.logger import add_file_logging, get_logger
 logger = get_logger(__name__)
 
 ARMS = {"A_decorr": "A_decorr_balanced.csv", "C_no_dst_port": "C_no_dst_port.csv", "D_original83": "D_original83.csv"}
-ALL_PARTS = ["ranked", "baselines", "dstport", "original", "probe"]
+ALL_PARTS = ["ranked", "baselines", "dstport", "original", "portonly", "probe"]
+DEFAULT_PARTS = ["ranked", "baselines", "dstport", "original"]   # the pilot scope: 28 fits per seed with 1 random draw; portonly and probe are run only when asked for
 KEY = ["arm", "method", "tier", "draw", "variant", "seed"]
 
 
@@ -163,6 +165,7 @@ def make_jobs(seed: int, rk: dict[str, list[str]], fr: dict, parts: list[str], s
             yield dict(arm="A_decorr", method="worst", tier=n, draw=0, variant="", features=A[-n:], shap=False)
     if "dstport" in parts:
         yield from ranked("C_no_dst_port", C)
+    if "portonly" in parts:
         yield dict(arm="A_decorr", method="port_only", tier=1, draw=0, variant="dst_port", features=["dst_port"], shap=False)
     if "original" in parts:
         yield from ranked("D_original83", D)
@@ -174,8 +177,11 @@ def make_jobs(seed: int, rk: dict[str, list[str]], fr: dict, parts: list[str], s
             yield dict(arm="A_decorr", method="probe_add", tier=lo + 1, draw=0, variant=f, features=A[:lo] + [f], shap=False)
 
 
-def thin(x: np.ndarray, y: np.ndarray, n: int = 400):
-    idx = np.unique(np.linspace(0, len(x) - 1, n).astype(int))
+def thin(x: np.ndarray, y: np.ndarray, n: int = 400, log: bool = False):
+    """Keep about n points of a curve whose x is ascending, spread over the x axis (log-spaced near 0 when `log`, so the knee of a ROC curve at tiny false-positive rates survives)
+    and evenly over the points; the curves are only for plotting (the AUCs in fits.csv are exact)."""
+    grid = np.unique(np.r_[0.0, np.geomspace(1e-6, 1.0, n // 2)]) if log else np.linspace(0.0, 1.0, n // 2)
+    idx = np.unique(np.r_[np.linspace(0, len(x) - 1, n // 2).astype(int), np.searchsorted(x, grid).clip(0, len(x) - 1), len(x) - 1])
     return x[idx].astype("float32"), y[idx].astype("float32")
 
 
@@ -241,6 +247,10 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
     if abs(np.trace(cm) / cm.sum() - res["accuracy"]) > 1.5e-4 or int(cm.sum()) != len(splits.test):
         raise RuntimeError("the confusion matrix does not reproduce the reported accuracy / test size")
 
+    # threshold selection uses VALIDATION data only: recompute the quantile independently from the validation probabilities and require it to equal the threshold the pipeline applied
+    expected_threshold = float(np.quantile(np.asarray(pred["y_proba_val"]).max(axis=1), cfg["open_set"]["target_false_unknown_rate"]))
+    if abs(expected_threshold - float(pred["open_set_threshold"])) > 1e-12:
+        raise RuntimeError(f"open-set threshold {pred['open_set_threshold']} is not the validation quantile {expected_threshold}")
     flags_all, is_unk_row = np.asarray(pred["open_set_is_unknown"]), np.asarray(pred["is_true_unknown"])
     unk_flag, known_flag = flags_all[is_unk_row], flags_all[~is_unk_row]
     conf_all, closed = np.asarray(pred["open_set_confidence"]), np.asarray(pred["open_set_closed_label"])
@@ -285,7 +295,7 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
             pr, rc, _ = precision_recall_curve(y == ci, proba[:, ci])
             aucs.append(auc(fpr, tpr))
             tag = f"{job['arm']}|{job['tier']}|{c}"
-            run.curves[f"{tag}|roc_fpr"], run.curves[f"{tag}|roc_tpr"] = thin(fpr, tpr)
+            run.curves[f"{tag}|roc_fpr"], run.curves[f"{tag}|roc_tpr"] = thin(fpr, tpr, log=True)
             run.curves[f"{tag}|pr_recall"], run.curves[f"{tag}|pr_precision"] = thin(rc[::-1], pr[::-1])
         if abs(float(np.mean(aucs)) - res["roc_auc_macro"]) > 1e-3:
             raise RuntimeError("ROC curves do not reproduce the reported macro AUC")
@@ -340,7 +350,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--step", choices=["rank", "run"], required=True)
     parser.add_argument("--seeds", nargs="*", type=int, help="default: feature_reduction.pilot_seeds")
-    parser.add_argument("--parts", nargs="*", choices=ALL_PARTS, default=ALL_PARTS)
+    parser.add_argument("--parts", nargs="*", choices=ALL_PARTS, default=DEFAULT_PARTS, help=f"default: {DEFAULT_PARTS}")
     parser.add_argument("--smoke", action="store_true", help="a few fits (seed 42, tier 15 only) into <out_dir>/_smoke to check the machinery; the pilot results are untouched")
     parser.add_argument("--out-dir")
     args = parser.parse_args()

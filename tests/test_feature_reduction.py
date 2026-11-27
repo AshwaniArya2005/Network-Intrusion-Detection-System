@@ -60,3 +60,15 @@ def test_random_subsets_depend_on_the_seed_but_not_on_the_run():
     b = [j["features"] for j in make_jobs(42, RK, FR, ["baselines"], False) if j["method"] == "random"]
     c = [j["features"] for j in make_jobs(43, RK, FR, ["baselines"], False) if j["method"] == "random"]
     assert a == b and a != c
+
+
+def test_default_pilot_scope_is_28_fits_per_seed_with_one_random_draw():
+    from pipelines.run_feature_reduction_study import DEFAULT_PARTS
+    fr = {**FR, "random_draws": 1}
+    jobs = list(make_jobs(42, RK, fr, DEFAULT_PARTS, smoke=False))
+    counts = {}
+    for j in jobs:
+        counts[(j["arm"], j["method"])] = counts.get((j["arm"], j["method"]), 0) + 1
+    assert len(jobs) == 28
+    assert counts == {("A_decorr", "ranked"): 6, ("A_decorr", "random"): 5, ("A_decorr", "worst"): 5, ("C_no_dst_port", "ranked"): 6, ("D_original83", "ranked"): 6}
+    assert not any(j["method"] in ("port_only", "probe_drop", "probe_add") for j in jobs)

@@ -245,7 +245,7 @@ feature_reduction:
   ranking_per_class: 2000       # class-balanced ranking sample: up to this many training rows of every class (all rows of the smaller classes)
   corr_threshold: 0.95          # a feature with |Pearson r| above this against a better-ranked kept feature is removed from the pool
   tiers: [40, 30, 25, 20, 15]   # top-N of the ranking; "all" (the whole pool of the arm) is always added
-  random_draws: 3               # random subsets per (seed, tier) in the baseline comparison
+  random_draws: 1               # random subsets per (seed, tier) in the baseline comparison; the draws of one seed are NOT independent replicates. Raised to 3 only if the pilot shows the random baseline varies a lot or competes with the ranking
   pilot_seeds: [42, 43, 44, 45, 46]
   extra_seeds: [47, 48, 49, 50, 51]
   shap_rows: 1000               # rows explained for the SHAP importance of every ranked fit

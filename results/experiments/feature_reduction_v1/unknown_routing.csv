@@ -1,0 +1,858 @@
+arm,method,tier,draw,variant,seed,family,predicted_class,n,n_flagged_unknown
+A_decorr,ranked,58,0,,42,Botnet,Normal,729,729
+A_decorr,ranked,58,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,42,Infiltration,Normal,36,36
+A_decorr,ranked,58,0,,42,Web Attack,Normal,103,103
+A_decorr,ranked,40,0,,42,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,42,Infiltration,Normal,36,36
+A_decorr,ranked,40,0,,42,Web Attack,Normal,103,103
+A_decorr,ranked,30,0,,42,Botnet,Normal,704,704
+A_decorr,ranked,30,0,,42,Botnet,Portscan,25,25
+A_decorr,ranked,30,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,42,Infiltration,Normal,36,36
+A_decorr,ranked,30,0,,42,Web Attack,DoS GoldenEye,3,3
+A_decorr,ranked,30,0,,42,Web Attack,DoS Slowhttptest,1,1
+A_decorr,ranked,30,0,,42,Web Attack,Normal,99,99
+A_decorr,ranked,25,0,,42,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,42,Infiltration,Normal,36,36
+A_decorr,ranked,25,0,,42,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,42,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,42,Botnet,Normal,729,427
+A_decorr,ranked,20,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,42,Infiltration,Normal,36,32
+A_decorr,ranked,20,0,,42,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,42,Web Attack,Normal,102,102
+A_decorr,ranked,15,0,,42,Botnet,Normal,729,468
+A_decorr,ranked,15,0,,42,Heartbleed,Normal,11,10
+A_decorr,ranked,15,0,,42,Infiltration,Normal,36,15
+A_decorr,ranked,15,0,,42,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,15,0,,42,Web Attack,Normal,101,101
+A_decorr,random,40,0,,42,Botnet,Normal,729,729
+A_decorr,random,40,0,,42,Heartbleed,Normal,11,11
+A_decorr,random,40,0,,42,Infiltration,Normal,36,36
+A_decorr,random,40,0,,42,Web Attack,DoS GoldenEye,3,3
+A_decorr,random,40,0,,42,Web Attack,Normal,100,100
+A_decorr,random,40,1,,42,Botnet,Normal,729,729
+A_decorr,random,40,1,,42,Heartbleed,Normal,11,11
+A_decorr,random,40,1,,42,Infiltration,Normal,36,36
+A_decorr,random,40,1,,42,Web Attack,DoS GoldenEye,5,5
+A_decorr,random,40,1,,42,Web Attack,Normal,98,98
+A_decorr,random,40,2,,42,Botnet,Normal,729,729
+A_decorr,random,40,2,,42,Heartbleed,Normal,11,11
+A_decorr,random,40,2,,42,Infiltration,Normal,35,35
+A_decorr,random,40,2,,42,Infiltration,Portscan,1,1
+A_decorr,random,40,2,,42,Web Attack,Normal,103,103
+A_decorr,worst,40,0,,42,Botnet,Normal,729,729
+A_decorr,worst,40,0,,42,Heartbleed,Normal,11,11
+A_decorr,worst,40,0,,42,Infiltration,Normal,36,36
+A_decorr,worst,40,0,,42,Web Attack,Normal,103,103
+A_decorr,random,30,0,,42,Botnet,Normal,729,729
+A_decorr,random,30,0,,42,Heartbleed,Normal,11,11
+A_decorr,random,30,0,,42,Infiltration,Normal,36,36
+A_decorr,random,30,0,,42,Web Attack,DoS GoldenEye,3,3
+A_decorr,random,30,0,,42,Web Attack,Normal,100,100
+A_decorr,random,30,1,,42,Botnet,Normal,729,59
+A_decorr,random,30,1,,42,Heartbleed,Normal,11,11
+A_decorr,random,30,1,,42,Infiltration,DoS Slowhttptest,11,11
+A_decorr,random,30,1,,42,Infiltration,Normal,25,25
+A_decorr,random,30,1,,42,Web Attack,Normal,103,102
+A_decorr,random,30,2,,42,Botnet,Normal,729,45
+A_decorr,random,30,2,,42,Heartbleed,Normal,11,11
+A_decorr,random,30,2,,42,Infiltration,Normal,36,24
+A_decorr,random,30,2,,42,Web Attack,Normal,103,103
+A_decorr,worst,30,0,,42,Botnet,Normal,729,0
+A_decorr,worst,30,0,,42,Heartbleed,Normal,11,0
+A_decorr,worst,30,0,,42,Infiltration,DDoS,1,1
+A_decorr,worst,30,0,,42,Infiltration,Normal,35,6
+A_decorr,worst,30,0,,42,Web Attack,Normal,25,12
+A_decorr,worst,30,0,,42,Web Attack,Portscan,1,1
+A_decorr,worst,30,0,,42,Web Attack,SSH-Patator,77,70
+A_decorr,random,25,0,,42,Botnet,Normal,729,281
+A_decorr,random,25,0,,42,Heartbleed,DDoS,1,1
+A_decorr,random,25,0,,42,Heartbleed,Normal,10,10
+A_decorr,random,25,0,,42,Infiltration,Normal,36,34
+A_decorr,random,25,0,,42,Web Attack,Normal,103,103
+A_decorr,random,25,1,,42,Botnet,Normal,729,727
+A_decorr,random,25,1,,42,Heartbleed,Normal,11,11
+A_decorr,random,25,1,,42,Infiltration,Normal,35,34
+A_decorr,random,25,1,,42,Infiltration,Portscan,1,1
+A_decorr,random,25,1,,42,Web Attack,DoS GoldenEye,5,5
+A_decorr,random,25,1,,42,Web Attack,Normal,98,98
+A_decorr,random,25,2,,42,Botnet,Normal,695,695
+A_decorr,random,25,2,,42,Botnet,Portscan,34,34
+A_decorr,random,25,2,,42,Heartbleed,Normal,11,11
+A_decorr,random,25,2,,42,Infiltration,Normal,35,35
+A_decorr,random,25,2,,42,Infiltration,Portscan,1,1
+A_decorr,random,25,2,,42,Web Attack,DoS GoldenEye,3,3
+A_decorr,random,25,2,,42,Web Attack,Normal,100,100
+A_decorr,worst,25,0,,42,Botnet,DoS GoldenEye,3,3
+A_decorr,worst,25,0,,42,Botnet,Normal,688,74
+A_decorr,worst,25,0,,42,Botnet,Portscan,1,1
+A_decorr,worst,25,0,,42,Botnet,SSH-Patator,37,8
+A_decorr,worst,25,0,,42,Heartbleed,DoS GoldenEye,1,1
+A_decorr,worst,25,0,,42,Heartbleed,Normal,10,0
+A_decorr,worst,25,0,,42,Infiltration,DoS GoldenEye,1,0
+A_decorr,worst,25,0,,42,Infiltration,Normal,35,0
+A_decorr,worst,25,0,,42,Web Attack,DoS GoldenEye,7,1
+A_decorr,worst,25,0,,42,Web Attack,DoS Slowloris,5,1
+A_decorr,worst,25,0,,42,Web Attack,Normal,24,8
+A_decorr,worst,25,0,,42,Web Attack,SSH-Patator,67,1
+A_decorr,random,20,0,,42,Botnet,Normal,729,727
+A_decorr,random,20,0,,42,Heartbleed,Normal,11,11
+A_decorr,random,20,0,,42,Infiltration,Normal,36,22
+A_decorr,random,20,0,,42,Web Attack,Normal,103,103
+A_decorr,random,20,1,,42,Botnet,Normal,729,624
+A_decorr,random,20,1,,42,Heartbleed,Normal,11,11
+A_decorr,random,20,1,,42,Infiltration,Normal,36,35
+A_decorr,random,20,1,,42,Web Attack,Normal,103,101
+A_decorr,random,20,2,,42,Botnet,Normal,729,727
+A_decorr,random,20,2,,42,Heartbleed,DDoS,6,6
+A_decorr,random,20,2,,42,Heartbleed,Normal,5,5
+A_decorr,random,20,2,,42,Infiltration,Normal,35,31
+A_decorr,random,20,2,,42,Infiltration,Portscan,1,1
+A_decorr,random,20,2,,42,Web Attack,Normal,103,103
+A_decorr,worst,20,0,,42,Botnet,FTP-Patator,59,59
+A_decorr,worst,20,0,,42,Botnet,Normal,44,0
+A_decorr,worst,20,0,,42,Botnet,Portscan,584,32
+A_decorr,worst,20,0,,42,Botnet,SSH-Patator,42,42
+A_decorr,worst,20,0,,42,Heartbleed,Normal,11,0
+A_decorr,worst,20,0,,42,Infiltration,DDoS,1,0
+A_decorr,worst,20,0,,42,Infiltration,DoS GoldenEye,5,0
+A_decorr,worst,20,0,,42,Infiltration,DoS Slowhttptest,2,0
+A_decorr,worst,20,0,,42,Infiltration,Normal,28,0
+A_decorr,worst,20,0,,42,Web Attack,FTP-Patator,13,13
+A_decorr,worst,20,0,,42,Web Attack,Portscan,31,0
+A_decorr,worst,20,0,,42,Web Attack,SSH-Patator,59,59
+A_decorr,random,15,0,,42,Botnet,Normal,729,687
+A_decorr,random,15,0,,42,Heartbleed,Normal,11,11
+A_decorr,random,15,0,,42,Infiltration,DoS GoldenEye,1,1
+A_decorr,random,15,0,,42,Infiltration,DoS Slowhttptest,5,5
+A_decorr,random,15,0,,42,Infiltration,Normal,30,30
+A_decorr,random,15,0,,42,Web Attack,DoS GoldenEye,12,12
+A_decorr,random,15,0,,42,Web Attack,Normal,91,90
+A_decorr,random,15,1,,42,Botnet,Normal,729,699
+A_decorr,random,15,1,,42,Heartbleed,Normal,11,11
+A_decorr,random,15,1,,42,Infiltration,DoS Slowhttptest,1,1
+A_decorr,random,15,1,,42,Infiltration,Normal,35,35
+A_decorr,random,15,1,,42,Web Attack,Normal,103,103
+A_decorr,random,15,2,,42,Botnet,Normal,729,729
+A_decorr,random,15,2,,42,Heartbleed,Normal,11,11
+A_decorr,random,15,2,,42,Infiltration,Normal,36,36
+A_decorr,random,15,2,,42,Web Attack,DoS GoldenEye,12,12
+A_decorr,random,15,2,,42,Web Attack,Normal,91,91
+A_decorr,worst,15,0,,42,Botnet,Normal,44,0
+A_decorr,worst,15,0,,42,Botnet,Portscan,685,0
+A_decorr,worst,15,0,,42,Heartbleed,Normal,11,0
+A_decorr,worst,15,0,,42,Infiltration,DoS GoldenEye,8,0
+A_decorr,worst,15,0,,42,Infiltration,Normal,25,0
+A_decorr,worst,15,0,,42,Infiltration,Portscan,3,0
+A_decorr,worst,15,0,,42,Web Attack,Portscan,103,0
+C_no_dst_port,ranked,57,0,,42,Botnet,Normal,729,727
+C_no_dst_port,ranked,57,0,,42,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,57,0,,42,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,57,0,,42,Infiltration,Normal,36,36
+C_no_dst_port,ranked,57,0,,42,Web Attack,Normal,103,103
+C_no_dst_port,ranked,40,0,,42,Botnet,Normal,729,727
+C_no_dst_port,ranked,40,0,,42,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,40,0,,42,Infiltration,Normal,36,33
+C_no_dst_port,ranked,40,0,,42,Web Attack,Normal,103,103
+C_no_dst_port,ranked,30,0,,42,Botnet,Normal,729,727
+C_no_dst_port,ranked,30,0,,42,Heartbleed,DDoS,6,6
+C_no_dst_port,ranked,30,0,,42,Heartbleed,Normal,5,5
+C_no_dst_port,ranked,30,0,,42,Infiltration,Normal,36,33
+C_no_dst_port,ranked,30,0,,42,Web Attack,Normal,103,103
+C_no_dst_port,ranked,25,0,,42,Botnet,Normal,729,727
+C_no_dst_port,ranked,25,0,,42,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,25,0,,42,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,25,0,,42,Infiltration,DoS Slowloris,1,1
+C_no_dst_port,ranked,25,0,,42,Infiltration,Normal,35,33
+C_no_dst_port,ranked,25,0,,42,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,25,0,,42,Web Attack,Normal,100,100
+C_no_dst_port,ranked,20,0,,42,Botnet,Normal,729,427
+C_no_dst_port,ranked,20,0,,42,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,20,0,,42,Infiltration,Normal,36,32
+C_no_dst_port,ranked,20,0,,42,Web Attack,DoS GoldenEye,1,1
+C_no_dst_port,ranked,20,0,,42,Web Attack,Normal,102,102
+C_no_dst_port,ranked,15,0,,42,Botnet,Normal,729,468
+C_no_dst_port,ranked,15,0,,42,Heartbleed,Normal,11,10
+C_no_dst_port,ranked,15,0,,42,Infiltration,Normal,36,15
+C_no_dst_port,ranked,15,0,,42,Web Attack,DoS GoldenEye,2,2
+C_no_dst_port,ranked,15,0,,42,Web Attack,Normal,101,101
+A_decorr,port_only,1,0,dst_port,42,Botnet,Portscan,729,0
+A_decorr,port_only,1,0,dst_port,42,Heartbleed,Portscan,11,0
+A_decorr,port_only,1,0,dst_port,42,Infiltration,Portscan,36,0
+A_decorr,port_only,1,0,dst_port,42,Web Attack,DoS Hulk,103,0
+D_original83,ranked,83,0,,42,Botnet,Normal,729,729
+D_original83,ranked,83,0,,42,Heartbleed,Normal,11,11
+D_original83,ranked,83,0,,42,Infiltration,Normal,36,36
+D_original83,ranked,83,0,,42,Web Attack,Normal,103,103
+D_original83,ranked,40,0,,42,Botnet,Normal,144,144
+D_original83,ranked,40,0,,42,Botnet,Portscan,585,585
+D_original83,ranked,40,0,,42,Heartbleed,Normal,11,11
+D_original83,ranked,40,0,,42,Infiltration,Normal,36,36
+D_original83,ranked,40,0,,42,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,40,0,,42,Web Attack,DoS Slowhttptest,1,1
+D_original83,ranked,40,0,,42,Web Attack,Normal,99,99
+D_original83,ranked,30,0,,42,Botnet,Normal,729,727
+D_original83,ranked,30,0,,42,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,30,0,,42,Heartbleed,Normal,10,10
+D_original83,ranked,30,0,,42,Infiltration,Normal,36,34
+D_original83,ranked,30,0,,42,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,30,0,,42,Web Attack,Normal,101,101
+D_original83,ranked,25,0,,42,Botnet,Normal,729,727
+D_original83,ranked,25,0,,42,Heartbleed,DDoS,6,6
+D_original83,ranked,25,0,,42,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,25,0,,42,Heartbleed,Normal,4,4
+D_original83,ranked,25,0,,42,Infiltration,Normal,36,35
+D_original83,ranked,25,0,,42,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,25,0,,42,Web Attack,Normal,100,100
+D_original83,ranked,20,0,,42,Botnet,Normal,729,115
+D_original83,ranked,20,0,,42,Heartbleed,Normal,11,11
+D_original83,ranked,20,0,,42,Infiltration,Normal,36,35
+D_original83,ranked,20,0,,42,Web Attack,DoS GoldenEye,1,1
+D_original83,ranked,20,0,,42,Web Attack,Normal,102,100
+D_original83,ranked,15,0,,42,Botnet,Normal,729,29
+D_original83,ranked,15,0,,42,Heartbleed,Normal,11,11
+D_original83,ranked,15,0,,42,Infiltration,Normal,36,33
+D_original83,ranked,15,0,,42,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,15,0,,42,Web Attack,Normal,101,101
+A_decorr,probe_drop,29,0,subflow_fwd_bytes,42,Botnet,Normal,705,705
+A_decorr,probe_drop,29,0,subflow_fwd_bytes,42,Botnet,Portscan,24,24
+A_decorr,probe_drop,29,0,subflow_fwd_bytes,42,Heartbleed,Normal,11,11
+A_decorr,probe_drop,29,0,subflow_fwd_bytes,42,Infiltration,Normal,36,36
+A_decorr,probe_drop,29,0,subflow_fwd_bytes,42,Web Attack,DoS GoldenEye,3,3
+A_decorr,probe_drop,29,0,subflow_fwd_bytes,42,Web Attack,Normal,100,100
+A_decorr,ranked,58,0,,43,Botnet,Normal,729,729
+A_decorr,ranked,58,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,43,Infiltration,Normal,36,36
+A_decorr,ranked,58,0,,43,Web Attack,Normal,103,103
+A_decorr,ranked,40,0,,43,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,43,Infiltration,Normal,36,36
+A_decorr,ranked,40,0,,43,Web Attack,Normal,103,103
+A_decorr,ranked,30,0,,43,Botnet,Normal,696,696
+A_decorr,ranked,30,0,,43,Botnet,Portscan,33,33
+A_decorr,ranked,30,0,,43,Heartbleed,DDoS,9,9
+A_decorr,ranked,30,0,,43,Heartbleed,Normal,2,2
+A_decorr,ranked,30,0,,43,Infiltration,Normal,36,36
+A_decorr,ranked,30,0,,43,Web Attack,DoS GoldenEye,4,4
+A_decorr,ranked,30,0,,43,Web Attack,DoS Slowhttptest,1,1
+A_decorr,ranked,30,0,,43,Web Attack,Normal,98,98
+A_decorr,ranked,25,0,,43,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,43,Infiltration,Normal,36,36
+A_decorr,ranked,25,0,,43,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,43,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,43,Botnet,Normal,729,672
+A_decorr,ranked,20,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,43,Infiltration,Normal,36,34
+A_decorr,ranked,20,0,,43,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,43,Web Attack,Normal,102,101
+A_decorr,ranked,15,0,,43,Botnet,Normal,729,688
+A_decorr,ranked,15,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,15,0,,43,Infiltration,Normal,36,15
+A_decorr,ranked,15,0,,43,Web Attack,DoS GoldenEye,3,3
+A_decorr,ranked,15,0,,43,Web Attack,Normal,100,100
+A_decorr,random,40,0,,43,Botnet,Normal,729,729
+A_decorr,random,40,0,,43,Heartbleed,Normal,11,11
+A_decorr,random,40,0,,43,Infiltration,Normal,36,36
+A_decorr,random,40,0,,43,Web Attack,DoS GoldenEye,7,7
+A_decorr,random,40,0,,43,Web Attack,Normal,96,96
+A_decorr,worst,40,0,,43,Botnet,Normal,729,729
+A_decorr,worst,40,0,,43,Heartbleed,Normal,11,11
+A_decorr,worst,40,0,,43,Infiltration,Normal,36,36
+A_decorr,worst,40,0,,43,Web Attack,Normal,103,103
+A_decorr,random,30,0,,43,Botnet,Normal,729,728
+A_decorr,random,30,0,,43,Heartbleed,DDoS,2,2
+A_decorr,random,30,0,,43,Heartbleed,Normal,9,9
+A_decorr,random,30,0,,43,Infiltration,Normal,36,36
+A_decorr,random,30,0,,43,Web Attack,DoS GoldenEye,7,7
+A_decorr,random,30,0,,43,Web Attack,Normal,96,96
+A_decorr,worst,30,0,,43,Botnet,Normal,729,0
+A_decorr,worst,30,0,,43,Heartbleed,Normal,11,0
+A_decorr,worst,30,0,,43,Infiltration,Normal,36,2
+A_decorr,worst,30,0,,43,Web Attack,Normal,23,8
+A_decorr,worst,30,0,,43,Web Attack,Portscan,1,1
+A_decorr,worst,30,0,,43,Web Attack,SSH-Patator,79,27
+A_decorr,random,25,0,,43,Botnet,Normal,729,12
+A_decorr,random,25,0,,43,Heartbleed,Normal,11,11
+A_decorr,random,25,0,,43,Infiltration,Normal,36,26
+A_decorr,random,25,0,,43,Web Attack,Normal,103,103
+A_decorr,worst,25,0,,43,Botnet,DoS GoldenEye,3,1
+A_decorr,worst,25,0,,43,Botnet,Normal,692,68
+A_decorr,worst,25,0,,43,Botnet,Portscan,2,1
+A_decorr,worst,25,0,,43,Botnet,SSH-Patator,32,13
+A_decorr,worst,25,0,,43,Heartbleed,DoS GoldenEye,1,1
+A_decorr,worst,25,0,,43,Heartbleed,Normal,10,0
+A_decorr,worst,25,0,,43,Infiltration,Normal,36,0
+A_decorr,worst,25,0,,43,Web Attack,DoS GoldenEye,5,1
+A_decorr,worst,25,0,,43,Web Attack,DoS Slowloris,6,2
+A_decorr,worst,25,0,,43,Web Attack,Normal,34,20
+A_decorr,worst,25,0,,43,Web Attack,Portscan,1,0
+A_decorr,worst,25,0,,43,Web Attack,SSH-Patator,57,1
+A_decorr,random,20,0,,43,Botnet,Normal,729,650
+A_decorr,random,20,0,,43,Heartbleed,Normal,11,11
+A_decorr,random,20,0,,43,Infiltration,DoS Slowhttptest,1,1
+A_decorr,random,20,0,,43,Infiltration,Normal,35,34
+A_decorr,random,20,0,,43,Web Attack,Normal,103,102
+A_decorr,worst,20,0,,43,Botnet,FTP-Patator,59,59
+A_decorr,worst,20,0,,43,Botnet,Normal,44,0
+A_decorr,worst,20,0,,43,Botnet,Portscan,584,32
+A_decorr,worst,20,0,,43,Botnet,SSH-Patator,42,42
+A_decorr,worst,20,0,,43,Heartbleed,Normal,11,0
+A_decorr,worst,20,0,,43,Infiltration,DDoS,1,0
+A_decorr,worst,20,0,,43,Infiltration,DoS GoldenEye,2,2
+A_decorr,worst,20,0,,43,Infiltration,Normal,33,1
+A_decorr,worst,20,0,,43,Web Attack,FTP-Patator,13,13
+A_decorr,worst,20,0,,43,Web Attack,Portscan,31,0
+A_decorr,worst,20,0,,43,Web Attack,SSH-Patator,59,59
+A_decorr,random,15,0,,43,Botnet,Normal,729,421
+A_decorr,random,15,0,,43,Heartbleed,Normal,11,10
+A_decorr,random,15,0,,43,Infiltration,Normal,36,16
+A_decorr,random,15,0,,43,Web Attack,DoS GoldenEye,6,6
+A_decorr,random,15,0,,43,Web Attack,Normal,97,97
+A_decorr,worst,15,0,,43,Botnet,Normal,44,0
+A_decorr,worst,15,0,,43,Botnet,Portscan,685,0
+A_decorr,worst,15,0,,43,Heartbleed,Normal,11,0
+A_decorr,worst,15,0,,43,Infiltration,DoS GoldenEye,8,0
+A_decorr,worst,15,0,,43,Infiltration,Normal,24,0
+A_decorr,worst,15,0,,43,Infiltration,Portscan,4,0
+A_decorr,worst,15,0,,43,Web Attack,Portscan,103,0
+C_no_dst_port,ranked,57,0,,43,Botnet,Normal,729,727
+C_no_dst_port,ranked,57,0,,43,Heartbleed,DDoS,6,6
+C_no_dst_port,ranked,57,0,,43,Heartbleed,Normal,5,5
+C_no_dst_port,ranked,57,0,,43,Infiltration,Normal,36,36
+C_no_dst_port,ranked,57,0,,43,Web Attack,Normal,103,103
+C_no_dst_port,ranked,40,0,,43,Botnet,Normal,729,727
+C_no_dst_port,ranked,40,0,,43,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,40,0,,43,Infiltration,Normal,36,35
+C_no_dst_port,ranked,40,0,,43,Web Attack,Normal,103,103
+C_no_dst_port,ranked,30,0,,43,Botnet,Normal,729,727
+C_no_dst_port,ranked,30,0,,43,Heartbleed,DDoS,7,7
+C_no_dst_port,ranked,30,0,,43,Heartbleed,Normal,4,4
+C_no_dst_port,ranked,30,0,,43,Infiltration,Normal,36,35
+C_no_dst_port,ranked,30,0,,43,Web Attack,Normal,103,103
+C_no_dst_port,ranked,25,0,,43,Botnet,Normal,729,727
+C_no_dst_port,ranked,25,0,,43,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,25,0,,43,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,25,0,,43,Infiltration,Normal,36,33
+C_no_dst_port,ranked,25,0,,43,Web Attack,DoS GoldenEye,4,4
+C_no_dst_port,ranked,25,0,,43,Web Attack,Normal,99,99
+C_no_dst_port,ranked,20,0,,43,Botnet,Normal,729,672
+C_no_dst_port,ranked,20,0,,43,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,20,0,,43,Infiltration,Normal,36,34
+C_no_dst_port,ranked,20,0,,43,Web Attack,DoS GoldenEye,1,1
+C_no_dst_port,ranked,20,0,,43,Web Attack,Normal,102,101
+C_no_dst_port,ranked,15,0,,43,Botnet,Normal,729,688
+C_no_dst_port,ranked,15,0,,43,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,15,0,,43,Infiltration,Normal,36,15
+C_no_dst_port,ranked,15,0,,43,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,15,0,,43,Web Attack,Normal,100,100
+D_original83,ranked,83,0,,43,Botnet,Normal,729,729
+D_original83,ranked,83,0,,43,Heartbleed,Normal,11,11
+D_original83,ranked,83,0,,43,Infiltration,Normal,36,36
+D_original83,ranked,83,0,,43,Web Attack,Normal,103,103
+D_original83,ranked,40,0,,43,Botnet,Normal,71,71
+D_original83,ranked,40,0,,43,Botnet,Portscan,658,658
+D_original83,ranked,40,0,,43,Heartbleed,DDoS,8,8
+D_original83,ranked,40,0,,43,Heartbleed,Normal,3,3
+D_original83,ranked,40,0,,43,Infiltration,Normal,36,36
+D_original83,ranked,40,0,,43,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,40,0,,43,Web Attack,Normal,100,100
+D_original83,ranked,30,0,,43,Botnet,Normal,729,728
+D_original83,ranked,30,0,,43,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,30,0,,43,Heartbleed,Normal,10,10
+D_original83,ranked,30,0,,43,Infiltration,Normal,36,34
+D_original83,ranked,30,0,,43,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,30,0,,43,Web Attack,Normal,100,100
+D_original83,ranked,25,0,,43,Botnet,Normal,729,727
+D_original83,ranked,25,0,,43,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,25,0,,43,Heartbleed,Normal,10,10
+D_original83,ranked,25,0,,43,Infiltration,Normal,36,34
+D_original83,ranked,25,0,,43,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,25,0,,43,Web Attack,Normal,100,79
+D_original83,ranked,20,0,,43,Botnet,Normal,729,614
+D_original83,ranked,20,0,,43,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,20,0,,43,Heartbleed,Normal,10,10
+D_original83,ranked,20,0,,43,Infiltration,Normal,36,34
+D_original83,ranked,20,0,,43,Web Attack,DoS GoldenEye,1,1
+D_original83,ranked,20,0,,43,Web Attack,Normal,102,100
+D_original83,ranked,15,0,,43,Botnet,Normal,729,623
+D_original83,ranked,15,0,,43,Heartbleed,Normal,11,11
+D_original83,ranked,15,0,,43,Infiltration,Normal,36,32
+D_original83,ranked,15,0,,43,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,15,0,,43,Web Attack,Normal,101,99
+A_decorr,ranked,58,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,58,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,44,Infiltration,Normal,36,36
+A_decorr,ranked,58,0,,44,Web Attack,Normal,103,103
+A_decorr,ranked,40,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,44,Infiltration,Normal,36,36
+A_decorr,ranked,40,0,,44,Web Attack,Normal,103,103
+A_decorr,ranked,30,0,,44,Botnet,Normal,713,713
+A_decorr,ranked,30,0,,44,Botnet,Portscan,16,16
+A_decorr,ranked,30,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,44,Infiltration,Normal,36,35
+A_decorr,ranked,30,0,,44,Web Attack,DoS GoldenEye,4,4
+A_decorr,ranked,30,0,,44,Web Attack,DoS Slowhttptest,1,1
+A_decorr,ranked,30,0,,44,Web Attack,Normal,98,98
+A_decorr,ranked,25,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,44,Infiltration,Normal,36,36
+A_decorr,ranked,25,0,,44,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,44,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,44,Botnet,Normal,729,208
+A_decorr,ranked,20,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,44,Infiltration,Normal,36,31
+A_decorr,ranked,20,0,,44,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,44,Web Attack,Normal,102,101
+A_decorr,ranked,15,0,,44,Botnet,Normal,729,647
+A_decorr,ranked,15,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,15,0,,44,Infiltration,Normal,36,15
+A_decorr,ranked,15,0,,44,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,15,0,,44,Web Attack,Normal,101,101
+A_decorr,random,40,0,,44,Botnet,Normal,729,729
+A_decorr,random,40,0,,44,Heartbleed,Normal,11,11
+A_decorr,random,40,0,,44,Infiltration,Normal,36,35
+A_decorr,random,40,0,,44,Web Attack,DoS GoldenEye,4,4
+A_decorr,random,40,0,,44,Web Attack,Normal,99,99
+A_decorr,worst,40,0,,44,Botnet,Normal,729,729
+A_decorr,worst,40,0,,44,Heartbleed,Normal,11,11
+A_decorr,worst,40,0,,44,Infiltration,Normal,36,36
+A_decorr,worst,40,0,,44,Web Attack,Normal,103,103
+A_decorr,random,30,0,,44,Botnet,Normal,729,729
+A_decorr,random,30,0,,44,Heartbleed,Normal,11,11
+A_decorr,random,30,0,,44,Infiltration,Normal,36,36
+A_decorr,random,30,0,,44,Web Attack,Normal,103,103
+A_decorr,worst,30,0,,44,Botnet,Normal,729,0
+A_decorr,worst,30,0,,44,Heartbleed,Normal,11,0
+A_decorr,worst,30,0,,44,Infiltration,Normal,36,2
+A_decorr,worst,30,0,,44,Web Attack,Normal,28,11
+A_decorr,worst,30,0,,44,Web Attack,Portscan,1,1
+A_decorr,worst,30,0,,44,Web Attack,SSH-Patator,74,55
+A_decorr,random,25,0,,44,Botnet,Normal,729,729
+A_decorr,random,25,0,,44,Heartbleed,Normal,11,11
+A_decorr,random,25,0,,44,Infiltration,Normal,36,35
+A_decorr,random,25,0,,44,Web Attack,DoS GoldenEye,3,3
+A_decorr,random,25,0,,44,Web Attack,Normal,100,100
+A_decorr,worst,25,0,,44,Botnet,DoS GoldenEye,2,0
+A_decorr,worst,25,0,,44,Botnet,Normal,689,77
+A_decorr,worst,25,0,,44,Botnet,Portscan,2,1
+A_decorr,worst,25,0,,44,Botnet,SSH-Patator,36,17
+A_decorr,worst,25,0,,44,Heartbleed,DoS GoldenEye,1,1
+A_decorr,worst,25,0,,44,Heartbleed,Normal,10,0
+A_decorr,worst,25,0,,44,Infiltration,DoS GoldenEye,2,0
+A_decorr,worst,25,0,,44,Infiltration,Normal,34,0
+A_decorr,worst,25,0,,44,Web Attack,DoS GoldenEye,6,0
+A_decorr,worst,25,0,,44,Web Attack,DoS Slowloris,5,1
+A_decorr,worst,25,0,,44,Web Attack,Normal,22,5
+A_decorr,worst,25,0,,44,Web Attack,Portscan,2,2
+A_decorr,worst,25,0,,44,Web Attack,SSH-Patator,68,0
+A_decorr,random,20,0,,44,Botnet,Normal,729,284
+A_decorr,random,20,0,,44,Heartbleed,DDoS,2,2
+A_decorr,random,20,0,,44,Heartbleed,Normal,9,9
+A_decorr,random,20,0,,44,Infiltration,Normal,36,21
+A_decorr,random,20,0,,44,Web Attack,DoS GoldenEye,7,7
+A_decorr,random,20,0,,44,Web Attack,Normal,96,96
+A_decorr,worst,20,0,,44,Botnet,FTP-Patator,59,59
+A_decorr,worst,20,0,,44,Botnet,Normal,44,0
+A_decorr,worst,20,0,,44,Botnet,Portscan,584,0
+A_decorr,worst,20,0,,44,Botnet,SSH-Patator,42,0
+A_decorr,worst,20,0,,44,Heartbleed,Normal,11,0
+A_decorr,worst,20,0,,44,Infiltration,DDoS,1,0
+A_decorr,worst,20,0,,44,Infiltration,DoS GoldenEye,5,0
+A_decorr,worst,20,0,,44,Infiltration,DoS Slowhttptest,3,0
+A_decorr,worst,20,0,,44,Infiltration,Normal,27,0
+A_decorr,worst,20,0,,44,Web Attack,FTP-Patator,13,13
+A_decorr,worst,20,0,,44,Web Attack,Portscan,31,0
+A_decorr,worst,20,0,,44,Web Attack,SSH-Patator,59,0
+A_decorr,random,15,0,,44,Botnet,Normal,314,290
+A_decorr,random,15,0,,44,Botnet,Portscan,415,415
+A_decorr,random,15,0,,44,Heartbleed,DDoS,1,1
+A_decorr,random,15,0,,44,Heartbleed,Normal,10,10
+A_decorr,random,15,0,,44,Infiltration,Normal,36,28
+A_decorr,random,15,0,,44,Web Attack,DoS GoldenEye,1,1
+A_decorr,random,15,0,,44,Web Attack,Normal,102,11
+A_decorr,worst,15,0,,44,Botnet,Normal,44,0
+A_decorr,worst,15,0,,44,Botnet,Portscan,685,0
+A_decorr,worst,15,0,,44,Heartbleed,Normal,11,0
+A_decorr,worst,15,0,,44,Infiltration,DoS GoldenEye,11,0
+A_decorr,worst,15,0,,44,Infiltration,Normal,22,0
+A_decorr,worst,15,0,,44,Infiltration,Portscan,3,0
+A_decorr,worst,15,0,,44,Web Attack,Portscan,103,0
+C_no_dst_port,ranked,57,0,,44,Botnet,Normal,729,727
+C_no_dst_port,ranked,57,0,,44,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,57,0,,44,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,57,0,,44,Infiltration,Normal,36,30
+C_no_dst_port,ranked,57,0,,44,Web Attack,Normal,103,103
+C_no_dst_port,ranked,40,0,,44,Botnet,Normal,729,727
+C_no_dst_port,ranked,40,0,,44,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,40,0,,44,Infiltration,Normal,36,25
+C_no_dst_port,ranked,40,0,,44,Web Attack,Normal,103,103
+C_no_dst_port,ranked,30,0,,44,Botnet,Normal,729,727
+C_no_dst_port,ranked,30,0,,44,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,30,0,,44,Infiltration,DoS Slowloris,1,1
+C_no_dst_port,ranked,30,0,,44,Infiltration,Normal,35,20
+C_no_dst_port,ranked,30,0,,44,Web Attack,Normal,103,103
+C_no_dst_port,ranked,25,0,,44,Botnet,Normal,729,727
+C_no_dst_port,ranked,25,0,,44,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,25,0,,44,Infiltration,Normal,36,31
+C_no_dst_port,ranked,25,0,,44,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,25,0,,44,Web Attack,Normal,100,100
+C_no_dst_port,ranked,20,0,,44,Botnet,Normal,729,208
+C_no_dst_port,ranked,20,0,,44,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,20,0,,44,Infiltration,Normal,36,31
+C_no_dst_port,ranked,20,0,,44,Web Attack,DoS GoldenEye,1,1
+C_no_dst_port,ranked,20,0,,44,Web Attack,Normal,102,101
+C_no_dst_port,ranked,15,0,,44,Botnet,Normal,729,647
+C_no_dst_port,ranked,15,0,,44,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,15,0,,44,Infiltration,Normal,36,15
+C_no_dst_port,ranked,15,0,,44,Web Attack,DoS GoldenEye,2,2
+C_no_dst_port,ranked,15,0,,44,Web Attack,Normal,101,101
+D_original83,ranked,83,0,,44,Botnet,Normal,729,729
+D_original83,ranked,83,0,,44,Heartbleed,Normal,11,11
+D_original83,ranked,83,0,,44,Infiltration,Normal,36,36
+D_original83,ranked,83,0,,44,Web Attack,Normal,103,103
+D_original83,ranked,40,0,,44,Botnet,Normal,729,729
+D_original83,ranked,40,0,,44,Heartbleed,DoS Hulk,6,6
+D_original83,ranked,40,0,,44,Heartbleed,Normal,5,5
+D_original83,ranked,40,0,,44,Infiltration,Normal,36,36
+D_original83,ranked,40,0,,44,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,40,0,,44,Web Attack,Normal,101,101
+D_original83,ranked,30,0,,44,Botnet,Normal,676,674
+D_original83,ranked,30,0,,44,Botnet,Portscan,53,53
+D_original83,ranked,30,0,,44,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,30,0,,44,Heartbleed,DoS Hulk,6,6
+D_original83,ranked,30,0,,44,Heartbleed,Normal,4,4
+D_original83,ranked,30,0,,44,Infiltration,Normal,36,33
+D_original83,ranked,30,0,,44,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,30,0,,44,Web Attack,Normal,101,101
+D_original83,ranked,25,0,,44,Botnet,Normal,729,720
+D_original83,ranked,25,0,,44,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,25,0,,44,Heartbleed,DoS Hulk,6,6
+D_original83,ranked,25,0,,44,Heartbleed,Normal,4,4
+D_original83,ranked,25,0,,44,Infiltration,Normal,36,33
+D_original83,ranked,25,0,,44,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,25,0,,44,Web Attack,Normal,101,79
+D_original83,ranked,20,0,,44,Botnet,Normal,729,44
+D_original83,ranked,20,0,,44,Heartbleed,Normal,11,11
+D_original83,ranked,20,0,,44,Infiltration,Normal,36,35
+D_original83,ranked,20,0,,44,Web Attack,Normal,103,99
+D_original83,ranked,15,0,,44,Botnet,Normal,729,76
+D_original83,ranked,15,0,,44,Heartbleed,Normal,11,11
+D_original83,ranked,15,0,,44,Infiltration,Normal,36,31
+D_original83,ranked,15,0,,44,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,15,0,,44,Web Attack,Normal,101,100
+A_decorr,ranked,58,0,,45,Botnet,Normal,729,729
+A_decorr,ranked,58,0,,45,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,45,Infiltration,Normal,36,36
+A_decorr,ranked,58,0,,45,Web Attack,Normal,103,103
+A_decorr,ranked,40,0,,45,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,45,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,45,Infiltration,Normal,36,36
+A_decorr,ranked,40,0,,45,Web Attack,Normal,103,103
+A_decorr,ranked,30,0,,45,Botnet,Normal,722,722
+A_decorr,ranked,30,0,,45,Botnet,Portscan,7,7
+A_decorr,ranked,30,0,,45,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,45,Infiltration,Normal,36,36
+A_decorr,ranked,30,0,,45,Web Attack,DoS GoldenEye,4,4
+A_decorr,ranked,30,0,,45,Web Attack,Normal,99,99
+A_decorr,ranked,25,0,,45,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,45,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,45,Infiltration,Normal,36,36
+A_decorr,ranked,25,0,,45,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,45,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,45,Botnet,Normal,729,656
+A_decorr,ranked,20,0,,45,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,45,Infiltration,Normal,36,33
+A_decorr,ranked,20,0,,45,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,45,Web Attack,Normal,102,102
+A_decorr,ranked,15,0,,45,Botnet,Normal,729,687
+A_decorr,ranked,15,0,,45,Heartbleed,Normal,11,10
+A_decorr,ranked,15,0,,45,Infiltration,Normal,36,15
+A_decorr,ranked,15,0,,45,Web Attack,DoS GoldenEye,3,3
+A_decorr,ranked,15,0,,45,Web Attack,Normal,100,100
+A_decorr,random,40,0,,45,Botnet,Normal,729,729
+A_decorr,random,40,0,,45,Heartbleed,Normal,11,11
+A_decorr,random,40,0,,45,Infiltration,Normal,36,35
+A_decorr,random,40,0,,45,Web Attack,DoS GoldenEye,4,4
+A_decorr,random,40,0,,45,Web Attack,Normal,99,99
+A_decorr,worst,40,0,,45,Botnet,Normal,729,729
+A_decorr,worst,40,0,,45,Heartbleed,Normal,11,11
+A_decorr,worst,40,0,,45,Infiltration,Normal,36,36
+A_decorr,worst,40,0,,45,Web Attack,Normal,103,103
+A_decorr,random,30,0,,45,Botnet,Normal,729,720
+A_decorr,random,30,0,,45,Heartbleed,Normal,11,11
+A_decorr,random,30,0,,45,Infiltration,Normal,35,34
+A_decorr,random,30,0,,45,Infiltration,Portscan,1,1
+A_decorr,random,30,0,,45,Web Attack,Normal,103,103
+A_decorr,worst,30,0,,45,Botnet,Normal,729,0
+A_decorr,worst,30,0,,45,Heartbleed,Normal,11,0
+A_decorr,worst,30,0,,45,Infiltration,Normal,36,1
+A_decorr,worst,30,0,,45,Web Attack,Normal,25,11
+A_decorr,worst,30,0,,45,Web Attack,Portscan,1,1
+A_decorr,worst,30,0,,45,Web Attack,SSH-Patator,77,56
+A_decorr,random,25,0,,45,Botnet,Normal,729,120
+A_decorr,random,25,0,,45,Heartbleed,Normal,11,11
+A_decorr,random,25,0,,45,Infiltration,Normal,36,32
+A_decorr,random,25,0,,45,Web Attack,Normal,103,102
+A_decorr,worst,25,0,,45,Botnet,DoS GoldenEye,2,2
+A_decorr,worst,25,0,,45,Botnet,Normal,692,79
+A_decorr,worst,25,0,,45,Botnet,SSH-Patator,35,12
+A_decorr,worst,25,0,,45,Heartbleed,DoS GoldenEye,1,0
+A_decorr,worst,25,0,,45,Heartbleed,Normal,10,0
+A_decorr,worst,25,0,,45,Infiltration,Normal,36,1
+A_decorr,worst,25,0,,45,Web Attack,DoS GoldenEye,6,2
+A_decorr,worst,25,0,,45,Web Attack,DoS Slowloris,5,1
+A_decorr,worst,25,0,,45,Web Attack,Normal,22,5
+A_decorr,worst,25,0,,45,Web Attack,Portscan,1,0
+A_decorr,worst,25,0,,45,Web Attack,SSH-Patator,69,1
+A_decorr,random,20,0,,45,Botnet,Normal,729,702
+A_decorr,random,20,0,,45,Heartbleed,Normal,11,10
+A_decorr,random,20,0,,45,Infiltration,Normal,36,21
+A_decorr,random,20,0,,45,Web Attack,DoS GoldenEye,5,5
+A_decorr,random,20,0,,45,Web Attack,Normal,98,98
+A_decorr,worst,20,0,,45,Botnet,FTP-Patator,59,59
+A_decorr,worst,20,0,,45,Botnet,Normal,44,0
+A_decorr,worst,20,0,,45,Botnet,Portscan,584,32
+A_decorr,worst,20,0,,45,Botnet,SSH-Patator,42,42
+A_decorr,worst,20,0,,45,Heartbleed,Normal,11,0
+A_decorr,worst,20,0,,45,Infiltration,DDoS,1,0
+A_decorr,worst,20,0,,45,Infiltration,DoS GoldenEye,5,0
+A_decorr,worst,20,0,,45,Infiltration,Normal,30,0
+A_decorr,worst,20,0,,45,Web Attack,FTP-Patator,13,13
+A_decorr,worst,20,0,,45,Web Attack,Portscan,31,0
+A_decorr,worst,20,0,,45,Web Attack,SSH-Patator,59,59
+A_decorr,random,15,0,,45,Botnet,Normal,729,729
+A_decorr,random,15,0,,45,Heartbleed,Normal,11,11
+A_decorr,random,15,0,,45,Infiltration,DoS Slowhttptest,1,1
+A_decorr,random,15,0,,45,Infiltration,Normal,34,34
+A_decorr,random,15,0,,45,Infiltration,Portscan,1,1
+A_decorr,random,15,0,,45,Web Attack,DoS GoldenEye,3,3
+A_decorr,random,15,0,,45,Web Attack,Normal,100,100
+A_decorr,worst,15,0,,45,Botnet,Normal,44,0
+A_decorr,worst,15,0,,45,Botnet,Portscan,685,0
+A_decorr,worst,15,0,,45,Heartbleed,Normal,11,0
+A_decorr,worst,15,0,,45,Infiltration,DoS GoldenEye,8,0
+A_decorr,worst,15,0,,45,Infiltration,Normal,25,0
+A_decorr,worst,15,0,,45,Infiltration,Portscan,3,0
+A_decorr,worst,15,0,,45,Web Attack,Portscan,103,0
+C_no_dst_port,ranked,57,0,,45,Botnet,Normal,729,727
+C_no_dst_port,ranked,57,0,,45,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,57,0,,45,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,57,0,,45,Infiltration,Normal,36,33
+C_no_dst_port,ranked,57,0,,45,Web Attack,Normal,103,103
+C_no_dst_port,ranked,40,0,,45,Botnet,Normal,729,727
+C_no_dst_port,ranked,40,0,,45,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,40,0,,45,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,40,0,,45,Infiltration,Normal,36,24
+C_no_dst_port,ranked,40,0,,45,Web Attack,Normal,103,103
+C_no_dst_port,ranked,30,0,,45,Botnet,Normal,729,727
+C_no_dst_port,ranked,30,0,,45,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,30,0,,45,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,30,0,,45,Infiltration,Normal,36,31
+C_no_dst_port,ranked,30,0,,45,Web Attack,Normal,103,103
+C_no_dst_port,ranked,25,0,,45,Botnet,Normal,729,727
+C_no_dst_port,ranked,25,0,,45,Heartbleed,DDoS,1,1
+C_no_dst_port,ranked,25,0,,45,Heartbleed,Normal,10,10
+C_no_dst_port,ranked,25,0,,45,Infiltration,Normal,36,32
+C_no_dst_port,ranked,25,0,,45,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,25,0,,45,Web Attack,Normal,100,100
+C_no_dst_port,ranked,20,0,,45,Botnet,Normal,729,656
+C_no_dst_port,ranked,20,0,,45,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,20,0,,45,Infiltration,Normal,36,33
+C_no_dst_port,ranked,20,0,,45,Web Attack,DoS GoldenEye,1,1
+C_no_dst_port,ranked,20,0,,45,Web Attack,Normal,102,102
+C_no_dst_port,ranked,15,0,,45,Botnet,Normal,729,687
+C_no_dst_port,ranked,15,0,,45,Heartbleed,Normal,11,10
+C_no_dst_port,ranked,15,0,,45,Infiltration,Normal,36,15
+C_no_dst_port,ranked,15,0,,45,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,15,0,,45,Web Attack,Normal,100,100
+D_original83,ranked,83,0,,45,Botnet,Normal,729,729
+D_original83,ranked,83,0,,45,Heartbleed,Normal,11,11
+D_original83,ranked,83,0,,45,Infiltration,Normal,36,36
+D_original83,ranked,83,0,,45,Web Attack,DoS GoldenEye,1,1
+D_original83,ranked,83,0,,45,Web Attack,Normal,102,102
+D_original83,ranked,40,0,,45,Botnet,Normal,594,594
+D_original83,ranked,40,0,,45,Botnet,Portscan,135,135
+D_original83,ranked,40,0,,45,Heartbleed,Normal,5,5
+D_original83,ranked,40,0,,45,Heartbleed,Portscan,6,6
+D_original83,ranked,40,0,,45,Infiltration,Normal,36,36
+D_original83,ranked,40,0,,45,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,40,0,,45,Web Attack,Normal,100,79
+D_original83,ranked,30,0,,45,Botnet,Normal,729,727
+D_original83,ranked,30,0,,45,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,30,0,,45,Heartbleed,Normal,10,10
+D_original83,ranked,30,0,,45,Infiltration,Normal,36,33
+D_original83,ranked,30,0,,45,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,30,0,,45,Web Attack,Normal,101,79
+D_original83,ranked,25,0,,45,Botnet,Normal,729,727
+D_original83,ranked,25,0,,45,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,25,0,,45,Heartbleed,Normal,10,10
+D_original83,ranked,25,0,,45,Infiltration,Normal,36,34
+D_original83,ranked,25,0,,45,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,25,0,,45,Web Attack,Normal,101,101
+D_original83,ranked,20,0,,45,Botnet,Normal,729,681
+D_original83,ranked,20,0,,45,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,20,0,,45,Heartbleed,Normal,10,10
+D_original83,ranked,20,0,,45,Infiltration,Normal,36,35
+D_original83,ranked,20,0,,45,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,20,0,,45,Web Attack,Normal,101,97
+D_original83,ranked,15,0,,45,Botnet,Normal,729,703
+D_original83,ranked,15,0,,45,Heartbleed,Normal,11,11
+D_original83,ranked,15,0,,45,Infiltration,Normal,36,31
+D_original83,ranked,15,0,,45,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,15,0,,45,Web Attack,Normal,100,100
+A_decorr,ranked,58,0,,46,Botnet,Normal,729,729
+A_decorr,ranked,58,0,,46,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,46,Infiltration,Normal,36,17
+A_decorr,ranked,58,0,,46,Web Attack,Normal,103,103
+A_decorr,ranked,40,0,,46,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,46,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,46,Infiltration,Normal,36,16
+A_decorr,ranked,40,0,,46,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,40,0,,46,Web Attack,Normal,102,102
+A_decorr,ranked,30,0,,46,Botnet,Normal,726,726
+A_decorr,ranked,30,0,,46,Botnet,Portscan,3,3
+A_decorr,ranked,30,0,,46,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,46,Infiltration,Normal,36,22
+A_decorr,ranked,30,0,,46,Web Attack,DoS GoldenEye,4,4
+A_decorr,ranked,30,0,,46,Web Attack,DoS Slowhttptest,1,1
+A_decorr,ranked,30,0,,46,Web Attack,Normal,98,98
+A_decorr,ranked,25,0,,46,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,46,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,46,Infiltration,Normal,36,32
+A_decorr,ranked,25,0,,46,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,46,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,46,Botnet,Normal,729,687
+A_decorr,ranked,20,0,,46,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,46,Infiltration,Normal,36,33
+A_decorr,ranked,20,0,,46,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,46,Web Attack,Normal,102,102
+A_decorr,ranked,15,0,,46,Botnet,Normal,729,685
+A_decorr,ranked,15,0,,46,Heartbleed,Normal,11,10
+A_decorr,ranked,15,0,,46,Infiltration,Normal,36,14
+A_decorr,ranked,15,0,,46,Web Attack,DoS GoldenEye,3,3
+A_decorr,ranked,15,0,,46,Web Attack,Normal,100,100
+A_decorr,random,40,0,,46,Botnet,Normal,729,729
+A_decorr,random,40,0,,46,Heartbleed,Normal,11,11
+A_decorr,random,40,0,,46,Infiltration,Normal,36,19
+A_decorr,random,40,0,,46,Web Attack,Normal,103,103
+A_decorr,worst,40,0,,46,Botnet,Normal,729,728
+A_decorr,worst,40,0,,46,Heartbleed,Normal,11,11
+A_decorr,worst,40,0,,46,Infiltration,Normal,36,12
+A_decorr,worst,40,0,,46,Web Attack,Normal,103,103
+A_decorr,random,30,0,,46,Botnet,Normal,729,729
+A_decorr,random,30,0,,46,Heartbleed,Normal,11,11
+A_decorr,random,30,0,,46,Infiltration,Normal,36,32
+A_decorr,random,30,0,,46,Web Attack,DoS Slowhttptest,1,1
+A_decorr,random,30,0,,46,Web Attack,Normal,102,102
+A_decorr,worst,30,0,,46,Botnet,Normal,729,0
+A_decorr,worst,30,0,,46,Heartbleed,Normal,11,0
+A_decorr,worst,30,0,,46,Infiltration,Normal,36,2
+A_decorr,worst,30,0,,46,Web Attack,Normal,27,13
+A_decorr,worst,30,0,,46,Web Attack,Portscan,1,1
+A_decorr,worst,30,0,,46,Web Attack,SSH-Patator,75,58
+A_decorr,random,25,0,,46,Botnet,Normal,729,51
+A_decorr,random,25,0,,46,Heartbleed,Normal,11,11
+A_decorr,random,25,0,,46,Infiltration,Normal,36,35
+A_decorr,random,25,0,,46,Web Attack,Normal,103,102
+A_decorr,worst,25,0,,46,Botnet,DoS GoldenEye,3,3
+A_decorr,worst,25,0,,46,Botnet,Normal,688,77
+A_decorr,worst,25,0,,46,Botnet,Portscan,2,0
+A_decorr,worst,25,0,,46,Botnet,SSH-Patator,36,20
+A_decorr,worst,25,0,,46,Heartbleed,Normal,11,1
+A_decorr,worst,25,0,,46,Infiltration,Normal,36,2
+A_decorr,worst,25,0,,46,Web Attack,DoS GoldenEye,5,0
+A_decorr,worst,25,0,,46,Web Attack,DoS Slowloris,5,1
+A_decorr,worst,25,0,,46,Web Attack,Normal,23,9
+A_decorr,worst,25,0,,46,Web Attack,Portscan,1,0
+A_decorr,worst,25,0,,46,Web Attack,SSH-Patator,69,1
+A_decorr,random,20,0,,46,Botnet,Normal,729,660
+A_decorr,random,20,0,,46,Heartbleed,Normal,11,7
+A_decorr,random,20,0,,46,Infiltration,Normal,36,3
+A_decorr,random,20,0,,46,Web Attack,DoS GoldenEye,11,10
+A_decorr,random,20,0,,46,Web Attack,Normal,92,92
+A_decorr,worst,20,0,,46,Botnet,FTP-Patator,59,59
+A_decorr,worst,20,0,,46,Botnet,Normal,44,0
+A_decorr,worst,20,0,,46,Botnet,Portscan,584,0
+A_decorr,worst,20,0,,46,Botnet,SSH-Patator,42,42
+A_decorr,worst,20,0,,46,Heartbleed,Normal,11,0
+A_decorr,worst,20,0,,46,Infiltration,DDoS,1,0
+A_decorr,worst,20,0,,46,Infiltration,Normal,35,5
+A_decorr,worst,20,0,,46,Web Attack,FTP-Patator,13,13
+A_decorr,worst,20,0,,46,Web Attack,Portscan,31,0
+A_decorr,worst,20,0,,46,Web Attack,SSH-Patator,59,59
+A_decorr,random,15,0,,46,Botnet,Normal,729,685
+A_decorr,random,15,0,,46,Heartbleed,Normal,11,11
+A_decorr,random,15,0,,46,Infiltration,Normal,36,9
+A_decorr,random,15,0,,46,Web Attack,DoS GoldenEye,9,8
+A_decorr,random,15,0,,46,Web Attack,Normal,94,94
+A_decorr,worst,15,0,,46,Botnet,Normal,44,0
+A_decorr,worst,15,0,,46,Botnet,Portscan,685,0
+A_decorr,worst,15,0,,46,Heartbleed,Normal,11,0
+A_decorr,worst,15,0,,46,Infiltration,Normal,33,0
+A_decorr,worst,15,0,,46,Infiltration,Portscan,3,0
+A_decorr,worst,15,0,,46,Web Attack,Portscan,103,0
+C_no_dst_port,ranked,57,0,,46,Botnet,Normal,729,727
+C_no_dst_port,ranked,57,0,,46,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,57,0,,46,Infiltration,Normal,36,26
+C_no_dst_port,ranked,57,0,,46,Web Attack,Normal,103,103
+C_no_dst_port,ranked,40,0,,46,Botnet,Normal,729,727
+C_no_dst_port,ranked,40,0,,46,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,40,0,,46,Infiltration,Normal,36,31
+C_no_dst_port,ranked,40,0,,46,Web Attack,Normal,103,103
+C_no_dst_port,ranked,30,0,,46,Botnet,Normal,729,727
+C_no_dst_port,ranked,30,0,,46,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,30,0,,46,Infiltration,Normal,36,34
+C_no_dst_port,ranked,30,0,,46,Web Attack,Normal,103,103
+C_no_dst_port,ranked,25,0,,46,Botnet,Normal,729,727
+C_no_dst_port,ranked,25,0,,46,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,25,0,,46,Infiltration,Normal,36,32
+C_no_dst_port,ranked,25,0,,46,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,25,0,,46,Web Attack,Normal,100,100
+C_no_dst_port,ranked,20,0,,46,Botnet,Normal,729,687
+C_no_dst_port,ranked,20,0,,46,Heartbleed,Normal,11,11
+C_no_dst_port,ranked,20,0,,46,Infiltration,Normal,36,33
+C_no_dst_port,ranked,20,0,,46,Web Attack,DoS GoldenEye,1,1
+C_no_dst_port,ranked,20,0,,46,Web Attack,Normal,102,102
+C_no_dst_port,ranked,15,0,,46,Botnet,Normal,729,685
+C_no_dst_port,ranked,15,0,,46,Heartbleed,Normal,11,10
+C_no_dst_port,ranked,15,0,,46,Infiltration,Normal,36,14
+C_no_dst_port,ranked,15,0,,46,Web Attack,DoS GoldenEye,3,3
+C_no_dst_port,ranked,15,0,,46,Web Attack,Normal,100,100
+D_original83,ranked,83,0,,46,Botnet,Normal,729,729
+D_original83,ranked,83,0,,46,Heartbleed,Normal,11,11
+D_original83,ranked,83,0,,46,Infiltration,Normal,36,34
+D_original83,ranked,83,0,,46,Web Attack,DoS GoldenEye,1,1
+D_original83,ranked,83,0,,46,Web Attack,Normal,102,102
+D_original83,ranked,40,0,,46,Botnet,Normal,256,256
+D_original83,ranked,40,0,,46,Botnet,Portscan,473,473
+D_original83,ranked,40,0,,46,Heartbleed,Normal,11,11
+D_original83,ranked,40,0,,46,Infiltration,Normal,36,34
+D_original83,ranked,40,0,,46,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,40,0,,46,Web Attack,Normal,100,100
+D_original83,ranked,30,0,,46,Botnet,Normal,729,727
+D_original83,ranked,30,0,,46,Heartbleed,DoS Hulk,1,1
+D_original83,ranked,30,0,,46,Heartbleed,Normal,10,10
+D_original83,ranked,30,0,,46,Infiltration,Normal,36,33
+D_original83,ranked,30,0,,46,Web Attack,DoS GoldenEye,2,2
+D_original83,ranked,30,0,,46,Web Attack,Normal,101,13
+D_original83,ranked,25,0,,46,Botnet,Normal,729,727
+D_original83,ranked,25,0,,46,Heartbleed,DoS GoldenEye,1,1
+D_original83,ranked,25,0,,46,Heartbleed,Normal,10,10
+D_original83,ranked,25,0,,46,Infiltration,Normal,36,33
+D_original83,ranked,25,0,,46,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,25,0,,46,Web Attack,Normal,100,28
+D_original83,ranked,20,0,,46,Botnet,Normal,729,44
+D_original83,ranked,20,0,,46,Heartbleed,Normal,11,11
+D_original83,ranked,20,0,,46,Infiltration,Normal,36,34
+D_original83,ranked,20,0,,46,Web Attack,Normal,103,101
+D_original83,ranked,15,0,,46,Botnet,Normal,729,24
+D_original83,ranked,15,0,,46,Heartbleed,Normal,11,11
+D_original83,ranked,15,0,,46,Infiltration,Normal,36,29
+D_original83,ranked,15,0,,46,Web Attack,DoS GoldenEye,3,3
+D_original83,ranked,15,0,,46,Web Attack,Normal,100,100

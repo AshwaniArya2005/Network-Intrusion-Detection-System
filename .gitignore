@@ -48,3 +48,6 @@ results/plots/*/roc_curve_*f*.png
 
 # Screenshots of the dashboard are not kept in the repository, and no script generates one
 results/plots/*/dashboard_*.png
+
+# smoke-test output of the feature-reduction study (a few fits to check the machinery)
+results/experiments/*/_smoke/
