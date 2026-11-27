@@ -329,7 +329,23 @@ def plot_roc_curve(y_test, y_proba, class_names, out_path: Path, normal_label: s
     _save(fig, out_path)
 
 
-PRIMARY_POOL = 48   # the primary feature pool; its plots carry no pool prefix
+PRIMARY_POOL = 83   # the primary feature pool (all 83 CICFlowMeter features); its plots carry no pool prefix
+
+
+def plot_open_set_tradeoff(sweep_csv: Path, out_path: Path, chosen_threshold: float | None = None, title: str = "Open-set: zero-day detection vs false \"Unknown\" alarms") -> None:
+    """Detection rate of the held-out zero-day flows and false-alarm rate of the known flows against the confidence threshold (the `open_set_sweep_<tier>.csv` table)."""
+    df = pd.read_csv(sweep_csv)
+    fig, ax = _new_axes()
+    ax.plot(df["threshold"], df["detection_rate"], color=BLUE, label="Zero-day detection rate")
+    ax.plot(df["threshold"], df["false_alarm_rate"], color=ORANGE, label="False \"Unknown\" alarm rate (known flows)")
+    if chosen_threshold is not None:
+        ax.axvline(chosen_threshold, color=INK_SECONDARY, linestyle="--", linewidth=1, label=f"chosen threshold ({chosen_threshold:.4g})")
+    ax.set_xlabel("Confidence threshold (flows below it are flagged Unknown)", color=INK_SECONDARY)
+    ax.set_ylabel("Rate", color=INK_SECONDARY)
+    ax.set_ylim(0, 1.02)
+    ax.set_title(title, fontsize=12, fontweight="bold")
+    ax.legend(frameon=False, labelcolor=INK_SECONDARY)
+    _save(fig, out_path)
 
 
 def tier_plot_paths(plots_dir: Path, pool_size: int, tier: str, label_scheme: str = "current") -> tuple[Path, Path]:

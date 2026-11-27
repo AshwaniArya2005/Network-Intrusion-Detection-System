@@ -39,7 +39,7 @@ dashboard/frontend/dist/
 *.log
 
 # Generated per-tier plots (one confusion matrix and one ROC figure per pool and tier of every model, written by
-# pipelines/run_tier_study.py): ignored, except the XGBoost reference plots of the primary pool 48 (confusion_matrix_<T>f.png, roc_curve_<T>f.png),
+# pipelines/run_tier_study.py): ignored, except the XGBoost reference plots of the primary pool 83 (confusion_matrix_<T>f.png, roc_curve_<T>f.png),
 # which are tracked. Other models' plots (teammates commit their own) and the comparison-pool plots (confusion_matrix_pool<N>_<T>f.png) stay ignored.
 results/plots/*/confusion_matrix_*f*.png
 results/plots/*/roc_curve_*f*.png

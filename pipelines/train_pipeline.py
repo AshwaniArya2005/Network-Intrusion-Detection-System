@@ -26,7 +26,7 @@ from src.evaluation.metrics import (
     group_recall_from_diagnostics, per_class_metrics, probabilistic_metrics, threshold_sweep, unknown_auroc, unknown_detection_rate,
 )
 from src.adaptation import adaptation_weights
-from src.evaluation.plots import write_tier_plots
+from src.evaluation.plots import plot_open_set_tradeoff, write_tier_plots
 from src.fpr_methods import fit_temperature
 from src.xai.class_reference import ClassReference
 from src.feature_selection import compute_feature_ranking, data_signature, ranking_is_current, write_feature_ranking
@@ -110,10 +110,13 @@ def load_split_data(config: dict, use_official_split: bool | None = None) -> Spl
     train_df, val_df, test_df = (d.reset_index(drop=True) for d in (train_df, val_df, test_df))
     for part in (train_df, val_df, test_df, unknown_df):
         part.attrs = {}  # the loader's DataFrame-valued dedup counts must not travel with the splits (they break pd.concat)
-    summary = None
+    fine = data_cfg["fine_grained_target_column"]
     if before_dedup is not None:
-        summary = _split_summary(raw_df, before_dedup, {"train": train_df, "val": val_df, "test": test_df,
-                                                        "unknown": unknown_df}, data_cfg["fine_grained_target_column"])
+        summary = _split_summary(raw_df, before_dedup, {"train": train_df, "val": val_df, "test": test_df, "unknown": unknown_df}, fine)
+    else:   # rows per class in each split, after de-duplication
+        summary = pd.DataFrame({f"n_{name}": part[fine].value_counts() for name, part in
+                                (("train", train_df), ("val", val_df), ("test", test_df), ("unknown", unknown_df))}).fillna(0).astype(int)
+        summary.index.name = "attack_cat"
     return Splits(train_df, val_df, test_df, unknown_df, summary, "official" if official else "pooled_random")  # "official" = the loader's split column (the name is kept: result files and bootstraps key on it)
 
 
@@ -223,6 +226,26 @@ def evaluate_model(model, preprocessor: Preprocessor, test_df: pd.DataFrame, con
     predictions = dict(X_test=X_test, y_test=y_test, y_pred=y_pred, y_proba=y_proba, class_names=preprocessor.target_encoder.classes_,
                        y_pred_labels=y_pred_labels, true_labels=true_labels, fine_grained_true=fine)
     return metrics, predictions
+
+
+def write_headline_outputs(config: dict, feature_set_name: str, splits: "Splits", pred: dict) -> None:
+    """The standard result tables of one trained model, in results/metrics/<model.type>/:
+      split_summary.csv            rows per class in train / val / test / unknown (the zero-day classes)
+      split_metrics_<tier>.csv     accuracy, macro F1, detection rate, false-positive rate, ECE, Brier on train, val and test (the gap between them is the overfit / shift check)
+      false_positives_<tier>.csv   what the true Normal flows of the test split are predicted as (the false-positive breakdown)"""
+    metrics_dir = get_metrics_dir(config)
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    splits.summary.to_csv(metrics_dir / "split_summary.csv")
+    rows = []
+    for name, df in (("train", splits.train), ("val", splits.val), ("test", splits.test)):
+        m, _ = evaluate_model(pred["model"], pred["preprocessor"], df, config)
+        rows.append({"split": name, "n": len(df), **{k: m[k] for k in ("accuracy", "f1", "detection_rate", "false_positive_rate", "ece", "brier") if k in m}})
+    pd.DataFrame(rows).to_csv(metrics_dir / tagged(config, f"split_metrics_{feature_set_name}.csv"), index=False)
+    normal = config["data"]["normal_category"]
+    called = pd.Series(np.asarray(pred["y_pred_labels"])[np.asarray(pred["true_labels"]) == normal]).value_counts()
+    fp = called.rename_axis("predicted_as").reset_index(name="n_normal_flows")
+    fp["share_of_normal"] = (fp["n_normal_flows"] / called.sum()).round(5)
+    fp.to_csv(metrics_dir / tagged(config, f"false_positives_{feature_set_name}.csv"), index=False)
 
 
 def write_confusion_csvs(config: dict, feature_set_name: str, split_name: str, predictions: dict) -> None:
@@ -381,14 +404,10 @@ def main() -> None:
     write_tier_plots(predictions_out, plots_dir, len(feature_sets["feature_pool"]), feature_set_name, scheme_name, merge_groups,
                      config["data"]["normal_category"], config["model"]["type"])   # confusion_matrix_<T>f.png, roc_curve_<T>f.png
 
-    metrics_dir = get_metrics_dir(config)
-    metrics_dir.mkdir(parents=True, exist_ok=True)
-    diagnostics = build_overlap_diagnostics(predictions_out["fine_grained_true"], predictions_out["y_pred_labels"],
-                                             merge_groups)
-    for group_name, table in diagnostics.items():
-        out_csv = metrics_dir / tagged(config, f"overlap_diagnostic_{feature_set_name}.csv")
-        table.to_csv(out_csv)
-        logger.info(f"Saved {group_name} overlap diagnostic to {out_csv}:\n{table}")
+    write_headline_outputs(config, feature_set_name, splits, predictions_out)
+    sweep = get_metrics_dir(config) / tagged(config, f"open_set_sweep_{feature_set_name}.csv")
+    if sweep.exists():
+        plot_open_set_tradeoff(sweep, plots_dir / f"open_set_tradeoff_{feature_set_name}f.png", result.get("open_set_threshold"))
 
 
 if __name__ == "__main__":
