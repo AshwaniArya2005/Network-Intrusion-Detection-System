@@ -202,6 +202,13 @@ def run_scores(config: dict, feature_sets: dict, pool: str, seeds, features_fn=N
     return {"runs": pd.DataFrame(scores), "selection": pd.DataFrame(selection), "curve": pd.DataFrame(curve), "sources": pd.DataFrame(sources)}
 
 
+def held_out_config(config: dict, held: list[str]) -> dict:
+    """`config` with `held` as the zero-day set and the configured zero-day families that are not in `held` EXCLUDED from every split: a rare family (11-729 flows) turned into a known
+    class can end up with no training rows (the block-grouped validation split can swallow all of them), and it is not the class under test."""
+    others = [c for c in config["data"]["unknown_attack_categories"] if c not in held]
+    return {**config, "data": {**config["data"], "unknown_attack_categories": list(held), "excluded_attack_categories": others}}
+
+
 def rotation_specs(classes=None, cfg: dict | None = None) -> list[tuple[str, list[str]]]:
     """Held-out sets of the rotation: every class of `open_set.rotation_classes` (or `classes`) on its own, then, when `classes` is not given, `open_set.group_held_out` as one unit."""
     o = (cfg or load_config())["open_set"]
@@ -217,8 +224,7 @@ def run_rotation(config: dict, feature_sets: dict, pool: str, seeds, names=CANDI
     rows, sources = [], []
     for held_name, held in rotation_specs(classes, config):
         for seed in seeds:
-            cfg = {**config, "data": {**config["data"], "unknown_attack_categories": held}}
-            cfg, sets, splits = prepare(cfg, feature_sets, pool, "xgboost", seed)
+            cfg, sets, splits = prepare(held_out_config(config, held), feature_sets, pool, "xgboost", seed)
             features = list(sets["feature_pool"])
             run = OpenSetRun(cfg, splits.train, splits.val, splits.test, splits.unknown, features, seed)
             known = pd.concat([splits.train, splits.val, splits.test], ignore_index=True)

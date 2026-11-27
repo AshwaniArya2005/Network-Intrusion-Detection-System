@@ -76,14 +76,14 @@ def _split_summary(raw: pd.DataFrame, before: pd.DataFrame, parts: dict[str, pd.
     return out
 
 
-def load_split_data(config: dict, use_official_split: bool | None = None) -> Splits:
+def load_split_data(config: dict, use_official_split: bool | None = None, df: pd.DataFrame | None = None) -> Splits:
     """Load the corrected CIC-IDS2017 (exact duplicates dropped), hold out zero-day categories, and split
     the known traffic into train/val/test. With `data.use_official_split` the loader's `split` column (data.split_protocol:
     temporal / daynormal / random) gives train+val vs test; otherwise known rows are split randomly. `use_official_split` overrides the config value."""
     data_cfg = config["data"]
     seed = config["project"]["seed"]
     target = data_cfg["target_column"]
-    df = load_dataset(config)
+    df = load_dataset(config) if df is None else df   # a caller that already loaded the dataset (same config) passes it to avoid a second 45 s load
     before_dedup = df.attrs.get("counts_before_dedup")
     raw_df = df
     # Label-level only: adds `label_merged` (the primary training target) without touching
@@ -94,6 +94,9 @@ def load_split_data(config: dict, use_official_split: bool | None = None) -> Spl
                            source_column=data_cfg["fine_grained_target_column"], target_column=target)
     # The held-out (zero-day) classes are named by their ORIGINAL class, so a member of a merged group (Analysis, Backdoor, DoS) can be held out while its siblings stay known
     # and still form the merged group; for unmerged classes (Worms, Shellcode, ...) the original and the merged label are the same.
+    excluded = data_cfg.get("excluded_attack_categories") or []   # classes removed from every split (neither trained on nor scored), e.g. the other zero-day families during a rotation
+    if excluded:
+        df = df[~df[data_cfg["fine_grained_target_column"]].isin(excluded)]
     known_df, unknown_df = split_known_unknown(df, data_cfg["unknown_attack_categories"], data_cfg["fine_grained_target_column"])
 
     official = (data_cfg.get("use_official_split", True) if use_official_split is None else use_official_split)         and {"train", "test"} <= set(known_df["split"])
@@ -120,24 +123,27 @@ def load_split_data(config: dict, use_official_split: bool | None = None) -> Spl
     return Splits(train_df, val_df, test_df, unknown_df, summary, "official" if official else "pooled_random")  # "official" = the loader's split column (the name is kept: result files and bootstraps key on it)
 
 
-def ordered_training_rows(config: dict) -> pd.DataFrame:
+def ordered_training_rows(config: dict, df: pd.DataFrame | None = None) -> pd.DataFrame:
     """The known training-file rows in FILE order (load_split_data shuffles them when it splits train / validation). The official
     files are not shuffled: neighbouring rows share sliding-window (ct_*) values and often a class."""
     data = config["data"]
-    df = load_dataset(config)
+    df = load_dataset(config) if df is None else df
     df = add_merged_label(df, get_label_scheme(config)[1], source_column=data["fine_grained_target_column"], target_column=data["target_column"])
+    excluded = data.get("excluded_attack_categories") or []
+    if excluded:
+        df = df[~df[data["fine_grained_target_column"]].isin(excluded)]
     known, _ = split_known_unknown(df, data["unknown_attack_categories"], data["fine_grained_target_column"])
     return known[known["split"] == "train"].reset_index(drop=True)
 
 
-def block_validation_splits(config: dict, splits: Splits, seed: int, block_size: int = 1000, buffer: int = 200) -> Splits:
+def block_validation_splits(config: dict, splits: Splits, seed: int, block_size: int = 1000, buffer: int = 200, df: pd.DataFrame | None = None) -> Splits:
     """`splits` with the training / validation parts rebuilt from contiguous blocks of the training file (in file order): `data.val_size` of
     the blocks, drawn with `seed`, form the validation set and `buffer` rows on each side of every block boundary are dropped from both, so no
     validation row has a neighbour (a row within the sliding window) in training. The official test and zero-day parts are unchanged. A random
     validation split shares neighbours with the training rows and is optimistic (the leakage check)."""
     from dataclasses import replace
     from src.neighbours import block_split
-    ordered = ordered_training_rows(config)
+    ordered = ordered_training_rows(config, df)
     val_pos, train_pos = block_split(len(ordered), block_size, buffer, config["data"]["val_size"], seed)
     train, val = ordered.iloc[train_pos].reset_index(drop=True), ordered.iloc[val_pos].reset_index(drop=True)
     for part in (train, val):
@@ -242,7 +248,8 @@ def write_headline_outputs(config: dict, feature_set_name: str, splits: "Splits"
         rows.append({"split": name, "n": len(df), **{k: m[k] for k in ("accuracy", "f1", "detection_rate", "false_positive_rate", "ece", "brier") if k in m}})
     pd.DataFrame(rows).to_csv(metrics_dir / tagged(config, f"split_metrics_{feature_set_name}.csv"), index=False)
     normal = config["data"]["normal_category"]
-    called = pd.Series(np.asarray(pred["y_pred_labels"])[np.asarray(pred["true_labels"]) == normal]).value_counts()
+    true_labels = pred["preprocessor"].decode_target(pred["y_test"])
+    called = pd.Series(np.asarray(pred["y_pred_labels"])[np.asarray(true_labels) == normal]).value_counts()
     fp = called.rename_axis("predicted_as").reset_index(name="n_normal_flows")
     fp["share_of_normal"] = (fp["n_normal_flows"] / called.sum()).round(5)
     fp.to_csv(metrics_dir / tagged(config, f"false_positives_{feature_set_name}.csv"), index=False)
@@ -340,7 +347,8 @@ def train_and_evaluate(
         osp = OpenSetWrapper(model, threshold).predict(np.vstack([X_test, X_unknown]))
         is_true_unknown = np.arange(len(osp.confidence)) >= len(X_test)
         if predictions_out is not None:
-            predictions_out.update(open_set_is_unknown=osp.is_unknown, is_true_unknown=is_true_unknown)
+            predictions_out.update(open_set_is_unknown=osp.is_unknown, is_true_unknown=is_true_unknown, open_set_confidence=osp.confidence,
+                                   open_set_closed_label=osp.closed_set_label, open_set_threshold=threshold)
         result.update(
             open_set_threshold=round(threshold, 4),
             target_false_unknown_rate=config["open_set"]["target_false_unknown_rate"],

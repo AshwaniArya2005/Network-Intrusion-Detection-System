@@ -7,10 +7,12 @@
 # feature_selection.ranking_source (src/utils/config_loader.get_active_features). The pool's list order carries no meaning; with no
 # ranking file, get_active_features raises instead of guessing.
 #
-# All 83 features are numeric (protocol is the IP protocol number, dst_port the destination port), so nothing is label-encoded. Many are
-# strongly correlated by construction (e.g. fwd_packet_length_mean / fwd_segment_size_avg, subflow_* / total_*): the optional
+# All 83 features are numeric (protocol is the IP protocol number, dst_port the destination port), so nothing is label-encoded.
+# The pool is highly redundant (measured on 300k flows, 80 non-constant features): 57 of 3,160 feature pairs correlate above |r| 0.95 and 18 above 0.99; some are
+# identical (fwd_packet_length_mean = fwd_segment_size_avg, bwd_packet_length_mean = bwd_segment_size_avg, packet_length_mean = average_packet_size). Only ~53 features
+# remain after greedily dropping any feature correlated above 0.95 with an earlier one. A plain mutual-information ranking therefore spends tier slots on twins;
 # feature_selection.redundancy_threshold pushes a feature down when a better-ranked one correlates above it.
-# dst_port identifies services (21 / 22 / 80 ...) and can act as a shortcut feature; drop it with feature_selection.exclude to test that.
+# dst_port identifies services (21 / 22 / 80 ...) and can act as a shortcut feature (it is the top SHAP feature); drop it with feature_selection.exclude to test that.
 
 feature_pool:
   - dst_port
