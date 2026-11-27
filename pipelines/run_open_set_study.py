@@ -1,15 +1,15 @@
-"""Open-set / zero-day detection under an honest protocol (protocol: results/02_novelty1_open_set.md, section `Source: open_set_protocol.md`). XGBoost, flat model, official split, ZERO-SHOT.
+"""Open-set / zero-day detection under an honest protocol (protocol: results/02_novelty1_open_set.md, section `Source: open_set_protocol.md`). XGBoost, flat model, the configured train/test split, ZERO-SHOT.
 
-    python pipelines/run_open_set_study.py --step scores   [--pools full base full_no_ttl]   (default: full) [--seeds 42 43 44 45 46]
-    python pipelines/run_open_set_study.py --step rotation [--pools full base]   (default: the primary pool 48 only)
+    python pipelines/run_open_set_study.py --step scores   [--pools base no_dst_port]   (default: tier_study.pools) [--seeds 42 43 44 45 46]
+    python pipelines/run_open_set_study.py --step rotation [--pools base]   (default: tier_study.pools)
     python pipelines/run_open_set_study.py --step ablation
 
 scores    Step 1 (+ the data for Steps 3 and 4): every candidate score (msp, entropy, margin, conformal, iforest and the iforest combinations) with the threshold fixed on the
-          THRESHOLD half of the block-grouped known validation flows at 5% false-Unknown; unknown AUROC / detection on the zero-day flows (Worms + Shellcode, and each separately),
+          THRESHOLD half of the block-grouped known validation flows at 5% false-Unknown; unknown AUROC / detection on the zero-day flows (`data.unknown_attack_categories`: Botnet, Web Attack, Infiltration, Heartbleed, and each separately),
           the realised false-Unknown rate on both validation halves and on the official test, the review-queue curve and the known classes the false alarms come from. The combination
-          rule and the best score are chosen on PSEUDO-UNKNOWNS (validation flows of Reconnaissance and Generic, with an inner model trained without that class), never on the zero-day flows.
-rotation  Step 2: each attack class (and the Overlap-Group-1 trio as a unit) is held out in turn, the model retrained without it, the threshold fixed on known validation at 5%.
-ablation  Step 4: the Step 1 protocol on 48 features without the window-count ct_* columns, without any ct_* column, and the 30- and 15-feature tiers of the 48 pool.
+          rule and the best score are chosen on PSEUDO-UNKNOWNS (validation flows of `open_set.inner_classes`, with an inner model trained without that class), never on the zero-day flows.
+rotation  Step 2: each attack class (and `open_set.group_held_out` as a unit) is held out in turn, the model retrained without it, the threshold fixed on known validation at 5%.
+ablation  Step 4: the Step 1 protocol without dst_port (pool variant no_dst_port) and on the `open_set.ablation_tiers` of the pool.
 
 Files go under results/metrics/xgboost/ with the pool size in the name (open_set_<kind>_<N>f[...].csv).
 """
@@ -37,9 +37,6 @@ logger = get_logger(__name__)
 
 TARGET = 0.05
 CURVE_TARGETS = (0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.10, 0.15, 0.20, 0.30)
-INNER_CLASSES = ("Reconnaissance", "Generic")
-ROTATION_CLASSES = ["Analysis", "Backdoor", "DoS", "Exploits", "Fuzzers", "Generic", "Reconnaissance", "Worms", "Shellcode"]
-GROUP = ["Analysis", "Backdoor", "DoS"]
 CANDIDATES = [*BASE_SCORES, "iforest", *(f"iforest+{b}:{r}" for b in BASE_SCORES for r in RULES)]
 
 
@@ -162,7 +159,7 @@ def pseudo_unknown_rows(cfg: dict, train_df: pd.DataFrame, val_df: pd.DataFrame,
     """Choose the combination rule and the best score on VALIDATION: for each inner class X an inner model is trained without X; the validation flows of X are the pseudo-unknowns
     and the other known validation flows (threshold half) the knowns; the AUROC of each candidate is the selection criterion. No zero-day flow and no test label is used."""
     rows = []
-    for x_class in INNER_CLASSES:
+    for x_class in cfg["open_set"]["inner_classes"]:
         known_val, pseudo = val_df[val_df["attack_cat"] != x_class], val_df[val_df["attack_cat"] == x_class]
         inner = OpenSetRun(cfg, train_df[train_df["attack_cat"] != x_class], known_val.reset_index(drop=True), None, pseudo.reset_index(drop=True), features, seed)
         known_scores, pseudo_scores = inner.parts["thr"]["scores"], inner.parts["unknown"]["scores"]
@@ -205,10 +202,12 @@ def run_scores(config: dict, feature_sets: dict, pool: str, seeds, features_fn=N
     return {"runs": pd.DataFrame(scores), "selection": pd.DataFrame(selection), "curve": pd.DataFrame(curve), "sources": pd.DataFrame(sources)}
 
 
-def rotation_specs(classes=None) -> list[tuple[str, list[str]]]:
-    specs = [(c, [c]) for c in (classes or ROTATION_CLASSES)]
+def rotation_specs(classes=None, cfg: dict | None = None) -> list[tuple[str, list[str]]]:
+    """Held-out sets of the rotation: every class of `open_set.rotation_classes` (or `classes`) on its own, then, when `classes` is not given, `open_set.group_held_out` as one unit."""
+    o = (cfg or load_config())["open_set"]
+    specs = [(c, [c]) for c in (classes or o["rotation_classes"])]
     if classes is None:
-        specs.append(("Overlap-Group-1 (all three)", list(GROUP)))
+        specs.append((o["group_name"], list(o["group_held_out"])))
     return specs
 
 
@@ -216,7 +215,7 @@ def run_rotation(config: dict, feature_sets: dict, pool: str, seeds, names=CANDI
     """Step 2: for each held-out class (or the trio) retrain without it, threshold on known validation at 5%, score it as the zero-day set. Every candidate score is recorded
     (`names`); the summary shows the pool's validation-selected score, max-softmax and any other score of interest."""
     rows, sources = [], []
-    for held_name, held in rotation_specs(classes):
+    for held_name, held in rotation_specs(classes, config):
         for seed in seeds:
             cfg = {**config, "data": {**config["data"], "unknown_attack_categories": held}}
             cfg, sets, splits = prepare(cfg, feature_sets, pool, "xgboost", seed)
@@ -249,7 +248,7 @@ def main() -> None:
     parser.add_argument("--step", choices=["scores", "rotation", "ablation"], required=True)
     parser.add_argument("--pools", nargs="*")
     parser.add_argument("--seeds", nargs="*", type=int)
-    parser.add_argument("--classes", nargs="*", help="rotation: held-out classes (default: all nine plus the trio)")
+    parser.add_argument("--classes", nargs="*", help="rotation: held-out classes (default: open_set.rotation_classes plus open_set.group_held_out)")
     args = parser.parse_args()
     config, feature_sets = load_config(), load_feature_sets()
     require_xgboost(config, "the open-set study")
@@ -260,12 +259,12 @@ def main() -> None:
             tables = run_scores(config, feature_sets, pool, seeds)
             save_tables(config, "scores", tables["runs"]["pool"].iloc[0], tables)
     elif args.step == "rotation":
-        for pool in args.pools or ["full"]:
+        for pool in args.pools or config["tier_study"]["pools"]:
             label = pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
             tables = run_rotation(config, feature_sets, pool, seeds, CANDIDATES, args.classes)
             save_tables(config, "rotation", label, tables)
-    else:  # ablation: 48 features without ct_* columns, and the 30 / 15 tiers
-        variants = [("full_no_ct_window", None, None), ("full_no_ct_any", None, None), ("full", "30", "48f_t30"), ("full", "15", "48f_t15")]
+    else:  # ablation: the pool without dst_port (a service identifier that can be a shortcut), and the smaller tiers of the pool
+        variants = [("no_dst_port", None, None)] + [("base", t, f"{len(feature_sets['feature_pool'])}f_t{t}") for t in config["open_set"]["ablation_tiers"]]
         for pool, tier, label in variants:
             fn = (lambda cfg, sets, t=tier: get_active_features(cfg, sets, t)) if tier else None
             tables = run_scores(config, feature_sets, pool, seeds, features_fn=fn, label=label)

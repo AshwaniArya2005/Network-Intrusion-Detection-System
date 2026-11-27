@@ -125,19 +125,15 @@ tuning:
     reg_alpha: {choice: [0, 0.1, 1, 5]}
     class_weight_power: {uniform: [0.0, 1.0]}
 
-# Feature groups for the train-vs-test shift study (scripts/characterize_shift.py): they partition the 48-feature pool
-# (the 40-feature pool has no ttl group). Used to ask WHICH kinds of features carry the shift, one group at a time.
+# Feature families of the 83-feature CICFlowMeter pool. The tier study reports how many features of each family every tier keeps (pipelines/run_tier_study.family_counts).
 shift:
-  seeds: [42, 43, 44, 45, 46]   # classifier seeds of the Normal-vs-Normal shift classifier (and the ablation's model seeds: first 3)
-  shap_rows: 3000               # rows used for the shift classifier's SHAP importance
   feature_groups:
-    volume_size: [spkts, dpkts, sbytes, dbytes, smean, dmean, total_bytes, total_pkts, byte_ratio, pkt_ratio, avg_pkt_size, response_body_len]
-    rate_load: [rate, sload, dload]
-    timing: [dur, duration_log, sinpkt, dinpkt, sjit, djit, tcprtt, synack, ackdat]
-    tcp_window_loss: [swin, dwin, stcpb, dtcpb, sloss, dloss]
-    protocol_state: [proto, service, state, trans_depth, is_ftp_login, ct_ftp_cmd, ct_flw_http_mthd, is_sm_ips_ports]
-    ttl: [sttl, dttl, ct_state_ttl]
-    connection_counts: [ct_src_dport_ltm, ct_dst_sport_ltm, ct_srv_src, ct_dst_ltm, ct_src_ltm, ct_srv_dst, ct_dst_src_ltm]
+    volume_size: [total_fwd_packet, total_bwd_packets, total_length_of_fwd_packet, total_length_of_bwd_packet, fwd_packet_length_max, fwd_packet_length_min, fwd_packet_length_mean, fwd_packet_length_std, bwd_packet_length_max, bwd_packet_length_min, bwd_packet_length_mean, bwd_packet_length_std, packet_length_min, packet_length_max, packet_length_mean, packet_length_std, packet_length_variance, average_packet_size, fwd_segment_size_avg, bwd_segment_size_avg, subflow_fwd_packets, subflow_fwd_bytes, subflow_bwd_packets, subflow_bwd_bytes, down_up_ratio]
+    rate_load: [flow_bytes_s, flow_packets_s, fwd_packets_s, bwd_packets_s, fwd_bytes_bulk_avg, fwd_packet_bulk_avg, fwd_bulk_rate_avg, bwd_bytes_bulk_avg, bwd_packet_bulk_avg, bwd_bulk_rate_avg]
+    timing: [flow_duration, flow_iat_mean, flow_iat_std, flow_iat_max, flow_iat_min, fwd_iat_total, fwd_iat_mean, fwd_iat_std, fwd_iat_max, fwd_iat_min, bwd_iat_total, bwd_iat_mean, bwd_iat_std, bwd_iat_max, bwd_iat_min, active_mean, active_std, active_max, active_min, idle_mean, idle_std, idle_max, idle_min, total_tcp_flow_time]
+    tcp_flags: [fwd_psh_flags, bwd_psh_flags, fwd_urg_flags, bwd_urg_flags, fwd_rst_flags, bwd_rst_flags, fin_flag_count, syn_flag_count, rst_flag_count, psh_flag_count, ack_flag_count, urg_flag_count, cwr_flag_count, ece_flag_count]
+    tcp_window_header: [fwd_header_length, bwd_header_length, fwd_init_win_bytes, bwd_init_win_bytes, fwd_act_data_pkts, fwd_seg_size_min]
+    service_identity: [dst_port, protocol, icmp_code, icmp_type]
 
 # Feature-tier study tier study (pipelines/run_tier_study.py; protocol in results/04_novelty3_feature_tiers.md, section `Source: feature_tiers_protocol.md`). Training / validation are built from contiguous
 # blocks of the training file (a random validation split shares neighbouring flows with training and is optimistic).
@@ -149,7 +145,7 @@ tier_study:
   bootstrap: 100           # paired bootstrap resamples of the explained rows (cross-model agreement intervals)
   random_draws: 10
   random_tiers: ["30", "20", "15"]
-  pools: ["full"]   # the primary pool: 48 features (all 42 official columns + 6 engineered). Pass --pools base full_no_ttl full for the comparison pools 40 and 45
+  pools: ["base"]   # the 83-feature CIC pool; a key of experiments.pool_variants (e.g. no_dst_port) can be passed as --pools
   model_params:            # declared settings for the other model families (no tuning)
     random_forest: {n_estimators: 150, max_depth: 10, min_samples_leaf: 5, n_jobs: -1}
     logistic_regression: {max_iter: 300}
@@ -159,6 +155,13 @@ evaluation:
 
 open_set:
   enabled: true
+  # Open-set study (pipelines/run_open_set_study.py). Inner classes: two large known classes used as PSEUDO-unknowns to choose the score on validation (an inner model is
+  # trained without each). Rotation: every known attack class held out in turn. Group: a whole attack family held out as one unit (a new DoS variant).
+  inner_classes: ["Portscan", "DDoS"]
+  rotation_classes: ["DoS Hulk", "DoS GoldenEye", "DoS Slowloris", "DoS Slowhttptest", "DDoS", "Portscan", "FTP-Patator", "SSH-Patator"]
+  group_name: "Slow-DoS family (all three)"
+  group_held_out: ["DoS Slowloris", "DoS Slowhttptest", "DoS GoldenEye"]
+  ablation_tiers: ["30", "15"]
   # The threshold is chosen per model on KNOWN validation data (never on the reported
   # zero-day samples): the max-softmax-confidence quantile that flags at most
   # `target_false_unknown_rate` of known validation flows as "Unknown".
@@ -178,25 +181,20 @@ narrative:
   style: "classic"
   # Suggested remediation action per attack category, used by NarrativeGenerator.
   suggested_actions:
-    DoS: "Consider rate-limiting or temporarily blocking this source IP."
-    Exploits: "Isolate the target host and check for unpatched vulnerabilities."
-    Fuzzers: "Inspect the application for crash logs; consider input validation hardening."
-    Generic: "Review firewall rules for this flow's protocol/service combination."
-    Reconnaissance: "Flag source IP for monitoring; likely pre-attack scanning."
-    Analysis: "Review web server logs for injection or scanning patterns."
-    Backdoor: "Isolate host immediately and inspect for persistence mechanisms."
-    Worms: "Quarantine the host and scan the subnet for lateral movement."
-    Shellcode: "Isolate host and inspect payload for known exploit signatures."
+    "DoS Hulk": "Rate-limit or block the source: Hulk floods the web server with unique HTTP requests to exhaust it."
+    "DoS GoldenEye": "Rate-limit or block the source and cap keep-alive connections per client: GoldenEye is an HTTP keep-alive flood."
+    "DoS Slowloris": "Lower header / connection timeouts and cap connections per source IP: Slowloris holds many half-open HTTP connections."
+    "DoS Slowhttptest": "Tune request and body timeouts and per-source connection limits: this is a slow HTTP attack that keeps connections open."
+    DDoS: "Engage upstream DDoS mitigation and rate-limit at the network edge: the flood comes from many sources."
+    Portscan: "Flag the source for monitoring and block or rate-limit it; likely reconnaissance before an attack."
+    FTP-Patator: "Block the source after repeated FTP login failures and lock the targeted accounts; enforce strong credentials or key-based access."
+    SSH-Patator: "Block the source after repeated SSH login failures and lock the targeted accounts; enforce key-based access or MFA."
+    Botnet: "Isolate the host and inspect its outbound connections for command-and-control traffic."
+    "Web Attack": "Review web server and application logs for injection or brute-force attempts; block the source and patch the application."
+    Infiltration: "Isolate the host immediately and inspect it for persistence and lateral movement."
+    Heartbleed: "Patch OpenSSL, rotate the server's keys and certificates, and review for leaked memory contents."
     Unknown: "Unrecognized pattern — escalate to a human analyst for manual review."
     Normal: "No action required."
-    "Overlap-Group-1": >-
-      Flagged as DoS, Backdoor, or Analysis-type behavior — this dataset's flow-level
-      features can't reliably distinguish the three. Escalate for manual / packet-level
-      inspection to determine the specific subtype.
-    "Overlap-Group-2": >-
-      Flagged as Exploits, DoS, Backdoor, or Analysis-type behavior — these four share
-      flow-level feature vectors in this dataset, so the classifier can't tell them apart.
-      Isolate the host, then escalate for packet-level inspection to find the exact subtype.
 
 logging:
   log_file: "results/pipeline.log"
@@ -223,14 +221,10 @@ experiments:
   nonredundant_threshold: 0.8
   random_baseline_draws: 10   # independent random feature subsets per tier
   report_pooled_split: true   # also report metrics on a pooled random split (pooled_split_results.csv)
-  # Named pools usable as `--pools <name>` next to base / full: a pool minus excluded features. full_no_ttl asks whether the
-  # five other extra official columns help once the three TTL columns (the shifted ones, see the Normal-to-Fuzzers diagnostic) are gone.
+  # Named pools usable as `--pools <name>` next to base: the pool minus excluded features. no_dst_port asks how much of the result rests on the destination
+  # port, a service identifier (21 / 22 / 80 ...) that can act as a shortcut feature on a lab capture.
   pool_variants:
-    full_no_ttl: {pool: full, exclude: [sttl, dttl, ct_state_ttl]}
-    # Leakage check (leakage check): the ct_* columns count recent connections (a sliding window), so neighbouring flows share values.
-    # full_no_ct_window drops the seven window-count columns, full_no_ct_any every column whose name starts with ct_.
-    full_no_ct_window: {pool: full, exclude: [ct_src_dport_ltm, ct_dst_sport_ltm, ct_srv_src, ct_dst_ltm, ct_src_ltm, ct_srv_dst, ct_dst_src_ltm]}
-    full_no_ct_any: {pool: full, exclude: [ct_src_dport_ltm, ct_dst_sport_ltm, ct_srv_src, ct_dst_ltm, ct_src_ltm, ct_srv_dst, ct_dst_src_ltm, ct_state_ttl, ct_flw_http_mthd, ct_ftp_cmd]}
+    no_dst_port: {pool: base, exclude: [dst_port]}
   headline_seeds: [42, 43, 44, 45, 46]   # pipelines/run_headline_seeds.py: mean +/- std of the headline metrics
   stability_seeds: [43, 44]   # extra seeds for the same-feature-set stability reference
 

@@ -1,9 +1,9 @@
 """Feature-tier study: accuracy and SHAP explanations as the feature set shrinks (protocol: results/04_novelty3_feature_tiers.md, section `Source: feature_tiers_protocol.md`).
 
-    python pipelines/run_tier_study.py --model xgboost [--pools full base full_no_ttl] [--parts tiers baselines pooled plots] [--no-plots]   (default pool: full = 48 features, the primary pool;
-    base = 40 and full_no_ttl = 45 features are the comparison pools)
+    python pipelines/run_tier_study.py --model xgboost [--pools base no_dst_port] [--parts tiers baselines pooled plots] [--no-plots]   (default: tier_study.pools = base, the 83-feature pool;
+    no_dst_port = base without the destination port)
 
-For every pool (40 / 45 / 48 features) and tier (the top-N of a mutual-information ranking of the pool, computed once on the seed-42
+For every pool (base = 83 features) and tier (the top-N of a mutual-information ranking of the pool, computed once on the seed-42
 block-grouped training split and shared by every model type and seed) and seed 42..46 it trains the model ONCE and records the official-split
 metrics and the global SHAP importance of that same model (mean |SHAP| over classes on `tier_study.shap_rows` training rows, plus
 `tier_study.bootstrap` paired bootstrap resamples of those rows). Training / validation come from contiguous blocks of the training file
@@ -18,7 +18,7 @@ All methods here are ZERO-SHOT. Parts:
              that (pool, tier) is reused, a missing one is trained (closed set) and saved. The `tiers` part writes the same plots by itself for seed 42
              from the model it trains anyway (no extra training); `--no-plots` turns that off.
 
-Files are written under results/metrics/<model.type>/ (<N>f = size of the pool: 40f, 45f, 48f).
+Files are written under results/metrics/<model.type>/ (<N>f = size of the pool: 83f, or 82f for no_dst_port).
 """
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def prepare(config: dict, feature_sets: dict, pool: str, model_type: str, seed: 
     if not pooled:
         splits = block_validation_splits(cfg, splits, seed, cfg["tier_study"]["block_size"], cfg["tier_study"]["buffer"])
     cfg, sets = choose_pool(cfg, feature_sets, splits.train.columns)
-    cfg["feature_selection"]["variant_tag"] = "_blockval" + ("" if cfg["feature_selection"]["pool_tag"] else "_40f")
+    cfg["feature_selection"]["variant_tag"] = "_blockval"
     return cfg, sets, splits
 
 
@@ -93,12 +93,8 @@ def ensure_pool_ranking(config: dict, feature_sets: dict, pool: str) -> list[str
 
 
 def family_counts(features: list[str], groups: dict[str, list[str]]) -> dict:
-    """Which extra official columns a feature list contains: the seven window-count ct_* columns, the other ct_* columns and the TTL columns."""
-    window, ttl = set(groups["connection_counts"]), set(groups["ttl"])
-    other_ct = [f for f in features if f.startswith("ct_") and f not in window and f not in ttl]
-    return {"n_ct_window": sum(f in window for f in features), "n_ct_other": len(other_ct), "n_ttl": sum(f in ttl for f in features),
-            "ct_window_cols": ";".join(f for f in features if f in window), "ct_other_cols": ";".join(other_ct),
-            "ttl_cols": ";".join(f for f in features if f in ttl)}
+    """How many features of each family (`shift.feature_groups`) a feature list contains: n_<family> columns."""
+    return {f"n_{g}": sum(f in set(cols) for f in features) for g, cols in groups.items()}
 
 
 def shap_with_bootstrap(model, preprocessor, train_df: pd.DataFrame, features: list[str], n_rows: int, n_boot: int, seed: int,
