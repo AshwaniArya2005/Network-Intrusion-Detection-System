@@ -22,7 +22,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from pipelines.run_open_set_study import (
-    CANDIDATES, TARGET, OpenSetRun, curve_rows, rotation_specs, source_rows, zero_day_rows, zero_sets_of,
+    CANDIDATES, TARGET, held_out_config, OpenSetRun, curve_rows, rotation_specs, source_rows, zero_day_rows, zero_sets_of,
 )
 from pipelines.run_tier_study import prepare
 from src.fpr_methods import apply_temperature, fit_temperature
@@ -183,8 +183,7 @@ def iforest_rows(run: OpenSetRun, pool: str, seed: int) -> list[dict]:
 
 # ---------------------------------------------------------------- the runner
 def prepare_run(config: dict, feature_sets: dict, pool: str, seed: int, held: list[str]):
-    cfg = {**config, "data": {**config["data"], "unknown_attack_categories": held}}
-    cfg, sets, splits = prepare(cfg, feature_sets, pool, "xgboost", seed)
+    cfg, sets, splits = prepare(held_out_config(config, held), feature_sets, pool, "xgboost", seed)
     return cfg, sets, splits, list(sets["feature_pool"])
 
 

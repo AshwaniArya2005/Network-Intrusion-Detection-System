@@ -28,6 +28,7 @@ data:
   # families that stay known. They are rare (Web Attack ~100 flows, Infiltration 36, Heartbleed 11 after de-duplication): treat the
   # open-set numbers as indicative, not tight.
   unknown_attack_categories: ["Botnet", "Web Attack", "Infiltration", "Heartbleed"]
+  excluded_attack_categories: []   # classes removed from every split (neither trained on nor scored); the open-set rotation sets it to the other zero-day families
 
   # Dataset: the corrected CIC-IDS2017 (Liu et al., CNS 2022). Loaded by src/data_loader.load_dataset.
   # split_protocol (src/data_loader._assign_split): "temporal" = per class, first 75% of the flows in time order train / 24% last test with a 1% gap;
@@ -235,3 +236,18 @@ dashboard:
   # the only step needed; there's nothing else here to keep in sync).
   feature_set: "40"
   max_rows: 500   # /predict rejects uploads with more rows (SHAP + narrative per row)
+
+# Feature-reduction study (pipelines/run_feature_reduction_study.py): a controlled comparison of feature-selection methods on the corrected CIC-IDS2017.
+# Everything it writes goes under out_dir; nothing of the earlier tier study is touched.
+feature_reduction:
+  out_dir: "results/experiments/feature_reduction_v1"
+  ranking_seed: 42              # features are ranked ONCE, on the TRAINING part of this seed's block-grouped split (as in the original tier study), and shared by every seed
+  ranking_per_class: 2000       # class-balanced ranking sample: up to this many training rows of every class (all rows of the smaller classes)
+  corr_threshold: 0.95          # a feature with |Pearson r| above this against a better-ranked kept feature is removed from the pool
+  tiers: [40, 30, 25, 20, 15]   # top-N of the ranking; "all" (the whole pool of the arm) is always added
+  random_draws: 3               # random subsets per (seed, tier) in the baseline comparison
+  pilot_seeds: [42, 43, 44, 45, 46]
+  extra_seeds: [47, 48, 49, 50, 51]
+  shap_rows: 1000               # rows explained for the SHAP importance of every ranked fit
+  success_detection: 0.8        # a seed "succeeds" at zero-day detection when its detection rate reaches this
+  probe: {low_tier: 20, high_tier: 30}   # mechanism probe: features ranked low_tier+1 .. high_tier are removed one at a time from the high tier / added one at a time to the low tier

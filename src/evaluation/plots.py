@@ -17,6 +17,7 @@ import matplotlib
 
 matplotlib.use("Agg")  # this module only writes PNG files: never open a GUI backend (headless runs, background jobs, tests)
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from src.utils.logger import get_logger
@@ -346,6 +347,74 @@ def plot_open_set_tradeoff(sweep_csv: Path, out_path: Path, chosen_threshold: fl
     ax.set_title(title, fontsize=12, fontweight="bold")
     ax.legend(frameon=False, labelcolor=INK_SECONDARY)
     _save(fig, out_path)
+
+
+def _tier_order(runs: pd.DataFrame) -> list[int]:
+    return sorted(runs["tier"].astype(int).unique(), reverse=True)   # largest feature set first
+
+
+def plot_tier_study(runs: pd.DataFrame, importance: pd.DataFrame, out_dir: Path) -> list[Path]:
+    """The three figures of the feature-tier study from its tables (`tier_study_<model>_<N>f_runs.csv`, `shap_importance_<model>_<N>f.csv`), mean +/- std over seeds:
+      feature_set_metrics.png     closed-set accuracy, macro F1 and Normal false-positive rate per tier
+      open_set_detection.png      zero-day detection rate, false-"Unknown" alarm rate and unknown AUROC per tier
+      explanation_stability.png   Spearman correlation of the SHAP importance ranking: a tier against the full-pool model (same seed) and against the same tier with another seed"""
+    from itertools import combinations
+    from scipy.stats import spearmanr
+    out_dir = Path(out_dir)
+    runs = runs.assign(tier=runs["tier"].astype(int))
+    order = _tier_order(runs)
+    x = list(range(len(order)))
+    g = runs.groupby("tier")
+    mean, std = g.mean(numeric_only=True).loc[order], g.std(numeric_only=True).loc[order].fillna(0)
+
+    def panel(ax, cols, labels, colours, ylabel, title, ylim=None):
+        for col, label, colour in zip(cols, labels, colours):
+            ax.errorbar(x, mean[col], yerr=std[col], marker="o", capsize=3, color=colour, label=label)
+        ax.set_xticks(x)
+        ax.set_xticklabels([str(t) for t in order])
+        ax.set_xlabel("Features kept (tier)", color=INK_SECONDARY)
+        ax.set_ylabel(ylabel, color=INK_SECONDARY)
+        ax.set_title(title, fontsize=11, fontweight="bold")
+        if ylim:
+            ax.set_ylim(*ylim)
+        ax.legend(frameon=False, labelcolor=INK_SECONDARY)
+
+    paths = []
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+    panel(axes[0], ["accuracy", "f1"], ["Accuracy", "Macro F1"], [BLUE, ORANGE], "Score", "Closed-set performance", (0.8, 1.0))
+    panel(axes[1], ["false_positive_rate"], ["Normal flows called attack"], [ORANGE], "False-positive rate", "False positives", (0, None))
+    paths.append(out_dir / "feature_set_metrics.png")
+    _save(fig, paths[-1])
+
+    fig, ax = _new_axes((8, 5))
+    panel(ax, ["unknown_detection_rate", "false_unknown_alarm_rate", "unknown_auroc"], ["Zero-day detection rate", "False \"Unknown\" alarm rate (known flows)", "Unknown AUROC"],
+          [BLUE, ORANGE, INK_SECONDARY], "Rate", "Open-set zero-day detection by feature tier", (0, 1.02))
+    paths.append(out_dir / "open_set_detection.png")
+    _save(fig, paths[-1])
+
+    if len(importance):
+        imp = importance.assign(tier=importance["tier"].astype(int))
+        table = {(t, s): d.set_index("feature")["importance"] for (t, s), d in imp.groupby(["tier", "seed"])}
+        full = max(order)
+        seeds = sorted(imp["seed"].unique())
+        vs_full, vs_seed = {}, {}
+        for t in order:
+            feats = list(table[(t, seeds[0])].index)
+            vs_full[t] = [spearmanr(table[(t, s)].loc[feats], table[(full, s)].loc[feats])[0] for s in seeds]
+            vs_seed[t] = [spearmanr(table[(t, a)].loc[feats], table[(t, b)].loc[feats])[0] for a, b in combinations(seeds, 2)]
+        fig, ax = _new_axes((8, 5))
+        for series, label, colour in ((vs_seed, "Same features, different seed", ORANGE), (vs_full, "Tier vs full-pool model (same seed)", BLUE)):
+            ax.errorbar(x, [np.mean(series[t]) for t in order], yerr=[np.std(series[t]) for t in order], marker="o", capsize=3, color=colour, label=label)
+        ax.set_xticks(x)
+        ax.set_xticklabels([str(t) for t in order])
+        ax.set_xlabel("Features kept (tier)", color=INK_SECONDARY)
+        ax.set_ylabel("Spearman correlation of SHAP importance", color=INK_SECONDARY)
+        ax.set_ylim(0, 1.02)
+        ax.set_title("Explanation stability across feature tiers", fontsize=12, fontweight="bold")
+        ax.legend(frameon=False, labelcolor=INK_SECONDARY)
+        paths.append(out_dir / "explanation_stability.png")
+        _save(fig, paths[-1])
+    return paths
 
 
 def tier_plot_paths(plots_dir: Path, pool_size: int, tier: str, label_scheme: str = "current") -> tuple[Path, Path]:

@@ -1,0 +1,7 @@
+predicted_as,n_normal_flows,share_of_normal
+Normal,341553,0.99202
+Portscan,2729,0.00793
+DoS GoldenEye,8,2e-05
+DoS Hulk,6,2e-05
+FTP-Patator,4,1e-05
+DoS Slowhttptest,1,0.0

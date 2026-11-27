@@ -35,7 +35,7 @@ import pandas as pd
 from pipelines.run_all_experiments import summarize_baselines
 from pipelines.run_operating_point import operating_points
 from pipelines.train_pipeline import block_validation_splits, ensure_feature_ranking, evaluate_model, load_split_data, train_and_evaluate
-from src.evaluation.plots import write_tier_plots
+from src.evaluation.plots import plot_tier_study, write_tier_plots
 from src.models.model_factory import create_scheme_model
 from src.utils.config_loader import (
     apply_pool_variant, artifact_suffix, choose_pool, get_active_features, get_label_scheme, get_metrics_dir, get_models_dir, get_plots_dir, get_random_features, get_worst_features,
@@ -262,6 +262,8 @@ def main() -> None:
         if "tiers" in args.parts:
             runs, imps, boots = run_tiers(config, feature_sets, pool, args.model, args.seeds, plots_dir=None if args.no_plots else plots_dir_for(config, args.model, args.out_dir))
             save(config, args.model, label, runs, imps, boots, out_dir=args.out_dir)
+            if not args.no_plots:
+                plot_tier_study(runs, imps, plots_dir_for(config, args.model, args.out_dir))   # feature_set_metrics / open_set_detection / explanation_stability .png
             print(label, "\n", runs.groupby("tier")[["accuracy", "f1", "false_positive_rate", "det95_test_fpr"]].mean().round(4).to_string())
         if "baselines" in args.parts:
             d = output_dir(config, args.model, args.out_dir)
