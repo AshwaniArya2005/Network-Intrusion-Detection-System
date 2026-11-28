@@ -1,0 +1,51 @@
+config,seed,error,n_wrong,n_true_class,rate
+A58,42,E1 Normal->Portscan,2815,344301,0.008175985547529633
+A58,42,E2 Slowhttptest->Normal,143,418,0.34210526315789475
+A58,42,E3a Slowloris->Slowhttptest,272,927,0.29341963322545844
+A58,42,E3b Slowhttptest->Slowloris,50,418,0.11961722488038277
+A58,42,slow-DoS merged: called neither slow class,170,1345,0.12639405204460966
+A58,43,E1 Normal->Portscan,2381,344301,0.00691546059988208
+A58,43,E2 Slowhttptest->Normal,13,418,0.03110047846889952
+A58,43,E3a Slowloris->Slowhttptest,208,927,0.2243797195253506
+A58,43,E3b Slowhttptest->Slowloris,130,418,0.31100478468899523
+A58,43,slow-DoS merged: called neither slow class,105,1345,0.07806691449814127
+A58,44,E1 Normal->Portscan,1837,344301,0.005335447762277774
+A58,44,E2 Slowhttptest->Normal,20,418,0.04784688995215311
+A58,44,E3a Slowloris->Slowhttptest,274,927,0.29557713052858686
+A58,44,E3b Slowhttptest->Slowloris,46,418,0.11004784688995216
+A58,44,slow-DoS merged: called neither slow class,47,1345,0.03494423791821561
+A58,45,E1 Normal->Portscan,1519,344301,0.004411837316766434
+A58,45,E2 Slowhttptest->Normal,14,418,0.03349282296650718
+A58,45,E3a Slowloris->Slowhttptest,274,927,0.29557713052858686
+A58,45,E3b Slowhttptest->Slowloris,47,418,0.11244019138755981
+A58,45,slow-DoS merged: called neither slow class,41,1345,0.030483271375464683
+A58,46,E1 Normal->Portscan,1096,344301,0.0031832611581145568
+A58,46,E2 Slowhttptest->Normal,134,418,0.32057416267942584
+A58,46,E3a Slowloris->Slowhttptest,274,927,0.29557713052858686
+A58,46,E3b Slowhttptest->Slowloris,47,418,0.11244019138755981
+A58,46,slow-DoS merged: called neither slow class,160,1345,0.11895910780669144
+A20,42,E1 Normal->Portscan,2904,344301,0.008434480294858278
+A20,42,E2 Slowhttptest->Normal,158,418,0.37799043062200954
+A20,42,E3a Slowloris->Slowhttptest,0,927,0.0
+A20,42,E3b Slowhttptest->Slowloris,50,418,0.11961722488038277
+A20,42,slow-DoS merged: called neither slow class,457,1345,0.3397769516728624
+A20,43,E1 Normal->Portscan,2719,344301,0.007897159752658284
+A20,43,E2 Slowhttptest->Normal,158,418,0.37799043062200954
+A20,43,E3a Slowloris->Slowhttptest,173,927,0.1866235167206041
+A20,43,E3b Slowhttptest->Slowloris,131,418,0.3133971291866029
+A20,43,slow-DoS merged: called neither slow class,284,1345,0.21115241635687731
+A20,44,E1 Normal->Portscan,2371,344301,0.006886416246249648
+A20,44,E2 Slowhttptest->Normal,153,418,0.3660287081339713
+A20,44,E3a Slowloris->Slowhttptest,207,927,0.22330097087378642
+A20,44,E3b Slowhttptest->Slowloris,50,418,0.11961722488038277
+A20,44,slow-DoS merged: called neither slow class,229,1345,0.17026022304832714
+A20,45,E1 Normal->Portscan,2396,344301,0.006959027130330728
+A20,45,E2 Slowhttptest->Normal,153,418,0.3660287081339713
+A20,45,E3a Slowloris->Slowhttptest,207,927,0.22330097087378642
+A20,45,E3b Slowhttptest->Slowloris,50,418,0.11961722488038277
+A20,45,slow-DoS merged: called neither slow class,245,1345,0.1821561338289963
+A20,46,E1 Normal->Portscan,2445,344301,0.007101344463129646
+A20,46,E2 Slowhttptest->Normal,153,418,0.3660287081339713
+A20,46,E3a Slowloris->Slowhttptest,207,927,0.22330097087378642
+A20,46,E3b Slowhttptest->Slowloris,50,418,0.11961722488038277
+A20,46,slow-DoS merged: called neither slow class,245,1345,0.1821561338289963

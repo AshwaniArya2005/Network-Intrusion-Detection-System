@@ -1,0 +1,9 @@
+group,true_label,model_predicted_label,n_flows_queried,median_distance_to_nearest_train_flow,share_neighbours_with_true_label,share_neighbours_with_predicted_label,share_neighbours_labelled_Normal,share_neighbours_that_are_Attempted_flows,share_flows_where_majority_neighbour_label_equals_true,share_flows_where_majority_neighbour_label_equals_model_prediction,share_with_a_near_identical_train_flow_(distance<0.01),share_near_identical_train_flow_has_a_different_label_than_true
+E1 FP Normal->Portscan,Normal,Portscan,1500,2.591831922531128,0.20266666666666666,0.7964666666666667,0.20266666666666666,0.0007333333333333333,0.20466666666666666,0.7946666666666666,0.0006666666666666666,0.0006666666666666666
+ref: correct Normal,Normal,Normal,1500,0.01871383748948574,0.9987333333333334,,0.9987333333333334,0.0,1.0,,0.44666666666666666,0.0
+ref: correct Portscan,Portscan,Portscan,1500,0.0018593370914459229,0.9995333333333334,,0.00046666666666666666,0.0,0.9993333333333333,,0.8413333333333334,0.0
+E2 FN Slowhttptest->Normal,DoS Slowhttptest,Normal,143,3.7396411895751953,0.0,0.5118881118881119,0.5118881118881119,0.0,0.0,0.6853146853146853,0.0,0.0
+ref: correct Slowhttptest,DoS Slowhttptest,DoS Slowhttptest,209,0.4405595362186432,0.8038277511961722,,0.023923444976076555,0.0,0.7942583732057417,,0.004784688995215311,0.0
+E3a Slowloris->Slowhttptest,DoS Slowloris,DoS Slowhttptest,272,5.270235538482666,0.14227941176470588,0.11801470588235294,0.5363970588235294,0.0,0.05514705882352941,0.09926470588235294,0.0,0.0
+ref: correct Slowloris,DoS Slowloris,DoS Slowloris,644,0.27600350975990295,0.94472049689441,,0.0,0.0,0.9440993788819876,,0.4301242236024845,0.0
+E3b Slowhttptest->Slowloris,DoS Slowhttptest,DoS Slowloris,50,4.144140005111694,0.69,0.0,0.31,0.0,0.66,0.0,0.0,0.0

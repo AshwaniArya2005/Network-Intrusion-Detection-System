@@ -1,0 +1,5 @@
+error,n_error_flows_all_seeds,p_predicted_class_of_errors_q10_q50_q90,p_Portscan_of_correct_Portscan_flows_q10_q50_q90,p_true_class_of_errors_q10_q50_q90,share_of_errors_with_p_predicted_above_0.9,share_of_errors_with_p_predicted_above_0.99,auc_p_predicted_errors_vs_correct_predicted_class,p_Normal_of_correct_Normal_flows_q10_q50_q90,p_DoS Slowhttptest_of_correct_DoS Slowhttptest_flows_q10_q50_q90,p_DoS Slowloris_of_correct_DoS Slowloris_flows_q10_q50_q90
+E1 Normal->Portscan,9648,0.574 / 0.993 / 1.000,1.000 / 1.000 / 1.000,0.000 / 0.006 / 0.426,0.634846600331675,0.546849087893864,0.995207641378995,,,
+E2 Slowhttptest->Normal,324,0.550 / 0.690 / 0.852,,0.128 / 0.301 / 0.436,0.012345679012345678,0.0,0.9997935030864198,1.000 / 1.000 / 1.000,,
+E3a Slowloris->Slowhttptest,1302,0.823 / 0.988 / 1.000,,0.000 / 0.000 / 0.012,0.7565284178187404,0.4915514592933948,0.5957641215670232,,0.740 / 0.998 / 1.000,
+E3b Slowhttptest->Slowloris,320,0.638 / 0.947 / 0.999,,0.000 / 0.005 / 0.040,0.584375,0.253125,0.9634937441715884,,,0.997 / 1.000 / 1.000

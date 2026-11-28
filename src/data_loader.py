@@ -307,14 +307,16 @@ def _assign_split(y: pd.Series, ts: pd.Series, protocol: str, seed: int, normal:
 
 
 def load_cic_improved(raw_dir: str | Path, label_map: dict[str, str] | None = None, attempted: str = "benign", split_protocol: str = "temporal",
-                      max_train_per_class: int | None = None, seed: int = 42, drop_duplicates: bool = True) -> pd.DataFrame:
+                      max_train_per_class: int | None = None, seed: int = 42, drop_duplicates: bool = True, include_meta: bool = False) -> pd.DataFrame:
     """Load the corrected CIC-IDS2017 day files (data/raw/cic2017_improved/{monday..friday}.csv, see scripts/download_datasets.py).
 
     Returns the same frame shape as `load_unsw`: native CICFlowMeter feature columns (snake_case), `attack_cat`, `label` (0 Normal / 1 attack) and
     `split` ("train" / "test"), rows in time order. `label_map` renames/merges raw labels (e.g. "Infiltration - Portscan" -> "Portscan").
     `attempted`: the authors' "Attempted" flows (intended attacks showing no malicious behaviour; never a class of their own) become Normal
     ("benign", their recommendation when in doubt) or are removed ("drop"). Exact duplicates (features + label) are dropped. `max_train_per_class`
-    caps every class of the TRAIN split (random, seeded; the test split is never subsampled) to bound the cost of the many-fit studies."""
+    caps every class of the TRAIN split (random, seeded; the test split is never subsampled) to bound the cost of the many-fit studies.
+    `include_meta` adds the raw flow identifiers as `meta_*` columns (flow id, IPs, source port, timestamp, the "Attempted" marker and category, the raw label) for ERROR ANALYSIS only: they are
+    never features (the pipelines name their feature lists explicitly) and the default (False) leaves every frame exactly as before."""
     if attempted not in ("benign", "drop"):
         raise ValueError(f"data.attempted must be 'benign' or 'drop', got {attempted!r}")
     raw_dir = Path(raw_dir)
@@ -331,6 +333,9 @@ def load_cic_improved(raw_dir: str | Path, label_map: dict[str, str] | None = No
     features = [c for c in df.columns if c not in CIC_IMPROVED_NON_FEATURES]
     X = df[features].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan).astype("float32")
     out = X.assign(attack_cat=label.values, label=(label != "Normal").astype(int).values, _ts=ts.values)
+    if include_meta:
+        out = out.assign(**{f"meta_{c}": df[c].values for c in ("id", "flow_id", "src_ip", "dst_ip", "src_port", "attempted_category")}, meta_attempted=attempted_mask.values,
+                         meta_raw_label=df["label"].str.strip().values)
     if attempted == "drop":
         out = out[~attempted_mask.values]
         logger.info(f"Dropped {int(attempted_mask.sum())} 'Attempted' flows")
@@ -340,7 +345,8 @@ def load_cic_improved(raw_dir: str | Path, label_map: dict[str, str] | None = No
         out = out.drop_duplicates(subset=features + ["attack_cat"], keep="first").reset_index(drop=True)
     logger.info(f"Dropped {n_before - len(out)} exact duplicate rows ({n_before} -> {len(out)})")
     out["split"] = _assign_split(out["attack_cat"], pd.Series(pd.to_datetime(out["_ts"])), split_protocol, seed)
-    out = out[out["split"] != "gap"].drop(columns="_ts")
+    out = out[out["split"] != "gap"]
+    out = out.rename(columns={"_ts": "meta_timestamp"}) if include_meta else out.drop(columns="_ts")
     if max_train_per_class:
         rng = np.random.default_rng(seed)
         keep = np.ones(len(out), dtype=bool)
@@ -359,4 +365,4 @@ def load_dataset(config: dict) -> pd.DataFrame:
     data = config["data"]
     return load_cic_improved(resolve_path(config["paths"]["cic_improved_dir"]), label_map=data.get("label_map"), attempted=data.get("attempted", "benign"),
                              split_protocol=data.get("split_protocol", "temporal"), max_train_per_class=data.get("max_train_per_class"),
-                             seed=config["project"]["seed"])
+                             seed=config["project"]["seed"], include_meta=data.get("include_meta", False))

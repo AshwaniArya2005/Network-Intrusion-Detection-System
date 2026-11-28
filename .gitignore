@@ -51,3 +51,6 @@ results/plots/*/dashboard_*.png
 
 # smoke-test output of the feature-reduction study (a few fits to check the machinery)
 results/experiments/*/_smoke/
+
+# error-analysis per-flow predictions (large, regenerable with pipelines/run_error_analysis.py --step fit)
+results/experiments/error_analysis_v1/_predictions/

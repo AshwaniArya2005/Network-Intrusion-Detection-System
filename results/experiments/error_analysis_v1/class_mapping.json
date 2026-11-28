@@ -1,0 +1,24 @@
+{
+  "classes": [
+    "DDoS",
+    "DoS GoldenEye",
+    "DoS Hulk",
+    "DoS Slowhttptest",
+    "DoS Slowloris",
+    "FTP-Patator",
+    "Normal",
+    "Portscan",
+    "SSH-Patator"
+  ],
+  "index": {
+    "DDoS": 0,
+    "DoS GoldenEye": 1,
+    "DoS Hulk": 2,
+    "DoS Slowhttptest": 3,
+    "DoS Slowloris": 4,
+    "FTP-Patator": 5,
+    "Normal": 6,
+    "Portscan": 7,
+    "SSH-Patator": 8
+  }
+}
