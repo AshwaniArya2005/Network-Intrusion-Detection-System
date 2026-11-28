@@ -1,0 +1,3 @@
+seed,pseudo_class,n_pseudo_val,reason
+42,FTP-Patator,0,fewer than 20 validation flows of the class in this seed
+43,FTP-Patator,0,fewer than 20 validation flows of the class in this seed

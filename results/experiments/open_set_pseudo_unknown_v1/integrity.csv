@@ -1,0 +1,6 @@
+seed,accuracy,pilot_accuracy,f1,pilot_f1,frozen_threshold,pilot_threshold,threshold_equals_pipeline,test_hash_equals_pilot,unknown_hash_equals_pilot
+42,0.9921,0.9921,0.9089,0.9089,0.99995,1.0,True,True,True
+43,0.9933,0.9933,0.9183,0.9183,0.99994,0.9999,True,True,True
+44,0.9946,0.9946,0.9308,0.9308,0.99993,0.9999,True,True,True
+45,0.9954,0.9954,0.9325,0.9325,0.99995,0.9999,True,True,True
+46,0.9961,0.9961,0.9135,0.9135,0.99994,0.9999,True,True,True
