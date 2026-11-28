@@ -1,0 +1,115 @@
+# Architecture
+
+How the system and the ML pipeline fit together. Paths are relative to the repository root.
+
+## 1. The pipeline in one picture
+
+```
+raw CSVs (data/raw/cic2017_improved/*.csv)
+   |  src/data_loader.py  load_cic_improved / load_dataset        label map, Attempted policy, exact-duplicate removal,
+   v                                                               per-class training cap, temporal split  -> one frame with a `split` column
+frame: 83 feature columns + attack_cat + label + split  (+ meta_* identifiers only when data.include_meta)
+   |  pipelines/train_pipeline.py  load_split_data                 known classes / zero-day families; train | val | test | unknown
+   |  block_validation_splits                                       (studies) validation from contiguous time blocks of the training part
+   v
+Splits(train, val, test, unknown)
+   |  src/feature_selection.py                                     mutual-information ranking on TRAINING data, class-balanced sample, decorrelation
+   |  src/preprocessing.py  Preprocessor                           standardise numeric features, label-encode the target (alphabetical class order)
+   v
+X, y  --(balanced ** class_weight_power sample weights)-->  src/models/  (XGBoost by default)         -> class probabilities
+   |
+   |-- closed-set decision: argmax probability                      -> src/evaluation/metrics.py (accuracy, per-class P/R/F1, false positives, ECE, ROC/PR-AUC)
+   |-- open-set decision: max probability < threshold  => "Unknown"   src/models/open_set_wrapper.py (threshold = 5% quantile of the validation max-probability)
+   |-- explanation: SHAP values -> narrative + remediation text       src/xai/ (shap_explainer, narrative_generator, class_reference)
+   v
+results/  (CSV tables, PNG figures)        dashboard/ (FastAPI backend + React frontend)
+```
+
+## 2. Modules
+
+| Path | Responsibility |
+|---|---|
+| `src/data_loader.py` | `load_cic_improved`, `load_dataset(config)`, split protocols (`temporal`, `daynormal`, `random`), optional `meta_*` identifiers for error analysis. **Legacy UNSW functions (`load_unsw`, synthetic generators) are still in this file until Phase 2 removes them.** |
+| `src/preprocessing.py` | `Preprocessor` (fit on train only; `transform_features` for rows without labels), `balanced_sample_weight`, label merging helpers |
+| `src/feature_selection.py` | mutual-information ranking, `class_balanced_sample`, `decorrelate_ranking`, `balanced_decorrelated_ranking`, ranking signatures |
+| `src/models/` | `base_model.py` (interface), `xgboost_model.py`, `sklearn_model.py` (random forest, logistic regression), `lightgbm_model.py` (optional), `hierarchical_model.py` (two-stage attack-vs-Normal then family), `open_set_wrapper.py`, `model_factory.py` (**the one place a model is registered**) |
+| `src/openset_scores.py`, `src/openset_extra.py` | alternative zero-day scores (max-softmax, entropy, margin, isolation forest, ensembles, distance) used by the open-set studies |
+| `src/evaluation/` | `metrics.py`, `plots.py` (confusion matrix, ROC, tier and stability figures), `bootstrap.py`, `overlap.py`; `cross_dataset*.py` are the **legacy UNSW<->CIC cross-dataset code, to be rewritten in Phase 5** |
+| `src/xai/` | `shap_explainer.py`, `narrative_generator.py` (SHAP -> text + remediation, feature descriptions for the 83 features), `class_reference.py`, `faithfulness.py`, `narrative_audit.py`, `explanation_stability.py` |
+| `src/utils/config_loader.py` | `load_config`, feature-pool and tier helpers, output-naming helpers (`pool_label`, `tagged`, `get_metrics_dir` ...) |
+| `configs/config.yaml`, `configs/feature_sets.yaml` | all settings (see section 3); the 83-feature pool and the tier names |
+| `pipelines/` | one script per experiment (table in section 4) |
+| `scripts/` | tables, figures, verification and bookkeeping tools (table in section 5) |
+| `dashboard/backend/` | FastAPI app: `GET /health`, `POST /predict` (uploaded CSV of flows -> predictions + SHAP narratives); `prediction_service.py` loads the saved model of `dashboard.feature_set` from `models_saved/` |
+| `dashboard/frontend/` | React + Vite UI (upload form, prediction table, explanation view) |
+| `tests/` | pytest suite; **being migrated from the UNSW fixtures in Phase 2** |
+| `notebooks/` | three exploratory notebooks (UNSW-era; kept for reference) |
+
+## 3. Configuration (`configs/config.yaml`)
+Every path, hyperparameter and switch lives here; nothing is hard-coded in the pipelines. Set the environment variable `XAI_IDS_CONFIG=path/to/other.yaml` to use another file for the whole process.
+
+| Section | Main keys |
+|---|---|
+| `paths` | `cic_improved_dir` (the raw CSV folder), `feature_ranking`, `results_dir`, `models_dir` |
+| `data` | `split_protocol`, `label_map`, `attempted` (`benign` / `drop`), `max_train_per_class`, `unknown_attack_categories` (zero-day families), `excluded_attack_categories`, `val_size`, `include_meta`, `label_scheme` |
+| `feature_selection` | `active_set` (tier), `ranking_source`, `ranking_max_rows`, `redundancy_threshold` |
+| `model` | `type` (`xgboost`, `random_forest`, `logistic_regression`, `lightgbm`), `params`, `class_weight_power` (0.5) |
+| `open_set` | `target_false_unknown_rate` (0.05), `enabled`, held-out-class lists for the rotation study |
+| `tier_study` | `block_size`, `buffer`, `seeds`, `pools`, declared parameters of the other model families |
+| `feature_reduction` | the controlled feature-reduction study: `out_dir`, `ranking_seed`, `ranking_per_class`, `corr_threshold`, `tiers`, `pilot_seeds`, ... |
+| `xai`, `narrative` | SHAP sample sizes; `suggested_actions` (remediation text per class) |
+| `dashboard` | which saved model the API serves |
+
+Outputs carry the model folder (`model.type`, or `model.type__<project.run_name>`), the label scheme and the feature-pool label in their file names (`get_metrics_dir`, `tagged`), so runs of different models or settings do not overwrite each other.
+
+## 4. Pipelines (one script per experiment)
+| Script | Purpose | Status |
+|---|---|---|
+| `pipelines/train_pipeline.py` | train and evaluate one model (headline run); also provides `load_split_data`, `block_validation_splits`, `train_and_evaluate` used by every study | active |
+| `pipelines/run_feature_reduction_study.py` | the controlled feature-reduction study (arms, baselines, seeds, resumable; writes only to its own folder) | active |
+| `pipelines/run_tier_study.py` | the original feature-tier study (83/40/30/20/15) with SHAP | active (its results are the frozen baseline) |
+| `pipelines/run_open_set_study.py`, `run_openset_boost.py` | open-set scores, rotation (each class held out in turn) and improvements | migrated; rotation fixed, **not re-run** |
+| `pipelines/run_narrative_study.py`, `run_xai_study.py` | narrative quality, false-positive explanations, SHAP faithfulness | migrated, **not run on CIC** |
+| `pipelines/run_error_analysis.py`, `run_error_fix_experiments.py` | error analysis and fix experiments | active |
+| `pipelines/run_bootstrap.py`, `run_headline_seeds.py`, `run_all_experiments.py`, `evaluate_pipeline.py`, `tune_*.py` | bootstrap intervals, multi-seed headline, the combined suite, evaluation of a saved model, hyperparameter search | migrated; not re-run |
+| `pipelines/run_model.py` | the old "run your own model" workflow | **UNSW-coupled, broken; replaced in Phase 2** |
+| `pipelines/run_cross_dataset_study.py`, `run_adaptation.py`, `run_fpr_study.py`, `run_leakage_checks.py`, `run_label_scheme_comparison.py`, `run_methods.py`, `run_operating_point.py` | UNSW-era studies | **legacy: removed in Phase 2 (kept in tag `pre-cic-switch`); `run_operating_point.py` holds a helper the tier study imports and is handled first** |
+
+## 5. Scripts
+| Script | Purpose |
+|---|---|
+| `scripts/baseline_manifest.py write|verify` | SHA-256 manifest of the frozen baseline results |
+| `scripts/feature_reduction_report.py` | tables, statistics and figures of the feature-reduction study |
+| `scripts/error_analysis_report.py`, `error_fix_report.py`, `verify_roc_auc.py`, `verify_pilot_thresholds.py` | error analysis, fix-experiment report, independent ROC/AUC and threshold verification |
+| `scripts/run_cic_improved.py` | the first corrected-CIC experiment (temporal / day / random splits, accuracy ceiling) |
+| `scripts/download_datasets.py` | **UNSW-era; rewritten in Phase 2** |
+| `handoff/verify_data.py`, `handoff/check_docs.py` | dataset checksum check; documentation link and path check |
+
+## 6. Invariants the code enforces (do not weaken them)
+- **Temporal split, one test set.** `data.split_protocol: temporal` does not depend on the seed. Studies hash the test and zero-day frames and stop if the hash differs between seeds or arms.
+- **Validation-only thresholds.** The open-set threshold is the 5% quantile of the known validation max-probability. The feature-reduction study recomputes it independently from the validation probabilities for every fit and aborts on a mismatch.
+- **Training-only feature selection.** Rankings and correlation filters read the training part only.
+- **Evaluation checks per fit.** Class order = sorted known classes; probabilities sum to 1 and agree with the predicted class; the confusion matrix reproduces the reported accuracy; ROC curves reproduce the reported AUC.
+- **Resumable, append-only studies.** A fit counts as done only when all its outputs are written; reruns skip finished fits.
+- **Row order matters.** XGBoost's row subsampling depends on the training-row order: a model trained on a re-ordered frame is a different model (this once broke an exact reproduction).
+
+## 7. Adding a model (for example the MLP)
+1. Implement a class in `src/models/your_model.py` inheriting `BaseModel` (`src/models/base_model.py`): `fit(X, y, sample_weight)`, `predict`, `predict_proba` (shape `(n, n_classes)`, columns in encoder order), `get_feature_importance`, `save`, `load`, `underlying_model`.
+2. Register it with one `elif` branch in `src/models/model_factory.py::create_model`.
+3. Put its parameters under `model.params` in a copy of the config (`XAI_IDS_CONFIG=...`) and declare them for studies under `tier_study.model_params.<type>`.
+4. Train with `pipelines/train_pipeline.py`; for the controlled comparison use the feature-reduction study (an option to select the model arrives with the Phase 2 workflow). SHAP is exact and fast for tree models and slow for other model types (KernelExplainer).
+Any model must expose calibrated-enough probabilities: the open-set rule and the error analysis use them directly.
+
+## 8. Dashboard
+`uvicorn dashboard.backend.main:app --port 8000` (backend), `cd dashboard/frontend && npm install && npm run dev` (frontend, http://localhost:5173). The backend loads `models_saved/<model>/<model>_<feature_set>_<open|closed>.<ext>`, the matching `preprocessor_*.pkl`, `open_set_*.json` (validation threshold) and `class_reference_*.npz`. **Security note: these files are loaded with joblib/pickle; only ever load artifacts this project wrote itself.** The bundled sample flows (`data/samples/`) still have the old UNSW columns and the dashboard has not been verified end to end on the new model: Phase 3.
+
+## 9. Results layout
+```
+results/metrics/xgboost/        frozen baseline tables (tier study, open-set scores, split tables)
+results/plots/xgboost/          frozen baseline figures
+results/rankings/               feature rankings of the baseline
+results/cic_improved/           the first corrected-CIC experiment (temporal / day / random splits)
+results/experiments/feature_reduction_v1/   controlled feature-reduction pilot (fits, report, figures, rankings, manifest)
+results/experiments/error_analysis_v1/      error analysis, ROC/AUC verification, fix experiments
+```
+Logs (`*.log`) and per-flow prediction files are git-ignored.

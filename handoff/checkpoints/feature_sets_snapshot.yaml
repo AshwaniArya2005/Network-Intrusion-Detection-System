@@ -1,0 +1,194 @@
+# Feature sets for the Feature-Selection + Explanation Consistency Study (novelty #3).
+#
+# `feature_pool` is the full set of candidate features: the 83 CICFlowMeter columns of the corrected CIC-IDS2017 (Liu et al., CNS 2022) that
+# are neither identifiers (flow id, IPs, source port, timestamp) nor constant. It is NOT a ranking: the importance ranking is computed from
+# the training split (mutual information with the target) by src/feature_selection.compute_feature_ranking and written to
+# results/rankings/feature_ranking_mutual_info.csv by run_all_experiments; the 40/30/20/15 sets are the top-N of the ranking chosen by
+# feature_selection.ranking_source (src/utils/config_loader.get_active_features). The pool's list order carries no meaning; with no
+# ranking file, get_active_features raises instead of guessing.
+#
+# All 83 features are numeric (protocol is the IP protocol number, dst_port the destination port), so nothing is label-encoded.
+# The pool is highly redundant (measured on 300k flows, 80 non-constant features): 57 of 3,160 feature pairs correlate above |r| 0.95 and 18 above 0.99; some are
+# identical (fwd_packet_length_mean = fwd_segment_size_avg, bwd_packet_length_mean = bwd_segment_size_avg, packet_length_mean = average_packet_size). Only ~53 features
+# remain after greedily dropping any feature correlated above 0.95 with an earlier one. A plain mutual-information ranking therefore spends tier slots on twins;
+# feature_selection.redundancy_threshold pushes a feature down when a better-ranked one correlates above it.
+# dst_port identifies services (21 / 22 / 80 ...) and can act as a shortcut feature (it is the top SHAP feature); drop it with feature_selection.exclude to test that.
+
+feature_pool:
+  - dst_port
+  - protocol
+  - flow_duration
+  - total_fwd_packet
+  - total_bwd_packets
+  - total_length_of_fwd_packet
+  - total_length_of_bwd_packet
+  - fwd_packet_length_max
+  - fwd_packet_length_min
+  - fwd_packet_length_mean
+  - fwd_packet_length_std
+  - bwd_packet_length_max
+  - bwd_packet_length_min
+  - bwd_packet_length_mean
+  - bwd_packet_length_std
+  - flow_bytes_s
+  - flow_packets_s
+  - flow_iat_mean
+  - flow_iat_std
+  - flow_iat_max
+  - flow_iat_min
+  - fwd_iat_total
+  - fwd_iat_mean
+  - fwd_iat_std
+  - fwd_iat_max
+  - fwd_iat_min
+  - bwd_iat_total
+  - bwd_iat_mean
+  - bwd_iat_std
+  - bwd_iat_max
+  - bwd_iat_min
+  - fwd_psh_flags
+  - bwd_psh_flags
+  - fwd_urg_flags
+  - bwd_urg_flags
+  - fwd_rst_flags
+  - bwd_rst_flags
+  - fwd_header_length
+  - bwd_header_length
+  - fwd_packets_s
+  - bwd_packets_s
+  - packet_length_min
+  - packet_length_max
+  - packet_length_mean
+  - packet_length_std
+  - packet_length_variance
+  - fin_flag_count
+  - syn_flag_count
+  - rst_flag_count
+  - psh_flag_count
+  - ack_flag_count
+  - urg_flag_count
+  - cwr_flag_count
+  - ece_flag_count
+  - down_up_ratio
+  - average_packet_size
+  - fwd_segment_size_avg
+  - bwd_segment_size_avg
+  - fwd_bytes_bulk_avg
+  - fwd_packet_bulk_avg
+  - fwd_bulk_rate_avg
+  - bwd_bytes_bulk_avg
+  - bwd_packet_bulk_avg
+  - bwd_bulk_rate_avg
+  - subflow_fwd_packets
+  - subflow_fwd_bytes
+  - subflow_bwd_packets
+  - subflow_bwd_bytes
+  - fwd_init_win_bytes
+  - bwd_init_win_bytes
+  - fwd_act_data_pkts
+  - fwd_seg_size_min
+  - active_mean
+  - active_std
+  - active_max
+  - active_min
+  - idle_mean
+  - idle_std
+  - idle_max
+  - idle_min
+  - icmp_code
+  - icmp_type
+  - total_tcp_flow_time
+
+# Hand-written importance order: none exists for this dataset. Present only so feature_selection.ranking_source: "curated" stays defined
+# (it is the pool order, i.e. arbitrary); use the data-derived "mutual_info" ranking.
+feature_curated_rank:
+  - dst_port
+  - protocol
+  - flow_duration
+  - total_fwd_packet
+  - total_bwd_packets
+  - total_length_of_fwd_packet
+  - total_length_of_bwd_packet
+  - fwd_packet_length_max
+  - fwd_packet_length_min
+  - fwd_packet_length_mean
+  - fwd_packet_length_std
+  - bwd_packet_length_max
+  - bwd_packet_length_min
+  - bwd_packet_length_mean
+  - bwd_packet_length_std
+  - flow_bytes_s
+  - flow_packets_s
+  - flow_iat_mean
+  - flow_iat_std
+  - flow_iat_max
+  - flow_iat_min
+  - fwd_iat_total
+  - fwd_iat_mean
+  - fwd_iat_std
+  - fwd_iat_max
+  - fwd_iat_min
+  - bwd_iat_total
+  - bwd_iat_mean
+  - bwd_iat_std
+  - bwd_iat_max
+  - bwd_iat_min
+  - fwd_psh_flags
+  - bwd_psh_flags
+  - fwd_urg_flags
+  - bwd_urg_flags
+  - fwd_rst_flags
+  - bwd_rst_flags
+  - fwd_header_length
+  - bwd_header_length
+  - fwd_packets_s
+  - bwd_packets_s
+  - packet_length_min
+  - packet_length_max
+  - packet_length_mean
+  - packet_length_std
+  - packet_length_variance
+  - fin_flag_count
+  - syn_flag_count
+  - rst_flag_count
+  - psh_flag_count
+  - ack_flag_count
+  - urg_flag_count
+  - cwr_flag_count
+  - ece_flag_count
+  - down_up_ratio
+  - average_packet_size
+  - fwd_segment_size_avg
+  - bwd_segment_size_avg
+  - fwd_bytes_bulk_avg
+  - fwd_packet_bulk_avg
+  - fwd_bulk_rate_avg
+  - bwd_bytes_bulk_avg
+  - bwd_packet_bulk_avg
+  - bwd_bulk_rate_avg
+  - subflow_fwd_packets
+  - subflow_fwd_bytes
+  - subflow_bwd_packets
+  - subflow_bwd_bytes
+  - fwd_init_win_bytes
+  - bwd_init_win_bytes
+  - fwd_act_data_pkts
+  - fwd_seg_size_min
+  - active_mean
+  - active_std
+  - active_max
+  - active_min
+  - idle_mean
+  - idle_std
+  - idle_max
+  - idle_min
+  - icmp_code
+  - icmp_type
+  - total_tcp_flow_time
+
+feature_sets:
+  "83": 83
+  "40": 40
+  "30": 30
+  "20": 20
+  "15": 15

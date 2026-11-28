@@ -1,0 +1,253 @@
+# Central config for the XAI-IDS pipeline. Every path, hyperparameter, and toggle
+# used by src/, pipelines/, and dashboard/ lives here — nothing should be hardcoded
+# in code. To swap models, change `model.type` and add a matching branch in
+# src/models/model_factory.py (see that file for the one-line-per-model pattern).
+
+project:
+  name: "xai-ids"
+  seed: 42
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  models_dir: "models_saved"
+  results_dir: "results"
+  cic_improved_dir: "data/raw/cic2017_improved"   # corrected CIC-IDS2017 day files (Liu et al., CNS 2022); see scripts/download_datasets.py
+  unsw_train: "data/raw/unsw_nb15_train.csv"
+  unsw_test: "data/raw/unsw_nb15_test.csv"
+  cic_file: "data/raw/cicids2017_combined.csv"
+  feature_ranking: "results/rankings/feature_ranking_{source}.csv"   # one file (+ .meta.json sidecar) per ranking_source (+ "_48f" for the full pool, see feature_selection.pool); the committed rankings live here
+  rating_dir: "results/rating"   # blank human-rating sheets and their keys (scripts/make_ab_sheet.py, make_human_audit_sheet.py)
+
+data:
+  target_column: "label_merged"                # primary multiclass target used for training/explanations
+  fine_grained_target_column: "attack_cat"     # original, ungrouped attack categories (kept for diagnostics)
+  normal_category: "Normal"
+  # Categories withheld from training entirely to simulate zero-day / open-set attacks. Each is a single short attack session in the
+  # capture (Botnet 1 h, Infiltration ~1.4 h, Web Attack < 1 h, Heartbleed 20 min) and structurally unlike the DoS / scan / brute-force
+  # families that stay known. They are rare (Web Attack ~100 flows, Infiltration 36, Heartbleed 11 after de-duplication): treat the
+  # open-set numbers as indicative, not tight.
+  unknown_attack_categories: ["Botnet", "Web Attack", "Infiltration", "Heartbleed"]
+  excluded_attack_categories: []   # classes removed from every split (neither trained on nor scored); the open-set rotation sets it to the other zero-day families
+
+  # Dataset: the corrected CIC-IDS2017 (Liu et al., CNS 2022). Loaded by src/data_loader.load_dataset.
+  # split_protocol (src/data_loader._assign_split): "temporal" = per class, first 75% of the flows in time order train / 24% last test with a 1% gap;
+  # "daynormal" = as temporal for attacks, Normal flows of Mon-Wed train and Thu-Fri test; "random" = stratified random (optimistic reference).
+  split_protocol: "temporal"
+  use_official_split: true   # true: the loader's `split` column is the train/test split; false: pool and split randomly with `test_size`
+  # The authors' "Attempted" flows (intended attacks showing no malicious behaviour, e.g. closed port) are never a class of their own:
+  # "benign" relabels them Normal (their advice when in doubt), "drop" removes them.
+  attempted: "benign"
+  # Raw label -> project label. Infiltration's NMAP scan from the compromised host is the same behaviour as Portscan; the three
+  # web attacks are too few (73 / 18 / 13 flows) to be separate classes.
+  label_map:
+    "Infiltration - Portscan": "Portscan"
+    "Web Attack - Brute Force": "Web Attack"
+    "Web Attack - XSS": "Web Attack"
+    "Web Attack - SQL Injection": "Web Attack"
+  # Cap on the rows of every class in the TRAIN split (random, seeded; the test split is never subsampled): ~1.1M training rows make the
+  # many-fit studies (tiers x seeds x models) impractical. null = no cap.
+  max_train_per_class: 100000
+  test_size: 0.2   # random-split mode only (use_official_split: false)
+  val_size: 0.15   # fraction of the training rows held out to choose the open-set threshold
+  synthetic_fallback_rows: 4000  # legacy (UNSW-era pipelines); the CIC loader has no synthetic fallback
+  cic_max_rows: 200000           # legacy cross-dataset study (UNSW <-> CIC); to be replaced
+
+  # Original classes whose recall is reported as `fine_recall_<class>`: the share of their test rows predicted as the label that
+  # contains them under the active scheme, so a merge cannot hide them.
+  report_fine_recall: ["DoS Hulk", "DoS GoldenEye", "DoS Slowloris", "DoS Slowhttptest", "DDoS", "Portscan", "FTP-Patator", "SSH-Patator", "Normal"]
+
+  # Label scheme for the primary classification target: a named entry of `label_schemes`. No class needs merging on this dataset
+  # (the loader's label_map already harmonises the raw labels); `hierarchical` trains stage 1 attack-vs-normal, stage 2 attack family.
+  label_scheme: "current"
+  label_schemes:
+    current:
+      merge_groups: {}
+    hierarchical:
+      merge_groups: {}
+      hierarchical: true
+
+feature_selection:
+  # Feature pool: "auto" = the 48-feature pool when the data has the 8 extra official columns, else the
+  # 40-feature one; "base" forces the 40-feature pool on any data (to compare 40 vs 48 on the same
+  # rows); "full" requires the extra columns. The full pool's outputs carry the suffix "_48f" (rankings,
+  # CSVs, models), so the two pools' results sit side by side and never overwrite each other.
+  pool: "auto"
+  exclude: []   # feature names removed from the chosen pool (they reach no ranking, model or SHAP output); see experiments.pool_variants
+  active_set: "40"   # one of: "83", "40", "30", "20", "15" — see configs/feature_sets.yaml
+  # "mutual_info": rank the pool by mutual information on the training split (generated);
+  # "curated": the hand-written order in feature_sets.yaml (feature_curated_rank).
+  ranking_source: "mutual_info"
+  ranking_max_rows: 20000   # training rows used for the mutual-information ranking
+  redundancy_threshold: null   # e.g. 0.8: push features correlated above this with a better-ranked one down
+
+model:
+  type: "xgboost"     # swap target: "xgboost" | "random_forest" | "logistic_regression"
+  params:
+    n_estimators: 400
+    max_depth: 8
+    learning_rate: 0.08
+    subsample: 0.9
+    colsample_bytree: 0.9
+    min_child_weight: 3
+    reg_lambda: 1.5
+    random_state: 42
+    n_jobs: -1
+    eval_metric: "mlogloss"
+
+
+
+
+# Capped random search (pipelines/tune_xgboost.py): every trial is fitted on the training split with early stopping on the
+# VALIDATION split's mlogloss, and scored on validation only (macro F1 and attack-vs-normal AUC); the official test file and
+# the held-out zero-day rows are never used. The same n_trials sampled configurations are used for both objectives.
+tuning:
+  n_trials: 40
+  seed: 42
+  early_stopping_rounds: 30
+  max_estimators: 1000
+  space:
+    max_depth: {int: [3, 10]}
+    learning_rate: {loguniform: [0.03, 0.3]}
+    min_child_weight: {choice: [1, 3, 5, 10, 20]}
+    subsample: {uniform: [0.6, 1.0]}
+    colsample_bytree: {uniform: [0.5, 1.0]}
+    reg_lambda: {loguniform: [0.5, 20.0]}
+    reg_alpha: {choice: [0, 0.1, 1, 5]}
+    class_weight_power: {uniform: [0.0, 1.0]}   # exponent of the balanced class weights (default model: 0.5)
+  # FPR-reduction study (results/06_fpr_and_adaptation.md, section `Source: fpr_reduction_protocol.md`): the same search on block-grouped validation with stronger regularisation
+  space_regularised:
+    max_depth: {int: [3, 7]}
+    learning_rate: {loguniform: [0.03, 0.3]}
+    min_child_weight: {choice: [5, 10, 20, 50, 100]}
+    subsample: {uniform: [0.6, 1.0]}
+    colsample_bytree: {uniform: [0.5, 1.0]}
+    reg_lambda: {loguniform: [2.0, 100.0]}
+    reg_alpha: {choice: [0, 0.1, 1, 5]}
+    class_weight_power: {uniform: [0.0, 1.0]}
+
+# Feature families of the 83-feature CICFlowMeter pool. The tier study reports how many features of each family every tier keeps (pipelines/run_tier_study.family_counts).
+shift:
+  feature_groups:
+    volume_size: [total_fwd_packet, total_bwd_packets, total_length_of_fwd_packet, total_length_of_bwd_packet, fwd_packet_length_max, fwd_packet_length_min, fwd_packet_length_mean, fwd_packet_length_std, bwd_packet_length_max, bwd_packet_length_min, bwd_packet_length_mean, bwd_packet_length_std, packet_length_min, packet_length_max, packet_length_mean, packet_length_std, packet_length_variance, average_packet_size, fwd_segment_size_avg, bwd_segment_size_avg, subflow_fwd_packets, subflow_fwd_bytes, subflow_bwd_packets, subflow_bwd_bytes, down_up_ratio]
+    rate_load: [flow_bytes_s, flow_packets_s, fwd_packets_s, bwd_packets_s, fwd_bytes_bulk_avg, fwd_packet_bulk_avg, fwd_bulk_rate_avg, bwd_bytes_bulk_avg, bwd_packet_bulk_avg, bwd_bulk_rate_avg]
+    timing: [flow_duration, flow_iat_mean, flow_iat_std, flow_iat_max, flow_iat_min, fwd_iat_total, fwd_iat_mean, fwd_iat_std, fwd_iat_max, fwd_iat_min, bwd_iat_total, bwd_iat_mean, bwd_iat_std, bwd_iat_max, bwd_iat_min, active_mean, active_std, active_max, active_min, idle_mean, idle_std, idle_max, idle_min, total_tcp_flow_time]
+    tcp_flags: [fwd_psh_flags, bwd_psh_flags, fwd_urg_flags, bwd_urg_flags, fwd_rst_flags, bwd_rst_flags, fin_flag_count, syn_flag_count, rst_flag_count, psh_flag_count, ack_flag_count, urg_flag_count, cwr_flag_count, ece_flag_count]
+    tcp_window_header: [fwd_header_length, bwd_header_length, fwd_init_win_bytes, bwd_init_win_bytes, fwd_act_data_pkts, fwd_seg_size_min]
+    service_identity: [dst_port, protocol, icmp_code, icmp_type]
+
+# Feature-tier study tier study (pipelines/run_tier_study.py; protocol in results/04_novelty3_feature_tiers.md, section `Source: feature_tiers_protocol.md`). Training / validation are built from contiguous
+# blocks of the training file (a random validation split shares neighbouring flows with training and is optimistic).
+tier_study:
+  block_size: 1000
+  buffer: 200
+  seeds: [42, 43, 44, 45, 46]
+  shap_rows: 1000          # rows explained for the global SHAP importance (the same rows for every model type)
+  bootstrap: 100           # paired bootstrap resamples of the explained rows (cross-model agreement intervals)
+  random_draws: 10
+  random_tiers: ["30", "20", "15"]
+  pools: ["base"]   # the 83-feature CIC pool; a key of experiments.pool_variants (e.g. no_dst_port) can be passed as --pools
+  model_params:            # declared settings for the other model families (no tuning)
+    random_forest: {n_estimators: 150, max_depth: 10, min_samples_leaf: 5, n_jobs: -1}
+    logistic_regression: {max_iter: 300}
+
+evaluation:
+  ece_bins: 15   # equal-width confidence bins of the expected calibration error
+
+open_set:
+  enabled: true
+  # Open-set study (pipelines/run_open_set_study.py). Inner classes: two large known classes used as PSEUDO-unknowns to choose the score on validation (an inner model is
+  # trained without each). Rotation: every known attack class held out in turn. Group: a whole attack family held out as one unit (a new DoS variant).
+  inner_classes: ["Portscan", "DDoS"]
+  rotation_classes: ["DoS Hulk", "DoS GoldenEye", "DoS Slowloris", "DoS Slowhttptest", "DDoS", "Portscan", "FTP-Patator", "SSH-Patator"]
+  group_name: "Slow-DoS family (all three)"
+  group_held_out: ["DoS Slowloris", "DoS Slowhttptest", "DoS GoldenEye"]
+  ablation_tiers: ["30", "15"]
+  # The threshold is chosen per model on KNOWN validation data (never on the reported
+  # zero-day samples): the max-softmax-confidence quantile that flags at most
+  # `target_false_unknown_rate` of known validation flows as "Unknown".
+  target_false_unknown_rate: 0.05
+  # Fallback only, used by the dashboard when a model has no saved open_set_*.json.
+  confidence_threshold: 0.65
+
+xai:
+  shap_background_samples: 100   # background rows for non-tree explainers
+  importance_samples: 2000       # rows used for global SHAP importance (stability study, cross-dataset)
+  top_k_features: 5
+
+narrative:
+  # "classic": every cited feature gets a magnitude cue against the overall training mean / std. "class_relative" (the narrative study, results/03_novelty2_explanations.md, section `Source: narratives_protocol.md`): features that read "typical" are
+  # omitted, the rest are placed among all training flows and the predicted class's flows, and a calibrated confidence is shown next to the raw one (needs the class_reference / calibration
+  # files that training saves next to the model).
+  style: "classic"
+  # Suggested remediation action per attack category, used by NarrativeGenerator.
+  suggested_actions:
+    "DoS Hulk": "Rate-limit or block the source: Hulk floods the web server with unique HTTP requests to exhaust it."
+    "DoS GoldenEye": "Rate-limit or block the source and cap keep-alive connections per client: GoldenEye is an HTTP keep-alive flood."
+    "DoS Slowloris": "Lower header / connection timeouts and cap connections per source IP: Slowloris holds many half-open HTTP connections."
+    "DoS Slowhttptest": "Tune request and body timeouts and per-source connection limits: this is a slow HTTP attack that keeps connections open."
+    DDoS: "Engage upstream DDoS mitigation and rate-limit at the network edge: the flood comes from many sources."
+    Portscan: "Flag the source for monitoring and block or rate-limit it; likely reconnaissance before an attack."
+    FTP-Patator: "Block the source after repeated FTP login failures and lock the targeted accounts; enforce strong credentials or key-based access."
+    SSH-Patator: "Block the source after repeated SSH login failures and lock the targeted accounts; enforce key-based access or MFA."
+    Botnet: "Isolate the host and inspect its outbound connections for command-and-control traffic."
+    "Web Attack": "Review web server and application logs for injection or brute-force attempts; block the source and patch the application."
+    Infiltration: "Isolate the host immediately and inspect it for persistence and lateral movement."
+    Heartbleed: "Patch OpenSSL, rotate the server's keys and certificates, and review for leaked memory contents."
+    Unknown: "Unrecognized pattern — escalate to a human analyst for manual review."
+    Normal: "No action required."
+
+logging:
+  log_file: "results/pipeline.log"
+
+experiments:
+  feature_sets: ["83", "40", "30", "20", "15"]   # the whole 83-feature CIC pool, then the top-N of the ranking
+  # Tiers used instead when the 8 extra official columns are present (feature_pool_full, 48 features):
+  feature_sets_full: ["48", "40", "30", "20", "15"]
+  open_set_modes: [false, true]
+  # Filenames only -- written under results/metrics/<model.type>/ (see
+  # src.utils.config_loader.get_metrics_dir), so switching model.type never
+  # overwrites another model's numbers, same reasoning as get_dashboard_paths.
+  output_csv: "experiment_results.csv"
+  stability_csv: "explanation_stability.csv"
+  cross_dataset_csv: "cross_dataset_results.csv"
+  baselines_csv: "feature_selection_baselines.csv"   # ranked / random draws / worst-N (closed-set metrics)
+  baselines_summary_csv: "feature_selection_baselines_summary.csv"
+  pooled_split_csv: "pooled_split_results.csv"
+  split_summary_csv: "split_summary.csv"
+  # false: only the active_set tier (feature_selection.active_set) gets open_set_sweep_<tier>.csv and
+  # overlap_diagnostic_<tier>.csv; true: every tier does.
+  save_per_tier_diagnostics: false
+  run_nonredundant: false     # also run the grid with redundancy_threshold below, into *_nonredundant files
+  nonredundant_threshold: 0.8
+  random_baseline_draws: 10   # independent random feature subsets per tier
+  report_pooled_split: true   # also report metrics on a pooled random split (pooled_split_results.csv)
+  # Named pools usable as `--pools <name>` next to base: the pool minus excluded features. no_dst_port asks how much of the result rests on the destination
+  # port, a service identifier (21 / 22 / 80 ...) that can act as a shortcut feature on a lab capture.
+  pool_variants:
+    no_dst_port: {pool: base, exclude: [dst_port]}
+  headline_seeds: [42, 43, 44, 45, 46]   # pipelines/run_headline_seeds.py: mean +/- std of the headline metrics
+  stability_seeds: [43, 44]   # extra seeds for the same-feature-set stability reference
+
+dashboard:
+  # Which trained model artifact the API loads: models_saved/<model.type>/<model.type>_
+  # <feature_set>_closed.<ext> (derived by src.utils.config_loader.get_dashboard_paths —
+  # not a separate hardcoded path, so switching `model.type` above and retraining is
+  # the only step needed; there's nothing else here to keep in sync).
+  feature_set: "40"
+  max_rows: 500   # /predict rejects uploads with more rows (SHAP + narrative per row)
+
+# Feature-reduction study (pipelines/run_feature_reduction_study.py): a controlled comparison of feature-selection methods on the corrected CIC-IDS2017.
+# Everything it writes goes under out_dir; nothing of the earlier tier study is touched.
+feature_reduction:
+  out_dir: "results/experiments/feature_reduction_v1"
+  ranking_seed: 42              # features are ranked ONCE, on the TRAINING part of this seed's block-grouped split (as in the original tier study), and shared by every seed
+  ranking_per_class: 2000       # class-balanced ranking sample: up to this many training rows of every class (all rows of the smaller classes)
+  corr_threshold: 0.95          # a feature with |Pearson r| above this against a better-ranked kept feature is removed from the pool
+  tiers: [40, 30, 25, 20, 15]   # top-N of the ranking; "all" (the whole pool of the arm) is always added
+  random_draws: 1               # random subsets per (seed, tier) in the baseline comparison; the draws of one seed are NOT independent replicates. Raised to 3 only if the pilot shows the random baseline varies a lot or competes with the ranking
+  pilot_seeds: [42, 43, 44, 45, 46]
+  extra_seeds: [47, 48, 49, 50, 51]
+  shap_rows: 1000               # rows explained for the SHAP importance of every ranked fit
+  success_detection: 0.8        # a seed "succeeds" at zero-day detection when its detection rate reaches this
+  probe: {low_tier: 20, high_tier: 30}   # mechanism probe: features ranked low_tier+1 .. high_tier are removed one at a time from the high tier / added one at a time to the low tier

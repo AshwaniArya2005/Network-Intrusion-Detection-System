@@ -1,25 +1,8 @@
-# numpy>=2.5
-# pandas>=3.0
-# scikit-learn>=1.9
-# xgboost>=3.4
-# shap>=0.52
-# scipy>=1.18
-# matplotlib>=3.11
-# PyYAML>=6.0
-# fastapi>=0.141
-# uvicorn[standard]>=0.52
-# python-multipart>=0.0.20
-# joblib>=1.6
-# pytest>=8.4
-# notebook>=7.5
-# pyarrow>=25.0
-# <<<<<<< Updated upstream
-# httpx>=0.27
-# =======
-# lightgbm>=4.6
-# >>>>>>> Stashed changes
+# XAI Network IDS: Python dependencies (minimum versions).
+# Reference environment: Python 3.14.6 with the EXACT versions in handoff/environment/requirements.lock.txt
+# (install those for bit-for-bit reproduction of the stored results: pip install -r handoff/environment/requirements.lock.txt).
 
-
+# Core: data, models, explanations, plots
 numpy>=2.5
 pandas>=3.0
 scikit-learn>=1.9
@@ -28,12 +11,19 @@ shap>=0.52
 scipy>=1.18
 matplotlib>=3.11
 PyYAML>=6.0
+joblib>=1.6
+pyarrow>=25.0
+
+# Dashboard backend
 fastapi>=0.141
 uvicorn[standard]>=0.52
 python-multipart>=0.0.20
-joblib>=1.6
+httpx>=0.27
+
+# Tests and notebooks
 pytest>=8.4
 notebook>=7.5
-pyarrow>=25.0
-httpx>=0.27
-lightgbm>=4.6
+
+# Optional model family: uncomment to use model.type "lightgbm" (src/models/lightgbm_model.py imports it lazily).
+# It is NOT installed in the reference environment, so that model type is untested here.
+# lightgbm>=4.6

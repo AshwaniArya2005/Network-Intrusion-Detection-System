@@ -1,0 +1,88 @@
+# Experiments: methodology and findings
+
+Everything that was run, how, and what it showed. Numbers are mean ± std over seeds 42-46 unless stated; each section names the folder with the files they come from. The conclusions are scoped to this dataset (corrected CIC-IDS2017, one lab, one capture week).
+
+## 1. Methodology
+
+**Data and split.** Corrected CIC-IDS2017, 83 features, exact duplicates removed, nine known classes and four held-out zero-day families (`data/DATASETS.md`). The test set is a **temporal split inside each class** (first 75% by capture time train, 1% gap, last 24% test) and does not depend on the seed. Consequence: the test period of an attack is its *end*, which matters for the error analysis (section 8).
+
+**Seeds and pairing.** A seed changes the model seed (XGBoost's row/column subsampling), which training rows survive the per-class cap, and the validation blocks; the test set is fixed. All comparisons pair the same seed across arms and methods. Standard seeds 42-46.
+
+**Metrics.** *Closed-set*: accuracy, macro F1, per-class precision/recall/F1, Normal false-positive rate (Normal flows called any attack), ECE, ROC/PR-AUC, computed on the known classes of the test split. *Open-set*: a flow is flagged Unknown when its largest class probability is below the 5% quantile of the known **validation** flows' largest probability; zero-day detection = share of the 879 held-out zero-day flows flagged; zero-day AUROC; the false-Unknown rate on known test flows (it exceeds the 5% target because of the train-to-test shift). Closed-set and open-set results are always reported separately.
+
+**Statistics.** Mean, sample std (ddof 1), median, min-max per cell; paired differences with a 95% t-interval and Cohen's d_z; Wilcoxon signed-rank with Holm correction. With 5 seeds the smallest attainable two-sided Wilcoxon p is 0.0625, so effect sizes and intervals carry the evidence.
+
+**Integrity.** The frozen baseline is protected by a SHA-256 manifest; every fit of the controlled studies checks class order, probability sums, confusion-matrix-vs-accuracy and test-set identity (ARCHITECTURE.md section 6); new experiments write to a new folder and are resumable.
+
+## 2. Why the project moved off UNSW-NB15 (history; recoverable from tag `pre-cic-switch`)
+On the official UNSW-NB15 split accuracy stalled at 0.74 and the Normal false-positive rate at about 0.29 for every model. Diagnostics showed the cause was the dataset: a classifier separates training-Normal from test-Normal flows with AUC 0.81-0.84 even with block-grouped folds, 34-42% of rows are exact duplicates, and the best accuracy any classifier could reach was about 0.91. A teammate's independent pipeline on the same data showed the same validation-to-test gap (0.852 -> 0.784).
+
+## 3. First corrected-CIC experiment (`results/cic_improved/`, `scripts/run_cic_improved.py`)
+Three splits on the corrected data: temporal (accuracy 0.9933, macro F1 0.928, Normal false-positive rate 0.66%), temporal-by-day for Normal flows (0.9943, 0.909, 0.53%) and random (0.9999, 0.999, 0.00%; optimistic because neighbouring flows leak). The accuracy ceiling (identical feature vectors can only get one label) is 1.0, against 0.91-0.92 on UNSW. The weak spots already visible: Slowhttptest recall 0.47 and Slowloris 0.67 under the temporal split.
+
+## 4. Original feature-tier study (the frozen baseline: `results/metrics/xgboost/`, `results/plots/xgboost/`)
+XGBoost on the top-N features of a mutual-information ranking (random 20k-row sample, no decorrelation), N = 83, 40, 30, 20, 15, five seeds, SHAP importance per fit, and open-set scores. Closed-set accuracy stays at 0.992-0.995 for every N; zero-day detection holds down to 30 features and collapses at 20 and 15 (0.51 ± 0.36 and 0.50 ± 0.39, bimodal across seeds: 0.2 on some seeds, 0.9 on others). This result motivated the controlled study below.
+
+## 5. Controlled feature-reduction study (`results/experiments/feature_reduction_v1/`, record in `EXPERIMENT.md` there)
+
+**Design.** Features ranked once on the *training* part (class-balanced sample, mutual information), then redundant features removed greedily at |Pearson r| > 0.95: 83 -> **58 features** (49 at 0.90, 71 at 0.99). Tiers = whole pool, 40, 30, 25, 20, 15. Arms (28 fits per seed, 140 for five seeds): **A** decorrelated + class-balanced ranking (the proposed method), **A baselines** (one random subset and the worst-N subset per tier), **C** = A without `dst_port`, **D** = the original ranking (it reproduces the frozen baseline *exactly*: maximum difference 0.0 over 35 tier-metric rows x 5 seeds). Deviations from the plan are listed in that folder's `EXPERIMENT.md`.
+
+**Closed-set** (arm A, ranked):
+
+| features | accuracy | macro F1 | Normal false-positive rate | ECE |
+|---|---|---|---|---|
+| 58 (whole pool) | 0.9943 ± 0.0016 | 0.9208 ± 0.0105 | 0.0056 ± 0.0020 | 0.0049 ± 0.0016 |
+| 40 | 0.9946 ± 0.0017 | 0.9196 ± 0.0108 | 0.0052 ± 0.0021 | 0.0048 ± 0.0016 |
+| 30 | 0.9954 ± 0.0018 | 0.9274 ± 0.0084 | 0.0045 ± 0.0023 | 0.0046 ± 0.0015 |
+| 25 | 0.9926 ± 0.0004 | 0.9179 ± 0.0076 | 0.0079 ± 0.0006 | 0.0068 ± 0.0006 |
+| 20 | 0.9926 ± 0.0006 | 0.9097 ± 0.0139 | 0.0075 ± 0.0007 | 0.0067 ± 0.0006 |
+| 15 | 0.9926 ± 0.0006 | 0.9102 ± 0.0133 | 0.0076 ± 0.0007 | 0.0066 ± 0.0006 |
+
+**Open-set** (arm A, ranked):
+
+| features | zero-day detection | per seed (42-46) | zero-day AUROC | false-Unknown on known test flows (target 0.05) |
+|---|---|---|---|---|
+| 58 (whole pool) | 0.996 ± 0.010 | 1.00 1.00 1.00 1.00 0.98 | 0.991 ± 0.002 | 0.077 ± 0.009 |
+| 40 | 0.995 ± 0.010 | 1.00 1.00 1.00 1.00 0.98 | 0.989 ± 0.003 | 0.079 ± 0.011 |
+| 30 | 0.997 ± 0.007 | 1.00 1.00 1.00 1.00 0.98 | 0.995 ± 0.001 | 0.088 ± 0.008 |
+| 25 | 0.999 ± 0.002 | 1.00 1.00 1.00 1.00 1.00 | 0.994 ± 0.002 | 0.087 ± 0.007 |
+| 20 | 0.769 ± 0.239 | 0.65 0.93 0.40 0.91 0.95 | 0.935 ± 0.023 | 0.098 ± 0.009 |
+| 15 | 0.868 ± 0.108 | 0.68 0.93 0.88 0.93 0.92 | 0.947 ± 0.015 | 0.095 ± 0.007 |
+
+**Explanation stability** (SHAP importance rankings, arm A):
+
+| features | Spearman vs whole-pool model (same seed) | Spearman, same features, other seed | top-10 overlap (Jaccard) vs whole pool |
+|---|---|---|---|
+| 58 (whole pool) | 1.000 | 0.984 | 1.00 |
+| 40 | 0.988 | 0.967 | 0.89 |
+| 30 | 0.945 | 0.970 | 0.73 |
+| 25 | 0.950 | 0.965 | 0.79 |
+| 20 | 0.875 | 0.975 | 0.49 |
+| 15 | 0.853 | 0.970 | 0.47 |
+
+**Findings.**
+1. *Feature reduction is free in the closed-set*: accuracy 0.9926-0.9954 and macro F1 0.91-0.93 at every tier, differences inside seed noise. The Normal false-positive rate has two regimes (0.45-0.56% at 30 features and more, 0.75-0.79% at 25 and fewer, in every arm).
+2. *Zero-day detection holds to 25 features and collapses at 20.* Decorrelation moves the collapse from about 30 features (arm D: 0.97 at 30 and 25, 0.51 at 20) to 20 features, and the 20/15-feature results stay seed-dependent. Features ranked 21-24 (`subflow_fwd_bytes`, `fwd_psh_flags`, `down_up_ratio`, `psh_flag_count`) are removed exactly there (a hypothesis; the mechanism probe that would test it was postponed).
+3. *Does the ranking beat random and worst-N?* Against worst-N, clearly (F1 0.84 / 0.78 / 0.52 / 0.33 at 30 / 25 / 20 / 15 features). Against one random subset of the same pool, **not on the closed-set at any tier**; on zero-day detection only at 25 features (0.999 vs 0.44 ± 0.34). The pre-registered rule for raising the random draws to 3 fired for 14 of 15 tier-metric cells. Mutual-information rank is not a good predictor of closed-set usefulness (the worst-ranked 40 features do as well as the best 40); what matters is removing duplicate features.
+4. *`dst_port` is not the problem*: removing it leaves closed-set results unchanged and costs about 0.02 zero-day AUROC; its SHAP share is about 10%; the collapse also occurs without it.
+5. *Explanations are stable across seeds* (0.95-0.99) and stay close to the whole-pool explanation down to 30 features; cross-seed stability is similar for the original ranking (0.95-0.99, `report/explanation_stability.csv`); agreement with the whole-pool explanation is lower for the original ranking (20 features: 0.727 against its 83-feature model vs 0.875 for arm A against its 58-feature model; the references differ, so this is indicative only).
+6. Known limits: five seeds, one random draw per tier, 879 zero-day flows of which 83% are Botnet.
+
+## 6. ROC / AUC verification (`results/experiments/error_analysis_v1/roc_auc_verification/`)
+29 of 29 independent checks pass: every per-class AUC is recomputed three ways (sklearn, trapezoid, a rank statistic written out), the ROC curves, confusion matrices and pilot metrics describe the same 440,580 flows and the same models, class order is right. A near-perfect ROC-AUC with low recall is real for rare classes: Slowhttptest has 418 positives against 440,162 negatives (AUC 0.9996, recall 0.50, precision 0.43; AUC against Normal alone 1.000, against Slowloris alone 0.847). Use precision-recall curves and per-class precision/recall.
+
+## 7. Open-set studies
+The open-set score study (max-softmax, entropy, margin, isolation forest and combinations; five seeds, 83 features; `results/metrics/xgboost/open_set_*_83f.csv`) is part of the frozen baseline. The rotation study (each class held out in turn) failed on its first run because rare zero-day families became "known" classes with no training rows; it was fixed (`data.excluded_attack_categories`) and **has not been re-run**. The open-set boost study is migrated and untested.
+
+## 8. Error analysis and fix experiments (`results/experiments/error_analysis_v1/ERROR_ANALYSIS.md`, summary in `handoff/ERROR_ANALYSIS.md`)
+Three problems (Normal -> Portscan, Slowhttptest -> Normal, Slowloris <-> Slowhttptest) were diagnosed; 12 pre-registered candidates were tested on a temporal validation split; no fix is validated end to end (one replicated gain: Slowloris precision 0.901 -> 0.967). The baseline is kept.
+
+## 9. Lessons that cost time (so you do not repeat them)
+- **Validate the validation set.** The block-grouped validation split scores 0.9999 and cannot show the test errors, which live in the last minutes of each attack (not in the training period). A candidate that wins on such a validation set may not transfer.
+- **Reproduce before comparing.** A re-implemented training path must reproduce the baseline probabilities bit for bit before any candidate is compared; row order changes XGBoost's model.
+- **Thresholds do not transfer between models.** A probability threshold tuned for one model gave a 95% false-positive reduction in its own protocol and almost nothing on a differently trained model.
+- **Count the label policy.** 43% of the Normal -> Portscan errors are flows the dataset authors flag as "Attempted"; report metrics with and without them.
+- **Record decisions before running** (pre-registration) and log deviations; several bugs were caught only because a check aborted the run.
+
+## 10. Not run (postponed on purpose)
+Seeds 47-51 for the feature-reduction study; extra random draws; the mechanism probe (which of features ranked 21-24 causes the zero-day collapse); the 2x2 factorial (decorrelation vs balanced-sampling effect); the open-set rotation rerun; narrative and SHAP-faithfulness studies on the new data; **the cross-dataset study** (HANDOFF.md, Phase 5).
