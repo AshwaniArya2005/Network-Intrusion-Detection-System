@@ -8,7 +8,7 @@ An explainable network intrusion detection system (NIDS) built as a research pro
 
 | # | Novelty | Status on the corrected CIC-IDS2017 |
 |---|---|---|
-| 1 | Open-set / zero-day detection with a validation-only confidence threshold | Evidence done: 99.6% of 879 held-out zero-day flows flagged down to 25 features (seed-dependent at 20 and 15); 7.7% false-Unknown on known flows against a 5% target |
+| 1 | Open-set / zero-day detection with a validation-only confidence threshold | Evidence done: 99.6% of 879 held-out zero-day flows flagged down to 25 features (seed-dependent at 20 and 15); 7.7-9% false-Unknown on known flows against a 5% target, concentrated in the rare classes (up to 100% for Slowhttptest and SSH-Patator) |
 | 2 | Human-centred actionable explanations (SHAP -> narrative -> remediation) | Code migrated; **no results on the new data yet** |
 | 3 | Feature selection and explanation stability | Evidence done (5 seeds, random and worst-N baselines): closed-set accuracy flat down to 15 features, zero-day detection collapses between 25 and 20, explanations stable across seeds |
 | 4 | Cross-dataset generalisation | **Redesign approved, not run**: corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 (all 83 features shared). The earlier UNSW <-> CIC version is in tag `pre-cic-switch` |
@@ -52,8 +52,8 @@ configs/      config.yaml (all settings) and feature_sets.yaml (feature pool, ti
 src/          data loading, preprocessing, models, feature selection, XAI, evaluation
 pipelines/    one script per experiment (train, feature-reduction study, error analysis, ...)
 scripts/      reports, verification and bookkeeping tools
-dashboard/    FastAPI backend and React frontend (not yet verified on the new model)
-tests/        pytest suite on a small synthetic CIC fixture (290 tests, ~1.5 min)
+dashboard/    FastAPI backend and React frontend (serves the reference model; verified end to end)
+tests/        pytest suite on a small synthetic CIC fixture (295 tests, 1.5-3.5 min)
 results/      metrics and figures; the frozen baseline is protected by a SHA-256 manifest
 handoff/      teammate handoff package (documents, environment lock, checksums, feature lists)
 data/raw/     datasets (git-ignored; see handoff/data/DATASETS.md)

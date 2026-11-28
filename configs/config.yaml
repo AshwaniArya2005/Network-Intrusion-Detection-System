@@ -228,7 +228,7 @@ dashboard:
   # <feature_set>_closed.<ext> (derived by src.utils.config_loader.get_dashboard_paths —
   # not a separate hardcoded path, so switching `model.type` above and retraining is
   # the only step needed; there's nothing else here to keep in sync).
-  feature_set: "40"
+  feature_set: "58"   # the reference model: scripts/make_reference_checkpoint.py (handoff/checkpoints/reference_model.json)
   max_rows: 500   # /predict rejects uploads with more rows (SHAP + narrative per row)
 
 # Feature-reduction study (pipelines/run_feature_reduction_study.py): a controlled comparison of feature-selection methods on the corrected CIC-IDS2017.

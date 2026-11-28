@@ -42,7 +42,7 @@ results/  (CSV tables, PNG figures)        dashboard/ (FastAPI backend + React f
 | `scripts/` | tables, figures, verification and bookkeeping tools (table in section 5) |
 | `dashboard/backend/` | FastAPI app: `GET /health`, `POST /predict` (uploaded CSV of flows -> predictions + SHAP narratives); `prediction_service.py` loads the saved model of `dashboard.feature_set` from `models_saved/` |
 | `dashboard/frontend/` | React + Vite UI (upload form, prediction table, explanation view) |
-| `tests/` | pytest suite on a small synthetic stand-in for the CIC day files (`tests/cic_fixture.py`, real raw format, real loader); 290 tests, about 90 s, writes nothing outside a temp folder. `tests/legacy_frame.py` holds a hand-built UNSW-format frame for the few tests of categorical / engineered-feature support that `src/preprocessing.py` keeps |
+| `tests/` | pytest suite on a small synthetic stand-in for the CIC day files (`tests/cic_fixture.py`, real raw format, real loader); 295 tests (290 on the fixture + 5 on the committed checkpoint), 1.5-3.5 min, writes nothing outside a temp folder. `tests/legacy_frame.py` holds a hand-built UNSW-format frame for the few tests of categorical / engineered-feature support that `src/preprocessing.py` keeps |
 | `notebooks/` | three exploratory notebooks (UNSW-era; kept for reference) |
 
 ## 3. Configuration (`configs/config.yaml`)
@@ -83,6 +83,8 @@ Outputs carry the model folder (`model.type`, or `model.type__<project.run_name>
 | `scripts/error_analysis_report.py`, `error_fix_report.py`, `verify_roc_auc.py`, `verify_pilot_thresholds.py` | error analysis, fix-experiment report, independent ROC/AUC and threshold verification |
 | `scripts/run_cic_improved.py` | the first corrected-CIC experiment (temporal / day / random splits, accuracy ceiling) |
 | `scripts/download_datasets.py` | downloads the corrected CIC-IDS2017 zip, extracts it and verifies the SHA-256 of every file (`--verify` only checks) |
+| `scripts/make_reference_checkpoint.py` | trains / verifies the reference model and regenerates the dashboard samples and `handoff/checkpoints/reference_model.json` (`--check`: verify only) |
+| `scripts/dashboard_end_to_end.py` | the dashboard API against an independent computation from the same saved files |
 | `scripts/*_summary.py`, `make_ab_sheet.py`, `make_human_audit_sheet.py`, `scripts/tier_summary.py` | table builders of the tier, open-set, narrative and explanation studies. **`open_set_summary.py` and `open_set_boost_summary.py` still hard-code UNSW class names; they are migrated when those studies are re-run on CIC (Phase 4)** |
 | `pipelines/run_headline_seeds.py`, `run_bootstrap.py`, `tune_xgboost.py` | multi-seed headline, bootstrap intervals and hyperparameter search for pools of `experiments.pool_variants` (`base` = 83 features, `no_dst_port` = 82); written for the old two-pool design, tested, not re-run on CIC |
 | `handoff/verify_data.py`, `handoff/check_docs.py` | dataset checksum check; documentation link and path check |
@@ -103,7 +105,9 @@ Outputs carry the model folder (`model.type`, or `model.type__<project.run_name>
 Any model must expose calibrated-enough probabilities: the open-set rule and the error analysis use them directly.
 
 ## 8. Dashboard
-`uvicorn dashboard.backend.main:app --port 8000` (backend), `cd dashboard/frontend && npm install && npm run dev` (frontend, http://localhost:5173). The backend loads `models_saved/<model>/<model>_<feature_set>_<open|closed>.<ext>`, the matching `preprocessor_*.pkl`, `open_set_*.json` (validation threshold) and `class_reference_*.npz`. **Security note: these files are loaded with joblib/pickle; only ever load artifacts this project wrote itself.** The bundled sample flows (`data/samples/`) still have the old UNSW columns and the dashboard has not been verified end to end on the new model: Phase 3.
+Install the reference checkpoint (MODEL_CARD.md section 5), then `uvicorn dashboard.backend.main:app --port 8000` (backend) and `cd dashboard/frontend && npm install && npm run dev` (frontend, http://localhost:5173; production build `npm run build`). The backend loads `models_saved/<model>/<model>_<feature_set>_<open|closed>.<ext>` (`dashboard.feature_set` is `"58"`), the matching `preprocessor_*.pkl`, `open_set_*.json` (validation threshold), `calibration_*.json` and `class_reference_*.npz`. Upload `data/samples/sample_flows.csv` (60 flows of the test split / zero-day set with the 83 raw feature columns; the true labels are in `sample_flows_answers.csv`); at most `dashboard.max_rows` rows and 10 MB per request. **Security note: these files are loaded with joblib/pickle; only ever load artifacts this project wrote itself (check the SHA-256 in `handoff/checkpoints/reference_model.json`).**
+
+Verified on the reference model (Phase 3): `scripts/dashboard_end_to_end.py` (the API and an independent computation from the same files agree on prediction, confidence, Unknown flag, narrative and top SHAP features for all 60 sample flows; `results/experiments/reference_checkpoint/`), a real `uvicorn` server answering `/health` and `/predict` over HTTP (HTTP 200, and 400 with a clear message for a non-CSV file or missing columns), the production frontend build, and the UI in a browser (`results/experiments/reference_checkpoint/dashboard_screenshot.png`). Things to know: the sample is class-balanced (5 flows per known class), so many rare-class flows show as **Unknown** (see the per-class false-Unknown rates in MODEL_CARD.md); an Unknown flow can display "100.0%" confidence because the threshold is 0.99995 and the display rounds; the narratives are not evaluated yet (Phase 4).
 
 ## 9. Results layout
 ```

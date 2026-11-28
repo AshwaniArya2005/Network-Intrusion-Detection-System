@@ -14,7 +14,7 @@ Read after `README.md`. This is the live status page: update it in the same pull
 |---|---|---|
 | 1 | Handoff folder, documentation, environment lock, dataset checksums, feature lists | **Done** (this folder). Open: nothing known; see section 4 for the documentation checker |
 | 2 | Dataset-independent pipeline; delete the UNSW code; dependency cleanup; migrate the test suite to small CIC fixtures; a `--model` option for the studies; rewrite `download_datasets.py` and `run_model.py` | **Done** (section 3; the test suite is green: 290 passed) |
-| 3 | Dashboard compatibility (regenerate `data/samples`, verify `/predict` end to end), reference checkpoint with preprocessor and threshold, reproducibility check | Pending |
+| 3 | Dashboard compatibility (regenerate `data/samples`, verify `/predict` end to end), reference checkpoint with preprocessor and threshold, reproducibility check | **Done** (section 3) |
 | 4 | Novelty 2 evidence on the new data (narrative study, SHAP faithfulness, false-positive explanations); re-run of the open-set rotation study | Pending |
 | 5 | Cross-dataset experiment corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 | Pending; designed and approved (section 3) |
 | 6 | Fresh-clone acceptance test: a clean clone, the documented setup, the reproduction of the baseline, without the author | Pending |
@@ -31,9 +31,11 @@ After each phase: a summary of changes, tests passed, outstanding issues and the
 - **Left for later phases (known):** `scripts/open_set_summary.py` and `open_set_boost_summary.py` hard-code UNSW class names (migrate when the open-set studies are re-run, Phase 4); `run_headline_seeds`, `run_bootstrap` and `tune_xgboost` were written for the old two-pool design (pools `base` = 83 and `no_dst_port` = 82 now) and are tested but not re-run on CIC; `src/preprocessing.py` keeps the UNSW categorical / engineered-feature support because `src/adaptation.py` and `overlap.py` use it; `notebooks/` are UNSW-era.
 - A tie-break note: `group_masks` in `pipelines/run_narrative_study.py` takes the most frequent wrong class of Normal flows as the "sink"; with a tie the alphabetically first class wins (the test now uses an unambiguous case).
 
-### Phase 3: dashboard and checkpoint
-- `data/samples/` still has UNSW columns. Regenerate a small sample from the CIC test split, train and save a reference model (XGBoost, 58 features, seed 42) with its `Preprocessor`, `open_set_*.json` threshold and class reference, and check `POST /predict` end to end. Record the checkpoint's SHA-256 and the metrics it reproduces in `handoff/checkpoints/README.md`. Do not commit weights above a few MB: publish them as a release asset or document the command that recreates them.
-- Security: artifacts are loaded with joblib/pickle; load only files this project wrote.
+### Phase 3: dashboard and checkpoint (done)
+- **Reference checkpoint** committed in `handoff/checkpoints/reference/` (4 MB) with `reference_model.json` (SHA-256, versions, commit). Built by `scripts/make_reference_checkpoint.py` with exactly the pilot's procedure; the saved files reproduce the pilot's seed-42 fit on every number checked (accuracy, macro F1, Normal false-positive rate, zero-day detection; 440,580 test flows, 879 zero-day flows). `--check` verifies hashes first, then the metrics.
+- **Dashboard**: `dashboard.feature_set` is `"58"`; `data/samples` regenerated from the CIC test split / zero-day set (60 flows, 83 raw features + answers); API vs independent computation: 60/60 identical on every field; real `uvicorn` server tested over HTTP; production frontend builds; UI driven in a browser (screenshot in `results/experiments/reference_checkpoint/`). `tests/test_reference_checkpoint.py` (5 tests) keeps this from rotting. `scripts/dashboard_end_to_end.py` now writes to `results/experiments/reference_checkpoint/` instead of the frozen baseline folder.
+- **New finding (important for novelty 1):** the open-set rule sends **100% of Slowhttptest and SSH-Patator test flows, 87% of Slowloris and 40% of GoldenEye to Unknown** (threshold 0.99995; overall 9.25%). The overall false-Unknown rate hid this. Not changed (frozen baseline); see MODEL_CARD.md. Suggested next experiment: a class-aware or per-class threshold (the open-set boost study has a per-class rule), judged on validation data only and reported with both the false-Unknown rate per class and the zero-day detection.
+- Security: artifacts are loaded with joblib/pickle; load only files this project wrote (the SHA-256 in the record is checked by `--check`).
 
 ### Phase 4: novelty 2 and open-set rotation
 - Run `pipelines/run_narrative_study.py` and `run_xai_study.py` on the CIC reference model; add class-specific narratives for the classes of this dataset; evaluate with faithfulness checks and, if possible, a small human rating (the ratings sheet generator exists in the legacy code). Report with and without Attempted flows.
@@ -68,8 +70,9 @@ A clean clone on another machine (or a fresh directory), the setup from `README.
 | Disk cleanup of old local files is **not** done | awaiting the owner's approval; a report of candidates (names, sizes, checksums, recoverability) was delivered |
 
 ## 6. Risks and open issues
-- **No model checkpoint is committed**: reproducing anything needs about 3 minutes of training (one model) up to 16 minutes per seed (the pilot).
-- **Tests run on a synthetic fixture**, not on the real data: they check the code paths (290 pass), not the research results; real-data checks are the baseline manifest and the reproduction commands.
+- The committed checkpoint is one model (XGBoost, seed 42, 58 features); other models or seeds need training (about 3 minutes for one model, 16 minutes per seed for the pilot). A freshly trained model can differ in the last digits on another CPU or library version; the 4-decimal metrics are the portable check.
+- **The open-set rule is class-blind**: rare known classes are mostly sent to Unknown (see above).
+- **Tests run on a synthetic fixture**, not on the real data: they check the code paths (295 pass), not the research results; real-data checks are the baseline manifest and the reproduction commands.
 - **XGBoost depends on the row order of the training data**: reordering the frame produces a different model. New code paths must reproduce the stored probabilities (gap 0.0) before being used for comparisons.
 - Python 3.14.6 with very recent library versions is the only tested environment; other versions may change results in the last digits or fail to install.
 - Thin zero-day evidence (879 flows, 83% Botnet) and only five seeds.
@@ -82,7 +85,7 @@ A clean clone on another machine (or a fresh directory), the setup from `README.
 python handoff/verify_data.py                                   # dataset checksums
 python scripts/baseline_manifest.py verify                      # frozen baseline intact
 python handoff/check_docs.py                                    # documentation links and paths
-python -m pytest tests -q                                       # 290 passed, ~90 s
+python -m pytest tests -q                                       # 295 passed, 1.5-3.5 min
 python pipelines/run_feature_reduction_study.py --step rank     # feature ranking (training data only)
 python pipelines/run_feature_reduction_study.py --step run --seeds 42 --out-dir results/experiments/repro   # one seed, ~16 min
 ```

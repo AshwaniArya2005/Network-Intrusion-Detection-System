@@ -4,7 +4,7 @@
 
 Posts the sample flows to the FastAPI app (`dashboard.backend.main:app`, through the framework's own test client, the same request path as uvicorn) and compares, row by row, its prediction,
 confidence, Unknown flag, narrative and top SHAP features with an independent computation from the SAME saved artifact: the saved model and preprocessor loaded directly, a separate
-SHAPExplainer and a separate NarrativeGenerator. Every field must match exactly. Writes results/metrics/<model.type>/dashboard_end_to_end_<N>f.csv (one row per flow) and prints a summary.
+SHAPExplainer and a separate NarrativeGenerator. Every field must match exactly. Writes <out-dir>/dashboard_end_to_end_<N>f.csv (default results/experiments/reference_checkpoint/) (one row per flow) and prints a summary.
 """
 from __future__ import annotations
 
@@ -76,6 +76,7 @@ def compare(api: list[dict], own: list[dict]) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--csv", default="data/samples/sample_flows.csv")
+    parser.add_argument("--out-dir", default="results/experiments/reference_checkpoint", help="where the comparison table is written (never the frozen baseline folders)")
     args = parser.parse_args()
     config = load_config()
     csv_path = resolve_path(args.csv)
@@ -86,7 +87,7 @@ def main() -> None:
     if answers.exists():
         truth = pd.read_csv(answers)["attack_cat"]
         table["true_attack_cat"] = truth.values[: len(table)]
-    out = get_metrics_dir(config) / f"dashboard_end_to_end_{config['dashboard']['feature_set']}f.csv"
+    out = resolve_path(args.out_dir) / f"dashboard_end_to_end_{config['dashboard']['feature_set']}f.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(out, index=False)
     checks = ["prediction_match", "confidence_match", "unknown_match", "narrative_match", "top_features_match"]

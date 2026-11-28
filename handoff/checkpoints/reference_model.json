@@ -1,0 +1,141 @@
+{
+ "description": "Reference model of the handoff: XGBoost, seed 42, the 58 decorrelated features (arm A of the feature-reduction study), temporal split.",
+ "git_commit": "49fb4b2575d10d9267a70bd7d18b1f1253c1c776",
+ "seed": 42,
+ "n_features": 58,
+ "features": [
+  "packet_length_std",
+  "bwd_header_length",
+  "fwd_packet_length_max",
+  "total_length_of_fwd_packet",
+  "fwd_header_length",
+  "bwd_iat_max",
+  "flow_iat_max",
+  "fwd_packet_length_mean",
+  "total_tcp_flow_time",
+  "flow_bytes_s",
+  "bwd_iat_mean",
+  "bwd_iat_total",
+  "flow_duration",
+  "bwd_packets_s",
+  "flow_iat_mean",
+  "flow_packets_s",
+  "total_length_of_bwd_packet",
+  "fwd_packet_length_std",
+  "bwd_iat_std",
+  "fwd_iat_std",
+  "subflow_fwd_bytes",
+  "fwd_psh_flags",
+  "down_up_ratio",
+  "psh_flag_count",
+  "dst_port",
+  "bwd_init_win_bytes",
+  "bwd_iat_min",
+  "fwd_init_win_bytes",
+  "fwd_seg_size_min",
+  "active_mean",
+  "fin_flag_count",
+  "idle_mean",
+  "active_max",
+  "active_min",
+  "fwd_iat_min",
+  "rst_flag_count",
+  "bwd_rst_flags",
+  "syn_flag_count",
+  "flow_iat_min",
+  "fwd_rst_flags",
+  "idle_std",
+  "active_std",
+  "fwd_packet_length_min",
+  "bwd_bytes_bulk_avg",
+  "bwd_bulk_rate_avg",
+  "fwd_bulk_rate_avg",
+  "protocol",
+  "fwd_bytes_bulk_avg",
+  "bwd_packet_length_min",
+  "packet_length_min",
+  "fwd_packet_bulk_avg",
+  "subflow_fwd_packets",
+  "icmp_type",
+  "fwd_urg_flags",
+  "cwr_flag_count",
+  "bwd_urg_flags",
+  "subflow_bwd_packets",
+  "ece_flag_count"
+ ],
+ "versions": {
+  "xgboost": "3.4.1",
+  "scikit-learn": "1.9.0",
+  "pandas": "3.0.5",
+  "numpy": "2.5.2"
+ },
+ "artifacts": {
+  "model": {
+   "file": "xgboost_58_closed.json",
+   "bytes": 3521523,
+   "sha256": "467848357248aaa3480ff14ddf6b25cb8ead760e429c476a86b08ed64f3e34ee"
+  },
+  "preprocessor": {
+   "file": "preprocessor_58.pkl",
+   "bytes": 5247,
+   "sha256": "fd49ec68b3c2529f9ac98088a54387c6ffbb9c3dda5a52d4c3a347c3c39af9fd"
+  },
+  "open_set_threshold": {
+   "file": "open_set_58.json",
+   "bytes": 79,
+   "sha256": "cbbf6ef3a4b7a9facc536d82b4cb2a22fe322f766f66859145f080d6c069bacd"
+  },
+  "calibration": {
+   "file": "calibration_58.json",
+   "bytes": 35,
+   "sha256": "6c4b408351e814a20c3d220d7cc1b18d26ea9550b1e8f39b78220955a46fe0d2"
+  },
+  "class_reference": {
+   "file": "class_reference_58.npz",
+   "bytes": 738903,
+   "sha256": "d441e0f0e668758f838c9a0a96d6b20e3ea0b9616c9d805623717f2fbd9caa0d"
+  }
+ },
+ "reproduces_pilot_seed_42": {
+  "accuracy": {
+   "checkpoint": 0.9921,
+   "pilot": 0.9921,
+   "match": true
+  },
+  "f1": {
+   "checkpoint": 0.9089,
+   "pilot": 0.9089,
+   "match": true
+  },
+  "false_positive_rate": {
+   "checkpoint": 0.0082,
+   "pilot": 0.0082,
+   "match": true
+  },
+  "unknown_detection_rate": {
+   "checkpoint": 1.0,
+   "pilot": 1.0,
+   "match": true
+  },
+  "n_test": 440580,
+  "n_zero_day": 879,
+  "open_set_threshold": 0.9999508857727051,
+  "false_unknown_by_class": {
+   "DDoS": 0.0347,
+   "DoS GoldenEye": 0.4001,
+   "DoS Hulk": 0.0278,
+   "DoS Slowhttptest": 1.0,
+   "DoS Slowloris": 0.8652,
+   "FTP-Patator": 0.2023,
+   "Normal": 0.1033,
+   "Portscan": 0.0158,
+   "SSH-Patator": 1.0
+  },
+  "false_unknown_overall": 0.0925
+ },
+ "dashboard_config": {
+  "model.type": "xgboost",
+  "dashboard.feature_set": "58"
+ },
+ "note": "SHA-256 of a freshly trained model can differ on another CPU / library version even when the metrics match to 4 decimals; the metrics above are the portable check."
+}
