@@ -154,3 +154,28 @@ The corrected rotation (each known attack class held out of training in turn, th
 
 **Reading (pre-registered criteria: detection loss <= 0.03 and no rise of the overall false-Unknown):** the pseudo-unknown-calibrated global threshold at 2% is **a candidate for the owner's decision**; the class-aware rule at 20% is not (it would send about 21% of all known traffic to a human, although validation "supported" it: an equal-weight utility can favour excessive rejection). The 2% result agrees with what the earlier test-based sensitivity analysis had suggested (section 11); that observation motivated this experiment, so it is not fully independent evidence, although the value itself was selected from validation data under a rule fixed in advance. Limits: pseudo-unknown validation cannot guarantee performance on genuinely unseen attacks (same lab, period and families; inner model differs from the reference model; four pseudo classes; no view of the late-phase drift of known classes); five seeds; 879 zero-day flows, 83% Botnet; the Infiltration detection (36 flows) is seed-sensitive. **The frozen threshold remains the reference and the default; no threshold is adopted.**
 
+
+## 15. Closed-set classification vs deployed (open-set) behaviour: the open-set confusion matrix (`results/experiments/open_set_confusion_v1/`, `scripts/open_set_confusion.py`)
+**Two different questions, never to be mixed:**
+- **Closed-set classification performance** (accuracy 0.992, macro F1 0.909, the confusion matrices in `results/plots/` and the per-class tables of the model card): every known test flow is forced into one of the 9 known classes. No Unknown, no zero-day flow. It measures how well the classes can be told apart.
+- **Deployed (open-set) performance**: a flow whose largest probability is below the frozen threshold (0.999951, seed 42) is called **Unknown**. A known flow called Unknown is not a missed attack (the alert is raised) but is not classified either; a Normal flow called Unknown is a false alarm; for a zero-day family Unknown is the **correct** answer. It measures what an operator sees.
+
+**What was built (no retraining, no threshold change, nothing existing modified):** `open_set_confusion_tables` in `src/evaluation/metrics.py` (9 known rows x 9 known columns + a last `Unknown` column; the same table for the zero-day families as rows), `plot_open_set_confusion` in `src/evaluation/plots.py` (counts above row shares, class size and rejection rate in each row label, zero-day families in a separate panel), `scripts/open_set_confusion.py` (the committed checkpoint, SHA-256 checked, scored on the 440,580 test flows and the 879 zero-day flows), `tests/test_open_set_confusion.py`. The closed-set matrix is unchanged and still produced by `confusion_matrix_tables`.
+
+**Reference model (seed 42), known test flows:**
+
+| class | n | closed-set recall | deployed: correct class | called Unknown (rejection rate) | called another known class |
+|---|---|---|---|---|---|
+| DDoS | 22,835 | 0.998 | 0.965 | 0.035 | 0 |
+| DoS GoldenEye | 1,817 | 0.997 | 0.600 | 0.400 | 0 |
+| DoS Hulk | 38,033 | 1.000 | 0.972 | 0.028 | 0 |
+| DoS Slowhttptest | 418 | 0.500 | **0.000** | **1.000** | 0 |
+| DoS Slowloris | 927 | 0.695 | 0.135 | 0.865 | 0 |
+| FTP-Patator | 954 | 1.000 | 0.798 | 0.202 | 0 |
+| Normal | 344,301 | 0.992 | 0.897 | 0.103 | 1 flow |
+| Portscan | 30,584 | 0.998 | 0.984 | 0.016 | 0 |
+| SSH-Patator | 711 | 0.965 | **0.000** | **1.000** | 0 |
+
+**Zero-day families (separate view, seed 42):** 879 of 879 called Unknown (Botnet 729, Web Attack 103, Infiltration 36, Heartbleed 11), none assigned to a known class. **Reading:** (1) the deployed system almost never names a wrong class (1 of 440,580 known flows, a Normal flow called Portscan); its errors are rejections, so the closed-set Normal -> Portscan false positives (2,815 flows) become mostly Unknown alerts. (2) Rejection is concentrated in a few classes; for Slowhttptest and SSH-Patator no flow of the reference model keeps its class name (the 5-seed mean rejection of SSH-Patator is 0.60, so seed 42 is the unfavourable end; Slowhttptest is 1.00 in every seed). (3) Of the 41,631 Unknown calls, 40,752 (97.9%) are known test flows: precision of Unknown 0.021, as in `open_set_thresholds_v1`. **Limits:** one seed (the reference checkpoint); the 100% zero-day detection of this seed is the favourable end (5-seed mean 0.996, Infiltration seed-sensitive); same-lab zero-day families; Unknown means "unlike the 9 known classes", not "confirmed malicious".
+
+**Reconciliation (`checks.csv`, 19 of 19 PASS, run by `scripts/open_set_confusion.py`):** counts sum to 440,580 and 879; row sums = class support of the test frame; column sums recomputed separately; the open-set matrix plus the rejected flows put back in their argmax class equals the closed-set matrix (0 of 81 cells differ) and the pilot's stored matrix (`feature_reduction_v1/confusion_long.csv`, 0 of 81); the stored per-flow predictions of the pilot refit agree (0 flows differ in argmax or in the open-set decision); threshold, per-class rejection rates, overall false-Unknown 0.092496, open-set accuracy 0.907501, zero-day detection and precision of Unknown 0.021114 equal `reference_model.json` and `open_set_thresholds_v1`.

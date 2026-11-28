@@ -287,6 +287,43 @@ def plot_confusion_matrix_for_scheme(y_test, y_pred, class_names, out_path: Path
         plot_confusion_matrix(y_test, y_pred, class_names, out_path, title=f"{title_prefix}Confusion matrix, scheme '{scheme_name}'")
 
 
+def plot_open_set_confusion(known: pd.DataFrame, zero_day: pd.DataFrame | None, out_path: Path, title: str) -> None:
+    """The deployed (open-set) confusion matrix from `open_set_confusion_tables` counts: the known test classes on top, the zero-day families (never trained on) in a separate panel below,
+    one extra last column "Unknown" (rejected). Every cell prints its count above its share of the row; each row label carries the class size and its rejection rate. For a known class
+    the diagonal is the good cell and Unknown is a miss; for a zero-day family Unknown is the good cell and any known class is a miss."""
+    from matplotlib.colors import LinearSegmentedColormap
+
+    cmap = LinearSegmentedColormap.from_list("seq_blue", SEQUENTIAL_BLUE)
+    panels = [(known, "True known class (test split)")] + ([(zero_day, "True zero-day family (not trained on)")] if zero_day is not None else [])
+    cols = list(known.columns)
+    fig, axes = plt.subplots(len(panels), 1, figsize=(1.15 * len(cols) + 5, 0.8 * sum(len(p) for p, _ in panels) + 4.5), facecolor=SURFACE,
+                             gridspec_kw={"height_ratios": [len(p) for p, _ in panels], "hspace": 0.55}, squeeze=False)
+    for ax, (table, ylabel) in zip(axes[:, 0], panels):
+        counts = table.to_numpy()
+        share = counts / np.maximum(counts.sum(axis=1, keepdims=True), 1)
+        im = ax.imshow(share, cmap=cmap, vmin=0, vmax=1, aspect="auto")
+        ax.set_xticks(range(len(cols)))
+        ax.set_xticklabels(cols, rotation=45, ha="right", fontsize=9, color=INK_SECONDARY)
+        ax.set_yticks(range(len(table)))
+        ax.set_yticklabels([f"{name} (n={int(counts[i].sum()):,}, rejected {share[i, -1]:.1%})" for i, name in enumerate(table.index)], fontsize=9, color=INK_SECONDARY)
+        ax.set_ylabel(ylabel, color=INK_SECONDARY, fontsize=9)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        for i in range(counts.shape[0]):
+            for j in range(counts.shape[1]):
+                ax.text(j, i, f"{int(counts[i, j]):,}\n{share[i, j]:.1%}", ha="center", va="center", color=SURFACE if share[i, j] > 0.6 else INK_PRIMARY, fontsize=7)
+        ax.axvline(len(cols) - 1.5, color=INK_PRIMARY, linewidth=2)       # the Unknown column
+    axes[-1, 0].set_xlabel("Deployed decision (Unknown = max probability below the frozen threshold)", color=INK_SECONDARY)
+    cbar = fig.colorbar(im, ax=list(axes[:, 0]), fraction=0.03, pad=0.02)
+    cbar.ax.tick_params(colors=INK_MUTED, labelsize=8)
+    cbar.set_label("Row share: % of the true class", color=INK_SECONDARY)
+    fig.suptitle(textwrap.fill(title, 90), fontsize=10, fontweight="bold", color=INK_PRIMARY, y=0.98)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=150, facecolor=SURFACE, bbox_inches="tight")       # not _save: tight_layout would fight the shared colorbar; bbox_inches="tight" keeps the long row labels
+    plt.close(fig)
+    logger.info(f"Saved plot to {out_path}")
+
+
 def plot_roc_curve(y_test, y_proba, class_names, out_path: Path, normal_label: str | None = "Normal", title_prefix: str = "") -> None:
     """ROC figure with two kinds of curve: one thin one-vs-rest curve per class (their mean AUC is the
     macro AUC), and, when `normal_label` is one of the classes, one bold attack-versus-normal curve whose

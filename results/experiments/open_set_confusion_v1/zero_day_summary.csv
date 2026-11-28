@@ -1,0 +1,5 @@
+family,n,rejected_as_Unknown (detected),assigned_a_known_class (missed),detection_rate,most_common_known_class_when_missed
+Botnet,729,729,0,1.0,-
+Heartbleed,11,11,0,1.0,-
+Infiltration,36,36,0,1.0,-
+Web Attack,103,103,0,1.0,-

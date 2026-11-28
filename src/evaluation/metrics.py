@@ -101,6 +101,19 @@ def confusion_matrix_tables(true_labels: np.ndarray, pred_labels: np.ndarray, cl
     return counts, counts.div(counts.sum(axis=1).replace(0, 1), axis=0).round(4)
 
 
+def open_set_confusion_tables(true_labels: np.ndarray, proba: np.ndarray, class_names: list[str], threshold: float,
+                              row_names: list[str] | None = None, unknown_label: str = "Unknown") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The deployed (open-set) confusion matrix: rows = true label (the known classes, or `row_names` such as the zero-day families), columns = the known classes in
+    `class_names` order plus a last `unknown_label` column. A flow is Unknown when its max probability is below `threshold` (the rule of src.open_set_thresholds.reject), otherwise it
+    is called its argmax class. Every row and column is present even when empty. Returns (counts, row-normalised shares); the closed-set matrix is `confusion_matrix_tables`."""
+    names, rows = list(class_names), list(row_names if row_names is not None else class_names)
+    proba = np.asarray(proba)
+    called = np.where(proba.max(axis=1) < threshold, unknown_label, np.asarray(names, dtype=object)[proba.argmax(axis=1)])
+    counts = pd.crosstab(pd.Categorical(np.asarray(true_labels), categories=rows), pd.Categorical(called, categories=names + [unknown_label]), dropna=False)
+    counts.index.name, counts.columns.name = "true", "predicted"
+    return counts, counts.div(counts.sum(axis=1).replace(0, 1), axis=0).round(4)
+
+
 def select_attack_threshold(is_attack: np.ndarray, score: np.ndarray, target_detection: float | None = None,
                             target_fpr: float | None = None) -> float:
     """Attack-vs-normal operating point chosen on the rows passed in (validation only). `score` is

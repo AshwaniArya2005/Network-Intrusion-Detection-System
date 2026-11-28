@@ -63,6 +63,7 @@ Run one heavy job at a time: every XGBoost fit already uses all CPU cores, and t
 | `MODEL_CARD.md` | What the reference model is, its measured performance with intervals, and its limits |
 | `ERROR_ANALYSIS.md` | The known classification problems, their diagnosed causes and the fixes tried |
 | `HANDOFF.md` | What is done, what is pending (by phase), the exact next commands, decisions taken, risks |
+| `TODO.md` | What is left, in priority order: owner decisions, work on CIC-IDS2017, and the cross-dataset study on CIC-IDS2018 (on hold) |
 | `data/DATASETS.md` | Dataset sources, sizes, checksums, preprocessing configuration |
 | `environment/` | Pinned dependency lock and Python version |
 | `checkpoints/` | Feature lists, class mapping, configuration snapshot and the committed reference model of the dashboard |

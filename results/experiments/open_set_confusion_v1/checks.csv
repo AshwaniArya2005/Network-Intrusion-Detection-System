@@ -1,0 +1,20 @@
+check,detail,result
+known test flows: counts sum to the evaluated flows,440580 = 440580 test flows,PASS
+zero-day flows: counts sum to the zero-day set,"879 = 879 zero-day flows; families ['Botnet', 'Heartbleed', 'Infiltration', 'Web Attack']",PASS
+"axes: rows = known classes, columns = known classes + Unknown last, same sorted order as the encoder","['DDoS', 'DoS GoldenEye', 'DoS Hulk', 'DoS Slowhttptest', 'DoS Slowloris', 'FTP-Patator', 'Normal', 'Portscan', 'SSH-Patator', 'Unknown']",PASS
+row sums = class support in the test frame,"[22835, 1817, 38033, 418, 927, 954, 344301, 30584, 711]",PASS
+column sums = number of flows called each class / Unknown (recomputed separately),"[22042, 1090, 36976, 0, 125, 761, 308732, 30102, 0, 40752]",PASS
+closed-set matrix = open-set matrix + the rejected flows put back in their argmax class,0 differing cells of 81,PASS
+closed-set matrix of the checkpoint = the pilot's stored seed-42 matrix (feature_reduction_v1/confusion_long.csv),0 differing cells of 81,PASS
+stored per-flow predictions (pilot refit): same true labels,440580 flows,PASS
+stored per-flow predictions: same argmax class,0 flows differ,PASS
+stored per-flow predictions: same open-set decision (float32 probabilities near the threshold may flip a flow),0 of 440580 flows differ,PASS
+"threshold = frozen open_set_58.json = reference_model.json = open_set_thresholds_v1 (seed 42, 5%)",0.9999508858 vs 0.999951,PASS
+per-class rejection rate = reference_model.json false_unknown_by_class,"{'DDoS': 0.0347, 'DoS GoldenEye': 0.4001, 'DoS Hulk': 0.0278, 'DoS Slowhttptest': 1.0, 'DoS Slowloris': 0.8652, 'FTP-Patator': 0.2023, 'Normal': 0.1033, 'Portscan': 0.0158, 'SSH-Patator': 1.0}",PASS
+per-class rejection rate = open_set_thresholds_v1/per_class.csv (seed 42),max difference < 1e-6,PASS
+overall false-Unknown on known test flows = overall.csv,40752 of 440580 = 0.092496,PASS
+open-set accuracy (rejection counts as wrong) = overall.csv,0.907501,PASS
+zero-day detection (overall and per family) = overall.csv and reference_model.json,"879 of 879; {'Botnet': 1.0, 'Heartbleed': 1.0, 'Infiltration': 1.0, 'Web Attack': 1.0}",PASS
+precision of Unknown (zero-day rejected / all rejected) = overall.csv,879 / (40752 + 879) = 0.021114,PASS
+per-class open recall = per_class.csv (seed 42),max difference < 1e-4,PASS
+per-class open precision (known test flows only) = per_class.csv (seed 42),max difference < 1e-4,PASS
