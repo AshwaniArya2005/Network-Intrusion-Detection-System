@@ -1,0 +1,41 @@
+{
+ "file": "handoff\\checkpoints\\reference\\preprocessor_58.pkl",
+ "bytes": 5247,
+ "sha256_matches_record": true,
+ "pickle_protocol": 5,
+ "globals_referenced_first_segment": [
+  "joblib.numpy_pickle.NumpyArrayWrapper",
+  "ndarray.dtype",
+  "numpy._core.multiarray._reconstruct",
+  "numpy.dtype",
+  "numpy.ndarray",
+  "sklearn.preprocessing._data.StandardScaler",
+  "src.preprocessing.Preprocessor"
+ ],
+ "dotted_names_anywhere_in_the_file": [
+  "joblib.numpy_pickle",
+  "numpy._core.multiarray",
+  "sklearn.preprocessing._data",
+  "sklearn.preprocessing._label",
+  "src.preprocessing"
+ ],
+ "dotted_names_outside_allowlist": [],
+ "json_bytes": 8221,
+ "json_contains_only": [
+  "feature_list",
+  "format",
+  "label_encoders",
+  "metadata",
+  "scaler",
+  "target_classes",
+  "target_column"
+ ],
+ "transform_pickle_vs_json": {
+  "sample_flows": {
+   "rows": 60,
+   "identical": true,
+   "max_abs_difference": 0.0
+  }
+ },
+ "target_classes_identical": true
+}

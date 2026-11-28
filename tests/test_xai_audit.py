@@ -179,3 +179,11 @@ def test_remediation_consistency_by_hand():
     assert list(t.index) == ["DoS Slowloris"] and JUSTIFYING["DoS Slowloris"] == ["timing"]       # the Unknown flow is not counted; Hulk has no narrative left
     assert t.loc["DoS Slowloris", "narratives"] == 2 and t.loc["DoS Slowloris", "supported"] == 0.5                  # one of the two cites a timing feature
     assert t.loc["DoS Slowloris", "chance"] == pytest.approx((chance_hit(5, 2, 2) + chance_hit(5, 2, 1)) / 2)
+
+
+def test_quoted_probability_check_uses_the_precision_the_narrative_prints():
+    from pipelines.run_xai_study import quoted_probability_ok
+    assert quoted_probability_ok(99.95, 0.999497)                       # "99.950%" against 99.9497%: the case an earlier one-decimal comparison got wrong
+    assert quoted_probability_ok(97.8, 0.97849) and quoted_probability_ok(100.0, 0.999996)       # "100.000%" is the correct 3-decimal rendering of 99.9996%
+    assert not quoted_probability_ok(100.0, 0.9998)                                                 # but not of 99.98%
+    assert quoted_probability_ok(99.9996, 0.999996) and not quoted_probability_ok(97.9, 0.978) and not quoted_probability_ok(None, 0.9)

@@ -7,6 +7,7 @@ The UNSW-NB15 loaders and synthetic generators of the first version of the proje
 """
 from __future__ import annotations
 
+import functools
 import re
 from pathlib import Path
 
@@ -59,6 +60,48 @@ def _assign_split(y: pd.Series, ts: pd.Series, protocol: str, seed: int, normal:
     return part
 
 
+def _file_key(raw_dir: Path) -> tuple:
+    """(path, size, mtime) of the five day files: the cache key of `_cic_base`, so a changed file is never served from the cache."""
+    return tuple((str(raw_dir / f"{d}.csv"), (raw_dir / f"{d}.csv").stat().st_size, (raw_dir / f"{d}.csv").stat().st_mtime_ns) for d in CIC_IMPROVED_DAYS)
+
+
+@functools.lru_cache(maxsize=1)
+def _cic_base(file_key: tuple, label_map_items: tuple, attempted: str, drop_duplicates: bool, include_meta: bool) -> tuple[pd.DataFrame, list[str]]:
+    """The seed- and split-independent part of loading: parse the five day files, label map, Attempted policy, time order, exact-duplicate removal.
+    Cached for ONE configuration (a study loads the same data once per seed; the split and the training cap, which depend on the seed, are applied afterwards by the caller)."""
+    files = [Path(k[0]) for k in file_key]
+    label_map = dict(label_map_items)
+    logger.info(f"Loading corrected CIC-IDS2017 from {files[0].parent}")
+    # one day file at a time, features converted to float32 immediately: the peak memory is a fraction of parsing all five files as float64 / int64 first (identical values)
+    extra = ["timestamp", "attempted_category", "label"] + (["id", "flow_id", "src_ip", "dst_ip", "src_port"] if include_meta else [])
+    xs, rest = [], []
+    for f in files:
+        part = pd.read_csv(f, low_memory=False)
+        part.columns = [_snake(c) for c in part.columns]
+        features = [c for c in part.columns if c not in CIC_IMPROVED_NON_FEATURES]
+        xs.append(part[features].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan).astype("float32"))
+        rest.append(part[extra].copy())
+        del part
+    X, df = pd.concat(xs, ignore_index=True), pd.concat(rest, ignore_index=True)
+    del xs, rest
+    ts = pd.to_datetime(df["timestamp"])
+    attempted_mask = df["attempted_category"] != -1
+    label = df["label"].str.strip().where(~attempted_mask, "BENIGN").replace({"BENIGN": "Normal"}).replace(label_map)
+    out = X.assign(attack_cat=label.values, label=(label != "Normal").astype(int).values, _ts=ts.values)
+    if include_meta:
+        out = out.assign(**{f"meta_{c}": df[c].values for c in ("id", "flow_id", "src_ip", "dst_ip", "src_port", "attempted_category")}, meta_attempted=attempted_mask.values,
+                         meta_raw_label=df["label"].str.strip().values)
+    if attempted == "drop":
+        out = out[~attempted_mask.values]
+        logger.info(f"Dropped {int(attempted_mask.sum())} 'Attempted' flows")
+    out = out.sort_values("_ts", kind="stable").reset_index(drop=True)
+    n_before = len(out)
+    if drop_duplicates:
+        out = out.drop_duplicates(subset=features + ["attack_cat"], keep="first").reset_index(drop=True)
+    logger.info(f"Dropped {n_before - len(out)} exact duplicate rows ({n_before} -> {len(out)})")
+    return out, features
+
+
 def load_cic_improved(raw_dir: str | Path, label_map: dict[str, str] | None = None, attempted: str = "benign", split_protocol: str = "temporal",
                       max_train_per_class: int | None = None, seed: int = 42, drop_duplicates: bool = True, include_meta: bool = False) -> pd.DataFrame:
     """Load the corrected CIC-IDS2017 day files (data/raw/cic2017_improved/{monday..friday}.csv, see scripts/download_datasets.py).
@@ -73,30 +116,11 @@ def load_cic_improved(raw_dir: str | Path, label_map: dict[str, str] | None = No
     if attempted not in ("benign", "drop"):
         raise ValueError(f"data.attempted must be 'benign' or 'drop', got {attempted!r}")
     raw_dir = Path(raw_dir)
-    files = [raw_dir / f"{d}.csv" for d in CIC_IMPROVED_DAYS]
-    missing = [str(f) for f in files if not f.exists()]
+    missing = [str(raw_dir / f"{d}.csv") for d in CIC_IMPROVED_DAYS if not (raw_dir / f"{d}.csv").exists()]
     if missing:
         raise FileNotFoundError(f"Corrected CIC-IDS2017 files not found: {missing}. See scripts/download_datasets.py for the download.")
-    logger.info(f"Loading corrected CIC-IDS2017 from {raw_dir}")
-    df = pd.concat([pd.read_csv(f, low_memory=False) for f in files], ignore_index=True)
-    df.columns = [_snake(c) for c in df.columns]
-    ts = pd.to_datetime(df["timestamp"])
-    attempted_mask = df["attempted_category"] != -1
-    label = df["label"].str.strip().where(~attempted_mask, "BENIGN").replace({"BENIGN": "Normal"}).replace(label_map or {})
-    features = [c for c in df.columns if c not in CIC_IMPROVED_NON_FEATURES]
-    X = df[features].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan).astype("float32")
-    out = X.assign(attack_cat=label.values, label=(label != "Normal").astype(int).values, _ts=ts.values)
-    if include_meta:
-        out = out.assign(**{f"meta_{c}": df[c].values for c in ("id", "flow_id", "src_ip", "dst_ip", "src_port", "attempted_category")}, meta_attempted=attempted_mask.values,
-                         meta_raw_label=df["label"].str.strip().values)
-    if attempted == "drop":
-        out = out[~attempted_mask.values]
-        logger.info(f"Dropped {int(attempted_mask.sum())} 'Attempted' flows")
-    out = out.sort_values("_ts", kind="stable").reset_index(drop=True)
-    n_before = len(out)
-    if drop_duplicates:
-        out = out.drop_duplicates(subset=features + ["attack_cat"], keep="first").reset_index(drop=True)
-    logger.info(f"Dropped {n_before - len(out)} exact duplicate rows ({n_before} -> {len(out)})")
+    base, _ = _cic_base(_file_key(raw_dir), tuple(sorted((label_map or {}).items())), attempted, bool(drop_duplicates), bool(include_meta))
+    out = base.copy()                                                     # the cached frame is never handed out
     out["split"] = _assign_split(out["attack_cat"], pd.Series(pd.to_datetime(out["_ts"])), split_protocol, seed)
     out = out[out["split"] != "gap"]
     out = out.rename(columns={"_ts": "meta_timestamp"}) if include_meta else out.drop(columns="_ts")

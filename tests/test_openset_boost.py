@@ -120,10 +120,9 @@ def test_every_idea_runs_end_to_end(config):
     assert "combo" in set(combo["runs"]["score"]) and combo["runs"]["combo_of"].nunique() == 1
 
 
-# The summary script scripts/open_set_boost_summary.py still hard-codes the UNSW class names (Worms / Shellcode ...): its by-hand tests below keep them
-# until the script is migrated with the open-set studies on CIC (handoff/HANDOFF.md, Phase 4).
+# By-hand tests of scripts/open_set_boost_summary.py: its class names come from the config (CIC), so the tables below must show them.
 def _runs(score_effects: dict[str, tuple[float, float]], seeds=(42, 43, 44, 45, 46), ws_shift: float = 0.0) -> pd.DataFrame:
-    """Rows for the nine rotation classes and Worms + Shellcode: detection / AUROC of each score are the given constants (detection, AUROC)."""
+    """Rows for the rotation classes and the zero-day set: detection / AUROC of each score are the given constants (detection, AUROC)."""
     from scripts.open_set_boost_summary import ROTATION, WS, WS_SET
     rows = []
     for score, (det, auc) in score_effects.items():
@@ -142,7 +141,7 @@ def test_verdict_applies_the_declared_rule():
     assert verdict(runs, "good")["clearly_beats"] is True and verdict(runs, "good")["seeds_better"] == 5
     assert verdict(runs, "small")["clearly_beats"] is False                                  # +0.03 is below the declared +0.05
     assert verdict(runs, "lower_auroc")["clearly_beats"] is False                            # detection gain but a lower AUROC
-    worse_ws = pd.concat([_runs({"msp": (0.20, 0.75)}), _runs({"good": (0.28, 0.78)}, ws_shift=-0.20)])   # rotation gain, but Worms + Shellcode detection 0.12 below msp's 0.20 -> 0.08
+    worse_ws = pd.concat([_runs({"msp": (0.20, 0.75)}), _runs({"good": (0.28, 0.78)}, ws_shift=-0.20)])   # rotation gain, but zero-day-set detection 0.12 below msp's 0.20 -> 0.08
     assert verdict(worse_ws, "good")["clearly_beats"] is False
 
 
@@ -150,9 +149,9 @@ def test_summary_per_class_composition_and_queue_tables_render():
     from scripts.open_set_boost_summary import composition_table, per_class_table, queue_table, summary_table
     runs = _runs({"msp": (0.20, 0.75), "ens_mi": (0.28, 0.78)})
     assert "yes" in summary_table(runs, ["msp", "ens_mi"])[-1] and "no" in summary_table(runs, ["msp", "ens_mi"])[-2]
-    assert any("Worms + Shellcode" in line for line in per_class_table(runs, ["msp"]))
+    assert any("Configured unknown set" in line for line in per_class_table(runs, ["msp"]))
     comp = pd.DataFrame([{"score": "msp", "bucket": b, "kind": k, "n_total": n, "n_flagged": f, "unknown_precision": 0.1}
-                         for b, k, n, f in [("Shellcode", "zero-day", 100, 25), ("Worms", "zero-day", 10, 1), ("Normal", "known", 1000, 60)]])
+                         for b, k, n, f in [("Heartbleed", "zero-day", 100, 25), ("Botnet", "zero-day", 10, 1), ("Normal", "known", 1000, 60)]])
     assert "25 of 100" in composition_table(comp, ["msp"])[-1] and "0.100" in composition_table(comp, ["msp"])[-1]
     curve = pd.DataFrame([{"score": "msp", "target": 0.05, "alert_fpr_off": 0.29, "alert_fpr_on": 0.31, "confident_alert_fpr": 0.25, "review_rate_normal": 0.06,
                            "share_of_false_alerts_that_skip_review": 0.88, "zero_day_catch": 0.95, "zero_day_flagged": 0.22}])
@@ -191,7 +190,7 @@ def test_one_outlier_exposure_pass_serves_the_oe_and_combo_ideas(config):
 
 def test_iforest_table_reports_sign_and_percentiles():
     from scripts.open_set_boost_summary import WS, render_iforest
-    checks = pd.DataFrame([{"seed": s, "score": "iforest", "held_out": WS, "attack_vs_normal_auroc": 0.67, "percentile_Worms": 0.68, "percentile_Shellcode": 0.41} for s in (42, 43)]
-                          + [{"seed": 42, "score": "iforest", "held_out": "Fuzzers", "attack_vs_normal_auroc": 0.60, "percentile_Worms": 0.5, "percentile_Shellcode": 0.5}])
+    checks = pd.DataFrame([{"seed": s, "score": "iforest", "held_out": WS, "attack_vs_normal_auroc": 0.67, "percentile_Botnet": 0.68, "percentile_Heartbleed": 0.41} for s in (42, 43)]
+                          + [{"seed": 42, "score": "iforest", "held_out": "Portscan", "attack_vs_normal_auroc": 0.60, "percentile_Botnet": 0.5, "percentile_Heartbleed": 0.5}])
     text = render_iforest("40f", checks)
     assert "| iforest | 0.670 +/- 0.000 | 0.680 +/- 0.000 | 0.410 +/- 0.000 |" in text and "iforest AUROC 0.600" in text

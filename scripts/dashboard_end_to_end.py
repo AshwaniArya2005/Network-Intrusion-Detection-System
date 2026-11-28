@@ -57,7 +57,7 @@ def pipeline_predictions(config: dict, df: pd.DataFrame) -> list[dict]:
     for i in range(len(X)):
         label = pre.decode_target([pred[i]])[0]
         text = generator.generate(str(label), float(conf[i]), shap_matrix.iloc[i], pd.Series(X[i], index=pre.feature_list), means, stds, frozenset(pre.categorical_features),
-                                  pre.label_encoders, top_k, bool(unknown[i]))
+                                  pre.label_encoders, top_k, bool(unknown[i]), open_set_threshold=float(threshold))
         top = SHAPExplainer.top_k(shap_matrix.iloc[i], k=top_k)
         out.append({"prediction": "Unknown" if unknown[i] else str(label), "confidence": round(float(conf[i]), 4), "is_unknown": bool(unknown[i]), "narrative": text,
                     "shap_top_features": [{"feature": f, "value": round(float(v), 4)} for f, v in top.items()]})

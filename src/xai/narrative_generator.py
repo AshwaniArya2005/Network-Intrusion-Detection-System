@@ -53,6 +53,11 @@ FEATURE_DESCRIPTIONS = {
 }
 
 
+def format_probability(p: float) -> str:
+    """A probability as a percentage with enough digits to tell 99.991% from 99.995% (one decimal below 99%, three from 99% up): rounding 0.99991 to "100.0%" next to a 99.995% rejection threshold is misleading."""
+    return f"{p * 100:.3f}%" if p >= 0.99 else f"{p * 100:.1f}%"
+
+
 def _describe_feature(name: str) -> str:
     return FEATURE_DESCRIPTIONS.get(name, name.replace("_", " "))
 
@@ -195,6 +200,7 @@ class NarrativeGenerator:
         top_k: int = 3,
         is_unknown: bool = False,
         calibrated_confidence: float | None = None,
+        open_set_threshold: float | None = None,
     ) -> str:
         """Build a narrative string like:
         "This flow was flagged as DoS with 97.8% confidence. Main reasons: extremely
@@ -216,7 +222,12 @@ class NarrativeGenerator:
             reasons = self._reason_phrases(shap_row, feature_values, feature_means, feature_stds,
                                            frozenset(categorical_features), category_decoders, top_k)
 
-        sentence = f"This flow was flagged as {label_for_sentence} with {confidence * 100:.1f}% confidence."
+        if is_unknown and open_set_threshold is not None:
+            # a rejected flow has no "confidence" in a label: say which known class was closest, how likely the model thought it, and the rule that rejected it
+            sentence = (f"This flow was flagged as {label_for_sentence}: the closest known class is {predicted_label} "
+                        f"(probability {format_probability(confidence)}), below the rejection threshold of {format_probability(open_set_threshold)}.")
+        else:
+            sentence = f"This flow was flagged as {label_for_sentence} with {format_probability(confidence)} confidence."
         if self.style == "class_relative" and calibrated_confidence is not None:
             sentence += f" Calibrated estimate: about {calibrated_confidence * 100:.0f}% {CALIBRATION_NOTE}."
         if reasons:

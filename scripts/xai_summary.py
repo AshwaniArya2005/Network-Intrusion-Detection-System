@@ -1,6 +1,6 @@
-"""Tables for the explanation study from results/metrics/xgboost/xai_*.csv (protocol: results/03_novelty2_explanations.md, section `Source: explanations_protocol.md`).
+"""Tables for the explanation study from <metrics folder>/xai_*.csv (the metrics folder of the active config: use the same XAI_IDS_CONFIG as pipelines/run_xai_study.py).
 
-    python scripts/xai_summary.py --pools 40f 45f 48f
+    python scripts/xai_summary.py --pools 58f [--metrics-dir results/experiments/phase4/metrics/xgboost]
 
 Writes xai_faithfulness_<pools>.md (Steps 1-2: additivity, primary metric, deletion / insertion curves, per class, shift) and xai_audit_<pools>.md (Steps 1 and 3: quoted confidence and the
 narrative checks a-f, failures). Declared readings: faithful = the top-minus-random probability drop at k = 5 is at least 0.05 with a bootstrap interval excluding 0 in all 5 seeds; faithfulness is
@@ -46,7 +46,7 @@ def shift_row(test_diffs: np.ndarray, val_diffs: np.ndarray, seed: int = 0) -> d
 
 
 def render_faithfulness(labels: list[str], runs: pd.DataFrame, additivity: pd.DataFrame, flowdiffs: pd.DataFrame) -> str:
-    out = ["# Explanation study Steps 1-2: SHAP additivity and faithfulness (XGBoost, official split, 5 seeds)", "",
+    out = ["# Explanation study Steps 1-2: SHAP additivity and faithfulness (XGBoost, temporal split, 5 seeds)", "",
            "Sample: 300 flows per predicted class + 200 flagged-Unknown flows per model and source (official test = known + zero-day flows; validation = block-grouped validation flows).", ""]
     out += ["## Step 1: SHAP additivity (sum of SHAP values + expected value against the raw margin of the predicted class)", "",
             "| pool | tier | flows checked | maximum error | flows over 1e-3 |", "|---|---|---|---|---|"]
@@ -94,7 +94,7 @@ def render_audit(summary: pd.DataFrame, failures: pd.DataFrame, narratives: pd.D
               ("b_cue_exact_cite", "(b) cue exact vs training z-score (per cited feature)"), ("b_cue_direction_cite", "(b) cue direction (per cited feature)"),
               ("c_categorical_cite", "(c) categorical named by category (per cited feature)"), ("d_action", "(d) action matches the label"), ("e_label", "(e) no false statement about the label"),
               ("f_consistent_of_determined", "(f) cue direction agrees with the SHAP-vs-value relation (determined cases)")]
-    out = ["# Explanation study Steps 1 and 3: narrative audit through the dashboard path (XGBoost, official split, 5 seeds x 200 flows per pool)", "",
+    out = ["# Explanation study Steps 1 and 3: narrative audit through the dashboard path (XGBoost, temporal split, 5 seeds, stratified sample per pool)", "",
            "| check | " + " | ".join(sorted(summary["pool_label"].unique())) + " |", "|---|" + "---|" * summary["pool_label"].nunique()]
     allrows = summary[summary["stratum"] == "all"]
     for col, name in checks:
@@ -138,8 +138,9 @@ def render_audit_shift(test: pd.DataFrame, validation: pd.DataFrame) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pools", nargs="+", required=True)
+    parser.add_argument("--metrics-dir", help="default: the metrics folder of the active config")
     args = parser.parse_args()
-    d = get_metrics_dir(load_config())
+    d = Path(args.metrics_dir) if args.metrics_dir else get_metrics_dir(load_config())
     tag = "_".join(args.pools)
     cat = lambda name, kind: pd.concat([pd.read_csv(d / name.format(p=p, kind=kind)) for p in args.pools], ignore_index=True)   # noqa: E731
     if all((d / f"xai_faithfulness_{p}_runs.csv").exists() for p in args.pools):

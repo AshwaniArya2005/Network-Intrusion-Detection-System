@@ -25,7 +25,7 @@ from sklearn.metrics import roc_auc_score
 
 from dashboard.backend.prediction_service import PredictionService
 from pipelines.run_tier_study import prepare
-from pipelines.run_xai_study import LABEL_COLUMNS, audit_flows, audit_summary, correlation_matrix, strata_of, train_and_save
+from pipelines.run_xai_study import LABEL_COLUMNS, audit_flows, audit_summary, correlation_matrix, reference_features, strata_of, train_and_save
 from src.fpr_methods import apply_temperature, fit_temperature
 from src.utils.config_loader import get_metrics_dir, load_config, load_feature_sets, pool_label, require_xgboost, resolve_path
 from src.utils.logger import add_file_logging, get_logger
@@ -96,13 +96,13 @@ def style_summary(narratives: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_narrative(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, source: str = "test", scratch: Path | None = None, allocation: dict = ALLOCATION,
-                  sample_offset: int | None = None) -> dict[str, pd.DataFrame]:
+                  sample_offset: int | None = None, ranked: list[str] | None = None) -> dict[str, pd.DataFrame]:
     scratch = scratch or resolve_path(config["paths"]["results_dir"]) / "_local_scratch" / "narrative_models"
     offset = (EVAL_SAMPLE_OFFSET if source == "test" else DEV_SAMPLE_OFFSET) if sample_offset is None else sample_offset
     rows, failures, calibration = [], [], []
     for seed in seeds:
         cfg, sets, splits = prepare(config, feature_sets, pool, "xgboost", seed)
-        label, features = pool_label(sets), list(sets["feature_pool"])
+        label, features = (f"{len(ranked)}f", list(ranked)) if ranked else (pool_label(sets), list(sets["feature_pool"]))
         model, pre, service_cfg = train_and_save(cfg, sets, splits, features, scratch / f"{label}_{seed}")
         classic, relative = two_services(service_cfg)
         target, normal = cfg["data"]["target_column"], cfg["data"]["normal_category"]
@@ -162,12 +162,13 @@ def auroc(positive: np.ndarray, negative: np.ndarray) -> float:
     return float(roc_auc_score(np.r_[np.ones(len(p)), np.zeros(len(n))], np.r_[p, n]))
 
 
-def run_falsepos(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, group_size: int = GROUP_SIZE, scratch: Path | None = None, n_boot: int = 1000) -> dict[str, pd.DataFrame]:
+def run_falsepos(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, group_size: int = GROUP_SIZE, scratch: Path | None = None, n_boot: int = 1000,
+                 ranked: list[str] | None = None) -> dict[str, pd.DataFrame]:
     scratch = scratch or resolve_path(config["paths"]["results_dir"]) / "_local_scratch" / "narrative_models"
     faith, groups, features_rows, separation = [], [], [], []
     for seed in seeds:
         cfg, sets, splits = prepare(config, feature_sets, pool, "xgboost", seed)
-        label, features = pool_label(sets), list(sets["feature_pool"])
+        label, features = (f"{len(ranked)}f", list(ranked)) if ranked else (pool_label(sets), list(sets["feature_pool"]))
         model, pre, service_cfg = train_and_save(cfg, sets, splits, features, scratch / f"{label}_{seed}")
         _, relative = two_services(service_cfg)
         target, normal = cfg["data"]["target_column"], cfg["data"]["normal_category"]
@@ -239,17 +240,19 @@ def main() -> None:
     parser.add_argument("--pools", nargs="*", help="default: tier_study.pools (base, the 83-feature pool); no_dst_port is the comparison pool")
     parser.add_argument("--seeds", nargs="*", type=int)
     parser.add_argument("--source", choices=["test", "validation"], default="test")
+    parser.add_argument("--reference", action="store_true", help="run on the 58 features of the reference model (arm A of the feature-reduction study) instead of a pool")
     args = parser.parse_args()
     config, feature_sets = load_config(), load_feature_sets()
     require_xgboost(config, "the narrative study")
     add_file_logging(str(resolve_path(config["logging"]["log_file"])))
     seeds = tuple(args.seeds) if args.seeds else SEEDS
-    for pool in args.pools or config["tier_study"]["pools"]:
-        label = pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
+    ranked = reference_features(config) if args.reference else None
+    for pool in (["base"] if ranked else args.pools or config["tier_study"]["pools"]):
+        label = f"{len(ranked)}f" if ranked else pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
         if args.part == "narrative":
-            save(config, args.source, label, run_narrative(config, feature_sets, pool, seeds, args.source))
+            save(config, args.source, label, run_narrative(config, feature_sets, pool, seeds, args.source, ranked=ranked))
         else:
-            save(config, "falsepos", label, run_falsepos(config, feature_sets, pool, seeds))
+            save(config, "falsepos", label, run_falsepos(config, feature_sets, pool, seeds, ranked=ranked))
 
 
 if __name__ == "__main__":

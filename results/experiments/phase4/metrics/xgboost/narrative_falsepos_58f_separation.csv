@@ -1,0 +1,31 @@
+pool_label,seed,false_positive_group,compared_with,score,auroc
+58f,42,FP-Portscan,TP-Portscan,1 - raw confidence,0.9979333333333333
+58f,42,FP-Portscan,TP-Portscan,1 - calibrated confidence,0.9984222222222222
+58f,42,FP-Portscan,TP-Portscan,class-atypicality of the cited features,
+58f,42,FP-attack,TN,1 - raw confidence,0.9844333333333334
+58f,42,FP-attack,TN,1 - calibrated confidence,0.9857
+58f,42,FP-attack,TN,class-atypicality of the cited features,
+58f,43,FP-Portscan,TP-Portscan,1 - raw confidence,0.9999555555555556
+58f,43,FP-Portscan,TP-Portscan,1 - calibrated confidence,0.9998888888888889
+58f,43,FP-Portscan,TP-Portscan,class-atypicality of the cited features,
+58f,43,FP-attack,TN,1 - raw confidence,0.9972888888888889
+58f,43,FP-attack,TN,1 - calibrated confidence,0.9960777777777778
+58f,43,FP-attack,TN,class-atypicality of the cited features,
+58f,44,FP-Portscan,TP-Portscan,1 - raw confidence,0.9904222222222222
+58f,44,FP-Portscan,TP-Portscan,1 - calibrated confidence,0.9904222222222222
+58f,44,FP-Portscan,TP-Portscan,class-atypicality of the cited features,
+58f,44,FP-attack,TN,1 - raw confidence,0.9876777777777779
+58f,44,FP-attack,TN,1 - calibrated confidence,0.9876777777777778
+58f,44,FP-attack,TN,class-atypicality of the cited features,
+58f,45,FP-Portscan,TP-Portscan,1 - raw confidence,0.9977666666666667
+58f,45,FP-Portscan,TP-Portscan,1 - calibrated confidence,0.9977777777777778
+58f,45,FP-Portscan,TP-Portscan,class-atypicality of the cited features,
+58f,45,FP-attack,TN,1 - raw confidence,0.9965333333333334
+58f,45,FP-attack,TN,1 - calibrated confidence,0.9965333333333334
+58f,45,FP-attack,TN,class-atypicality of the cited features,
+58f,46,FP-Portscan,TP-Portscan,1 - raw confidence,0.9850166666666667
+58f,46,FP-Portscan,TP-Portscan,1 - calibrated confidence,0.98525
+58f,46,FP-Portscan,TP-Portscan,class-atypicality of the cited features,0.3949152542372881
+58f,46,FP-attack,TN,1 - raw confidence,0.9473555555555555
+58f,46,FP-attack,TN,1 - calibrated confidence,0.9497611111111112
+58f,46,FP-attack,TN,class-atypicality of the cited features,0.2409862142099682

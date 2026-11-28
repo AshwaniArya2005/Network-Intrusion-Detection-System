@@ -1,9 +1,10 @@
 """Open-set study summaries: turn the raw open-set runs into one table per step (mean +/- std over seeds 42-46).
 
-    python scripts/open_set_summary.py [--pools 40f 45f 48f] [--rotation-pools 40f 48f] [--variants 41f 38f 48f_t30 48f_t15]
+    python scripts/open_set_summary.py [--pools 83f] [--rotation-pools 83f] [--metrics-dir results/experiments/phase4/metrics/xgboost]
 
-Reads results/metrics/xgboost/open_set_{runs,selection,curve,sources}_<label>.csv and open_set_rotation_<label>_{runs,sources}.csv (pipelines/run_open_set_study.py) and writes
-open_set_step{1,2,3,4}_<labels>.md / .csv. The per-pool choice of combination rule and best score comes from the PSEUDO-UNKNOWN validation table only
+Reads open_set_{runs,selection,curve,sources}_<label>.csv and open_set_rotation_<label>_{runs,sources}.csv (pipelines/run_open_set_study.py; the default folder is the metrics folder of
+the active config, so run it with the same XAI_IDS_CONFIG as the study) and writes open_set_step{1,2,3}_<labels>.md / .csv next to them. Class names come from the config
+(data.unknown_attack_categories, open_set.*): nothing is hard-coded to a dataset. The per-pool choice of combination rule and best score comes from the PSEUDO-UNKNOWN validation table only
 (pipelines.run_open_set_study.pool_selection); the score that happens to be best on the real zero-day flows is shown but never used for a choice.
 """
 from __future__ import annotations
@@ -19,7 +20,11 @@ import pandas as pd
 from pipelines.run_open_set_study import CANDIDATES, pool_selection
 from src.utils.config_loader import get_metrics_dir, load_config
 
-MAIN_ZERO_DAY = "Shellcode+Worms"
+_CFG = load_config()
+FAMILIES = sorted(_CFG["data"]["unknown_attack_categories"])             # the held-out zero-day families
+MAIN_ZERO_DAY = "+".join(FAMILIES)                                       # the name of their union in the study's tables
+GROUP_NAME = _CFG["open_set"]["group_name"]                              # the rotation's whole-family row (not a single class)
+INNER = " / ".join(_CFG["open_set"]["inner_classes"])
 STEP1_METRICS = ["unknown_auroc", "detection", "flagged_or_attack", "false_unknown_thr_half", "false_unknown_cal_half", "false_unknown_test"]
 
 
@@ -36,11 +41,11 @@ def fmt(m, s) -> str:
 
 
 def step1_table(runs: pd.DataFrame, selection: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """Per candidate score: zero-day metrics (Worms + Shellcode), the realised false-Unknown rates, the per-class detection and the pseudo-unknown validation AUROC; flags for the
+    """Per candidate score: zero-day metrics (all held-out families together), the realised false-Unknown rates, the per-class detection and the pseudo-unknown validation AUROC; flags for the
     validation-selected rule / best score and for the score that is best on the real zero-day flows (reported, not used)."""
     sel = pool_selection(selection)
     main = mean_std(runs[runs["zero_day"] == MAIN_ZERO_DAY], ["score"], STEP1_METRICS)
-    for cls in ("Shellcode", "Worms"):
+    for cls in FAMILIES:
         part = runs[runs["zero_day"] == cls].groupby("score")["detection"].mean().rename(f"detection_{cls}")
         main = main.join(part, on="score")
     main = main.join(selection.groupby("score")["pseudo_auroc"].mean().rename("pseudo_unknown_auroc"), on="score")
@@ -52,19 +57,18 @@ def step1_table(runs: pd.DataFrame, selection: pd.DataFrame) -> tuple[pd.DataFra
 
 
 def render_step1(tables: dict[str, tuple[pd.DataFrame, dict]]) -> str:
-    lines = ["# Open-set study Step 1: open-set scoring functions (XGBoost, official split, block-grouped validation, threshold at 5% false-Unknown, mean +/- std over 5 seeds)", "",
-             "Zero-day = Worms + Shellcode (Shellcode is 89.5% of the 1,627 flows). Threshold fixed on the known THRESHOLD half of the validation flows; `false-Unknown cal half` is the held-out validation half, "
-             "`false-Unknown test` the official test known flows (the gap to 5% is the cost of the shift). `chosen` = candidates after the rule choice; `*` = best on pseudo-unknown validation "
-             "(used downstream), `+` = best on the real zero-day AUROC (reported only). Pseudo-unknown AUROC = validation flows of Reconnaissance / Generic held out of an inner model.", ""]
+    lines = ["# Open-set study Step 1: open-set scoring functions (XGBoost, temporal split, block-grouped validation, threshold at 5% false-Unknown, mean +/- std over 5 seeds)", "",
+             f"Zero-day = {', '.join(FAMILIES)} together (`data.unknown_attack_categories`; they are never trained on). Threshold fixed on the known THRESHOLD half of the validation flows; "
+             "`false-Unknown cal half` is the held-out validation half, `false-Unknown test` the known test flows (the gap to 5% is the cost of the shift). `chosen` = candidates after the rule choice; "
+             f"`*` = best on pseudo-unknown validation (used downstream), `+` = best on the real zero-day AUROC (reported only). Pseudo-unknown AUROC = validation flows of {INNER} held out of an inner model.", ""]
     for label, (t, sel) in tables.items():
         lines += [f"## {label}  (rules chosen on validation: {sel['rules']}; best: **{sel['best']}**)", "",
-                  "| score | chosen | unknown AUROC | detection @5% | flagged or called attack | det. Shellcode | det. Worms | false-Unknown thr half | cal half | test | pseudo-unknown AUROC |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|"]
-        for r in t.itertuples(index=False):
-            d = r._asdict()
+                  "| score | chosen | unknown AUROC | detection @5% | flagged or called attack | " + " | ".join(f"det. {f}" for f in FAMILIES) + " | false-Unknown thr half | cal half | test | pseudo-unknown AUROC |",
+                  "|---|---|---|---|---|" + "---|" * len(FAMILIES) + "---|---|---|---|"]
+        for d in t.to_dict("records"):                       # (not itertuples: a family name with a space, "Web Attack", is not a valid attribute name)
             mark = ("*" if d["best_on_validation"] else "") + ("+" if d["best_on_zero_day_auroc"] else "")
             lines.append(f"| {d['score']}{mark} | {'yes' if d['chosen_candidate'] else 'no'} | {fmt(d['unknown_auroc_mean'], d['unknown_auroc_std'])} | {fmt(d['detection_mean'], d['detection_std'])} | "
-                         f"{fmt(d['flagged_or_attack_mean'], d['flagged_or_attack_std'])} | {d['detection_Shellcode']:.3f} | {d['detection_Worms']:.3f} | "
+                         f"{fmt(d['flagged_or_attack_mean'], d['flagged_or_attack_std'])} | " + " | ".join(f"{d[f'detection_{f}']:.3f}" for f in FAMILIES) + " | "
                          f"{fmt(d['false_unknown_thr_half_mean'], d['false_unknown_thr_half_std'])} | {fmt(d['false_unknown_cal_half_mean'], d['false_unknown_cal_half_std'])} | "
                          f"{fmt(d['false_unknown_test_mean'], d['false_unknown_test_std'])} | {d['pseudo_unknown_auroc']:.3f} |")
         lines.append("")
@@ -80,19 +84,19 @@ def rotation_table(runs: pd.DataFrame, names: list[str]) -> pd.DataFrame:
 
 
 def render_step2(tables: dict[str, tuple[pd.DataFrame, str]]) -> str:
-    lines = ["# Open-set study Step 2: leave-one-attack-class-out (XGBoost, official split, threshold at 5% false-Unknown on block-grouped known validation, mean +/- std over 5 seeds)", "",
-             "Each class is held out in turn (never trained on); `best` = the pool's pseudo-unknown-selected score, compared with `msp`. Overlap-Group-1 members are held out one at a time "
-             "(siblings stay known and still form the merged group); the trio is also held out as a unit. `exact twin share` = share of the class's flows with an identical feature vector among the known flows.", ""]
+    lines = ["# Open-set study Step 2: leave-one-attack-class-out (XGBoost, temporal split, threshold at 5% false-Unknown on block-grouped known validation, mean +/- std over 5 seeds)", "",
+             f"Each known attack class is held out in turn (never trained on; the other zero-day families are excluded from the run); `best` = the pool's pseudo-unknown-selected score, compared with `msp`. "
+             f"'{GROUP_NAME}' holds out the whole family as a unit. `exact twin share` = share of the class's flows with an identical feature vector among the known flows.", ""]
     for label, (t, best) in tables.items():
         lines += [f"## {label}  (best score: {best})", "", "| held-out class | flows | exact twin share | score | AUROC | detection @5% | flagged or called attack | false-Unknown test |", "|---|---|---|---|---|---|---|---|"]
         for r in t.itertuples(index=False):
             d = r._asdict()
             lines.append(f"| {d['held_out']} | {int(d['n_flows'])} | {d['exact_twin_share']:.2f} | {d['score']} | {fmt(d['unknown_auroc_mean'], d['unknown_auroc_std'])} | {fmt(d['detection_mean'], d['detection_std'])} | "
                          f"{fmt(d['flagged_or_attack_mean'], d['flagged_or_attack_std'])} | {fmt(d['false_unknown_test_mean'], d['false_unknown_test_std'])} |")
-        single = t[~t["held_out"].str.startswith("Overlap-Group")]
+        single = t[t["held_out"] != GROUP_NAME]
         for score, g in single.groupby("score"):
             worst = g.loc[g["unknown_auroc_mean"].idxmin()]
-            lines.append(f"| **mean over the nine classes** | | | {score} | {g['unknown_auroc_mean'].mean():.3f} | {g['detection_mean'].mean():.3f} | {g['flagged_or_attack_mean'].mean():.3f} | {g['false_unknown_test_mean'].mean():.3f} |")
+            lines.append(f"| **mean over the single classes** | | | {score} | {g['unknown_auroc_mean'].mean():.3f} | {g['detection_mean'].mean():.3f} | {g['flagged_or_attack_mean'].mean():.3f} | {g['false_unknown_test_mean'].mean():.3f} |")
             lines.append(f"| **worst class by AUROC ({worst['held_out']})** | | | {score} | {worst['unknown_auroc_mean']:.3f} | {worst['detection_mean']:.3f} | {worst['flagged_or_attack_mean']:.3f} | {worst['false_unknown_test_mean']:.3f} |")
         lines.append("")
     return "\n".join(lines) + "\n"
@@ -119,15 +123,6 @@ def render_step3(tables: dict[str, tuple[pd.DataFrame, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_step4(rows: pd.DataFrame, gap_note: str) -> str:
-    lines = ["# Open-set study Step 4: does ct_* carry the open-set gain? (XGBoost, official split, threshold at 5% false-Unknown, mean +/- std over 5 seeds)", "", gap_note, "",
-             "| variant | score | unknown AUROC | detection @5% | false-Unknown test |", "|---|---|---|---|---|"]
-    for r in rows.itertuples(index=False):
-        d = r._asdict()
-        lines.append(f"| {d['label']} | {d['score']} | {fmt(d['unknown_auroc_mean'], d['unknown_auroc_std'])} | {fmt(d['detection_mean'], d['detection_std'])} | {fmt(d['false_unknown_test_mean'], d['false_unknown_test_std'])} |")
-    return "\n".join(lines) + "\n"
-
-
 def sources_table(sources: pd.DataFrame, scores: list[str]) -> pd.DataFrame:
     """Which known classes the false-Unknown alarms come from: per score, split (thr = validation threshold half, cal = held-out validation half, test = official test) and original
     class, the mean over seeds of the share of that class's flows flagged and of its share of all false alarms."""
@@ -138,8 +133,8 @@ def sources_table(sources: pd.DataFrame, scores: list[str]) -> pd.DataFrame:
 
 
 def render_sources(label: str, best: str, t: pd.DataFrame) -> str:
-    lines = [f"## {label}: where the false-Unknown alarms come from (Worms + Shellcode held out, threshold at 5%, mean over 5 seeds)", "",
-             "`flagged` = share of the class's known flows flagged Unknown; `of alarms` = the class's share of all false alarms. thr / cal = the two validation halves, test = official test.", ""]
+    lines = [f"## {label}: where the false-Unknown alarms come from ({MAIN_ZERO_DAY} held out, threshold at 5%, mean over 5 seeds)", "",
+             "`flagged` = share of the class's known flows flagged Unknown; `of alarms` = the class's share of all false alarms. thr / cal = the two validation halves, test = temporal test.", ""]
     for score in dict.fromkeys([best, "msp"]):
         g = t[t["score"] == score].pivot(index="known_class", columns="part", values=["flagged_share", "share_of_false_alarms", "n"])
         lines += [f"**{score}**", "", "| known class | flows (test) | flagged: thr | cal | test | of alarms: thr | cal | test |", "|---|---|---|---|---|---|---|---|"]
@@ -150,23 +145,13 @@ def render_sources(label: str, best: str, t: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
-def ct_verdict(det_by_label: dict[str, float]) -> tuple[str, float, float]:
-    """Declared reading (results/02_novelty1_open_set.md, section `Source: open_set_protocol.md`): with gap = detection(48f) - detection(40f) for msp, the ct_* window counts carry the gain if removing them lowers the detection by at
-    least half the gap (confirm), by less than a quarter (reject), otherwise partial. Returns (verdict, drop, gap)."""
-    gap = det_by_label["48f"] - det_by_label["40f"]
-    drop = det_by_label["48f"] - det_by_label["41f"]
-    if gap <= 0:
-        return "no gap to explain", drop, gap
-    return ("confirmed" if drop >= 0.5 * gap else "rejected" if drop < 0.25 * gap else "partial"), drop, gap
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--pools", nargs="*", default=["40f", "45f", "48f"])
-    parser.add_argument("--rotation-pools", nargs="*", default=["40f", "48f"])
-    parser.add_argument("--variants", nargs="*", default=["41f", "38f", "48f_t30", "48f_t15"])
+    parser.add_argument("--pools", nargs="*", default=["83f"])
+    parser.add_argument("--rotation-pools", nargs="*", default=["83f"])
+    parser.add_argument("--metrics-dir", help="default: the metrics folder of the active config")
     args = parser.parse_args()
-    d = get_metrics_dir(load_config())
+    d = Path(args.metrics_dir) if args.metrics_dir else get_metrics_dir(load_config())
     step1, step3 = {}, {}
     for label in args.pools:
         if (d / f"open_set_runs_{label}.csv").exists():
@@ -193,24 +178,6 @@ def main() -> None:
             step2[label][0].to_csv(d / f"open_set_step2_{label}.csv", index=False)
     if step2:
         (d / f"open_set_step2_{'_'.join(step2)}.md").write_text(render_step2(step2), encoding="utf-8")
-    rows = []
-    for label in ["40f", "48f", *args.variants]:
-        if (d / f"open_set_runs_{label}.csv").exists():
-            runs = pd.read_csv(d / f"open_set_runs_{label}.csv")
-            sel = pool_selection(pd.read_csv(d / f"open_set_selection_{label}.csv"))
-            t = mean_std(runs[(runs["zero_day"] == MAIN_ZERO_DAY) & runs["score"].isin(list(dict.fromkeys(["msp", sel["best"]])))], ["score"], ["unknown_auroc", "detection", "false_unknown_test"])
-            rows += [{"label": label, **r} for r in t.to_dict("records")]
-    if rows:
-        df = pd.DataFrame(rows)
-        msp = df[df["score"] == "msp"].set_index("label")["detection_mean"].to_dict()
-        note = "No verdict (the 40f, 48f and 41f runs are needed)."
-        if {"40f", "48f", "41f"} <= set(msp):
-            verdict, drop, gap = ct_verdict(msp)
-            note = f"msp detection: 40f {msp['40f']:.3f}, 48f {msp['48f']:.3f} (gap {gap:.3f}); without the 7 window-count ct_* columns {msp['41f']:.3f} (drop {drop:.3f}). Declared reading: **{verdict}**."
-        tag4 = "_".join(["40f", "48f", *args.variants])
-        df.to_csv(d / f"open_set_step4_{tag4}.csv", index=False)
-        (d / f"open_set_step4_{tag4}.md").write_text(render_step4(df, note), encoding="utf-8")
-        print(note)
 
 
 if __name__ == "__main__":

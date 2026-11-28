@@ -6,8 +6,8 @@ An explainable network intrusion detection research project on the corrected CIC
 
 | # | Novelty | Status on the new dataset | Evidence / where |
 |---|---|---|---|
-| 1 | **Open-set / zero-day detection**: a confidence threshold, fixed on validation data only, flags flows the model is unsure about as "Unknown" instead of forcing them into a known class | **Evidence done** (5 seeds): 99.6% of the held-out zero-day flows are caught down to 25 features (0.77 at 20 features, very seed-dependent); false-Unknown on known test flows 7.7-9.8% against the 5% target, **but 100% of the rare classes Slowhttptest and SSH-Patator are sent to Unknown** (MODEL_CARD.md) | `results/experiments/feature_reduction_v1/RESULTS.md`, `results/metrics/xgboost/open_set_*` |
-| 2 | **Human-centred actionable explanations**: SHAP values turned into plain-English narratives with a suggested remediation | Code migrated to the new classes and features; **no results on the new data yet**; dashboard not verified | `src/xai/`, `pipelines/run_narrative_study.py`, `pipelines/run_xai_study.py`; see HANDOFF.md Phase 4 |
+| 1 | **Open-set / zero-day detection**: a confidence threshold, fixed on validation data only, flags flows the model is unsure about as "Unknown" instead of forcing them into a known class | **Evidence done** (5 seeds): 99.6% of the held-out zero-day flows are caught down to 25 features (0.77 at 20 features, very seed-dependent); false-Unknown on known test flows 7.7-9.8% against the 5% target, **but the rare classes are mostly sent to Unknown (Slowhttptest 100%, Slowloris 76%, SSH-Patator 60% on average)** (MODEL_CARD.md) | `results/experiments/feature_reduction_v1/RESULTS.md`, `results/metrics/xgboost/open_set_*` |
+| 2 | **Human-centred actionable explanations**: SHAP values turned into plain-English narratives with a suggested remediation | **Evidence done, automated only (no human rating):** SHAP faithfulness 0.75 (5 of 5 seeds; weak for Normal / Unknown flows), narrative audit passes except cue direction (0.82), advice backed by the model's reasons except Portscan, false-positive explanations faithful | EXPERIMENTS.md section 12, `results/experiments/phase4/` |
 | 3 | **Feature selection and explanation stability**: how far can the feature set shrink without losing accuracy, zero-day reliability or stable explanations | **Evidence done** (5-seed pilot, controlled design with random and worst-N baselines): closed-set accuracy is flat down to 15 features; zero-day detection collapses between 25 and 20; SHAP rankings stay stable across seeds | `results/experiments/feature_reduction_v1/EXPERIMENT.md` and `RESULTS.md` |
 | 4 | **Cross-dataset generalisation** | **Not done on the new data.** The first version (UNSW-NB15 <-> CIC-IDS2017, 14 shared features) is recoverable from tag `pre-cic-switch`; the redesign on corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 (all 83 features are shared) is planned and approved: see HANDOFF.md Phase 5 and `data/DATASETS.md` | |
 
@@ -65,7 +65,8 @@ Run one heavy job at a time: every XGBoost fit already uses all CPU cores, and t
 | `HANDOFF.md` | What is done, what is pending (by phase), the exact next commands, decisions taken, risks |
 | `data/DATASETS.md` | Dataset sources, sizes, checksums, preprocessing configuration |
 | `environment/` | Pinned dependency lock and Python version |
-| `checkpoints/` | Feature lists, class mapping and configuration snapshot of the reference model |
+| `checkpoints/` | Feature lists, class mapping, configuration snapshot and the committed reference model of the dashboard |
+| `PICKLE_REVIEW.md` | Pickle security review of the checkpoint and the proposed JSON replacement (decision pending) |
 
 ## 6. Ground rules (they keep results comparable)
 1. **Same split everywhere.** The temporal train/test split does not depend on the seed; experiments record a hash of the test set and refuse to run if it changes.

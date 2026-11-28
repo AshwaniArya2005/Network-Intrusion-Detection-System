@@ -54,3 +54,7 @@ results/experiments/*/_smoke/
 
 # error-analysis per-flow predictions (large, regenerable with pipelines/run_error_analysis.py --step fit)
 results/experiments/error_analysis_v1/_predictions/
+results/experiments/phase4/_models/
+results/experiments/phase4/_processed/
+results/experiments/phase4/_local_scratch/
+results/experiments/phase4/*.log

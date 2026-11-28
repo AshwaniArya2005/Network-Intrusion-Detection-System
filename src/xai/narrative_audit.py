@@ -23,9 +23,11 @@ def description_of(feature: str) -> str:
 def parse_narrative(text: str, features: list[str]) -> dict:
     """{"label": the text after "flagged as" (up to " with"), "confidence_pct": float, "reasons": [(feature, cue or None, category value or None)], "action": text or None, "diffuse": bool}.
     A reason is matched to the feature with the LONGEST description that ends the phrase (categorical reasons read "<description>=<value>")."""
-    m = re.match(r"This flow was flagged as (?P<label>.+?) with (?P<pct>[0-9.]+)% confidence\.", text)
+    m = re.match(r"This flow was flagged as (?P<label>.+?)(?: with (?P<pct>[0-9.]+)% confidence\.|: the closest known class is (?P<top>.+?) \(probability (?P<pct2>[0-9.]+)%\), "
+                 r"below the rejection threshold of (?P<thr>[0-9.]+)%\.)", text)
     cal = re.search(r"Calibrated estimate: about (\d+)%", text)
-    out = {"label": m.group("label") if m else None, "confidence_pct": float(m.group("pct")) if m else None, "reasons": [], "clauses": [], "action": None,
+    out = {"label": m.group("label") if m else None, "confidence_pct": float(m.group("pct") or m.group("pct2")) if m else None, "reasons": [], "clauses": [], "action": None,
+           "rejection": ({"closest_class": m.group("top"), "threshold_pct": float(m.group("thr"))} if m and m.group("top") else None),
            "calibrated_pct": float(cal.group(1)) if cal else None, "diffuse": "No single feature dominated" in text}
     if " Suggested action: " in text:
         out["action"] = text.split(" Suggested action: ", 1)[1]
@@ -101,8 +103,9 @@ def check_label_statement(parsed: dict, predicted_label: str, is_unknown: bool, 
     if parsed["label"] != expected:
         return False, f"names {parsed['label']!r} but the prediction is {expected!r}"
     others = [c for c in CLASS_NAMES if c != predicted_label and re.search(rf"(?<![\w-]){re.escape(c)}(?![\w-])", first)]
-    if is_unknown:
-        others = [c for c in CLASS_NAMES if re.search(rf"(?<![\w-]){re.escape(c)}(?![\w-])", first)]
+    if is_unknown:                                           # the rejection wording names exactly one class: the closest known one it reports
+        allowed = parsed["rejection"]["closest_class"] if parsed.get("rejection") else None
+        others = [c for c in CLASS_NAMES if c != allowed and re.search(rf"(?<![\w-]){re.escape(c)}(?![\w-])", first)]
     return (not others), (f"mentions {others}" if others else "")
 
 

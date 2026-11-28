@@ -8,8 +8,8 @@ An explainable network intrusion detection system (NIDS) built as a research pro
 
 | # | Novelty | Status on the corrected CIC-IDS2017 |
 |---|---|---|
-| 1 | Open-set / zero-day detection with a validation-only confidence threshold | Evidence done: 99.6% of 879 held-out zero-day flows flagged down to 25 features (seed-dependent at 20 and 15); 7.7-9% false-Unknown on known flows against a 5% target, concentrated in the rare classes (up to 100% for Slowhttptest and SSH-Patator) |
-| 2 | Human-centred actionable explanations (SHAP -> narrative -> remediation) | Code migrated; **no results on the new data yet** |
+| 1 | Open-set / zero-day detection with a validation-only confidence threshold | Evidence done: 99.6% of 879 held-out zero-day flows flagged down to 25 features (seed-dependent at 20 and 15); 7.7-9% false-Unknown on known flows against a 5% target, concentrated in the rare classes (Slowhttptest 100%, Slowloris 76%, SSH-Patator 60% on average) |
+| 2 | Human-centred actionable explanations (SHAP -> narrative -> remediation) | Evaluated on the reference model with automated checks (faithfulness 0.75, narrative audit, false-positive explanations); **no human rating**; weak for Normal / Unknown flows and some cue directions |
 | 3 | Feature selection and explanation stability | Evidence done (5 seeds, random and worst-N baselines): closed-set accuracy flat down to 15 features, zero-day detection collapses between 25 and 20, explanations stable across seeds |
 | 4 | Cross-dataset generalisation | **Redesign approved, not run**: corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 (all 83 features shared). The earlier UNSW <-> CIC version is in tag `pre-cic-switch` |
 

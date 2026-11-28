@@ -1,10 +1,10 @@
-"""Tables for the open-set boost study from results/metrics/xgboost/open_set_boost_<idea>_<N>f_<kind>.csv (protocol: results/02_novelty1_open_set.md, section `Source: open_set_boost_protocol.md`).
+"""Tables for the open-set boost study from <metrics folder>/open_set_boost_<idea>_<N>f_<kind>.csv (the metrics folder of the active config: run it with the same XAI_IDS_CONFIG as pipelines/run_openset_boost.py).
 
-    python scripts/open_set_boost_summary.py --idea calibration|perclass|ensemble|distance|oe|combo --pools 40f 48f
+    python scripts/open_set_boost_summary.py --idea calibration|perclass|ensemble|distance|oe|combo|iforest --pools 83f
 
 Writes open_set_boost_<idea>_<pools>.md (one table per kind with a plain-language caption). The verdict applies the rule declared before any result: a score CLEARLY BEATS
-max-softmax when the rotation-mean detection (nine classes) is at least 0.05 higher, the rotation-mean AUROC is not lower, the rotation-mean detection is higher in at least
-4 of 5 seeds, and the Worms + Shellcode detection is not more than 0.02 below max-softmax's.
+max-softmax when the rotation-mean detection (over the rotation classes) is at least 0.05 higher, the rotation-mean AUROC is not lower, the rotation-mean detection is higher in at least
+4 of 5 seeds, and the detection of the held-out zero-day families (together) is not more than 0.02 below max-softmax's.
 """
 from __future__ import annotations
 
@@ -19,8 +19,12 @@ import pandas as pd
 
 from src.utils.config_loader import get_metrics_dir, load_config
 
-ROTATION = ["Analysis", "Backdoor", "DoS", "Exploits", "Fuzzers", "Generic", "Reconnaissance", "Worms", "Shellcode"]
-TRIO, WS, WS_SET = "Overlap-Group-1 (all three)", "Worms + Shellcode", "Shellcode+Worms"
+_CFG = load_config()
+ROTATION = list(_CFG["open_set"]["rotation_classes"])                          # every known attack class, held out in turn
+FAMILIES = sorted(_CFG["data"]["unknown_attack_categories"])                    # the held-out zero-day families
+TRIO = _CFG["open_set"]["group_name"]                                           # the rotation's whole-family row
+WS = "Configured unknown set"                                                   # the study's name for the main held-out set (pipelines.run_openset_boost.MAIN_UNKNOWN)
+WS_SET = "+".join(FAMILIES)                                                     # ... and for its union of zero-day families in the tables
 MIN_GAIN, MIN_SEEDS, MAX_WS_LOSS = 0.05, 4, 0.02
 
 
@@ -30,7 +34,7 @@ def mean_std(values: pd.Series) -> str:
 
 
 def rotation_by_seed(runs: pd.DataFrame, score: str, metric: str) -> pd.Series:
-    """Per seed, the mean of `metric` over the nine rotation classes (the trio and Worms + Shellcode are not part of the mean)."""
+    """Per seed, the mean of `metric` over the rotation classes (the whole-family row and the zero-day set are not part of the mean)."""
     g = runs[(runs["score"] == score) & runs["held_out"].isin(ROTATION)]
     return g.groupby(["seed", "held_out"])[metric].mean().groupby("seed").mean()
 
@@ -50,7 +54,7 @@ def verdict(runs: pd.DataFrame, score: str, baseline: str = "msp") -> dict:
 
 
 def summary_table(runs: pd.DataFrame, scores: list[str], baseline: str = "msp") -> list[str]:
-    lines = ["| score | rotation mean AUROC | rotation mean detection | detection gain vs " + baseline + " | better in | worst class (AUROC) | Worms + Shellcode AUROC | Worms + Shellcode detection | "
+    lines = ["| score | rotation mean AUROC | rotation mean detection | detection gain vs " + baseline + " | better in | worst class (AUROC) | zero-day families AUROC | zero-day families detection | "
              "detection at msp's realised test false-Unknown (diagnostic) | clearly beats |", "|" + "---|" * 10]
     for score in scores:
         if not (runs["score"] == score).any():
@@ -79,8 +83,9 @@ def per_class_table(runs: pd.DataFrame, scores: list[str]) -> list[str]:
 
 
 def composition_table(composition: pd.DataFrame, scores: list[str]) -> list[str]:
-    """Mean flagged counts per bucket on the official test (Worms + Shellcode held out, 5% threshold) and the precision of Unknown."""
-    buckets = [b for b in ["Shellcode", "Worms", "Exploits", "Fuzzers", "Generic", "Reconnaissance", "DoS", "Analysis", "Backdoor", "Normal"] if b in set(composition["bucket"])]
+    """Mean flagged counts per bucket on the test split (the zero-day families held out, 5% threshold) and the precision of Unknown."""
+    wanted = [*FAMILIES, *ROTATION, "Normal"]
+    buckets = [b for b in wanted if b in set(composition["bucket"])] + sorted(set(composition["bucket"]) - set(wanted))
     lines = ["| score | " + " | ".join(buckets) + " | precision of Unknown (zero-day share of flagged flows) |", "|" + "---|" * (len(buckets) + 2)]
     for score in scores:
         g = composition[composition["score"] == score]
@@ -110,9 +115,9 @@ def render(idea: str, label: str, tables: dict[str, pd.DataFrame]) -> str:
     out = [f"## {idea} ({label}, mean over seeds 42-46)", "", f"Baseline for the verdict: `{baseline}`. Thresholds at 5% false-Unknown on the known threshold half of block-grouped validation; ZERO-SHOT.", "",
            "### Summary and verdict against the declared rule", "", *summary_table(runs, names, baseline), "", "### Per held-out set", "", *per_class_table(runs, names), ""]
     if len(tables.get("composition", [])):
-        out += ["### Composition of the flagged-Unknown bucket on the official test (Worms + Shellcode held out)", "", *composition_table(tables["composition"], names), ""]
+        out += ["### Composition of the flagged-Unknown bucket on the test split (the zero-day families held out)", "", *composition_table(tables["composition"], names), ""]
     if len(tables.get("curve", [])):
-        out += ["### Alert FPR and the review queue at the 5% target (the open-set study Step 3 measures; Worms + Shellcode held out)", "", *queue_table(tables["curve"], names), ""]
+        out += ["### Alert FPR and the review queue at the 5% target (the open-set study Step 3 measures; the zero-day families held out)", "", *queue_table(tables["curve"], names), ""]
     diag = tables.get("diagnostics")
     if diag is not None and len(diag):
         numeric = diag.select_dtypes("number").drop(columns=["seed"], errors="ignore")
@@ -124,16 +129,17 @@ def render(idea: str, label: str, tables: dict[str, pd.DataFrame]) -> str:
 
 
 def render_iforest(label: str, checks: pd.DataFrame) -> str:
-    """Sign check of the anomaly scores: AUROC of the score for known attacks against known Normal flows on the official test (above 0.5 = attacks rank as more anomalous than Normal), and the
-    mean percentile of each zero-day class among the known test scores (above 0.5 = more anomalous than a typical known flow), with Worms + Shellcode held out; the nine rotation runs are summarised
-    in one line."""
+    """Sign check of the anomaly scores: AUROC of the score for known attacks against known Normal flows on the test split (above 0.5 = attacks rank as more anomalous than Normal), and the
+    mean percentile of each zero-day family among the known test scores (above 0.5 = more anomalous than a typical known flow), with the zero-day families held out; the rotation runs are
+    summarised in one line."""
     ws = checks[checks["held_out"] == WS]
-    out = [f"## isolation-forest sign check ({label}, mean over seeds 42-46)", "", "Worms + Shellcode held out.", "",
-           "| score | known attacks vs Normal (AUROC) | Worms: mean percentile among known test flows | Shellcode: mean percentile |", "|---|---|---|---|"]
+    columns = [f for f in FAMILIES if f"percentile_{f}" in checks.columns]
+    out = [f"## isolation-forest sign check ({label}, mean over seeds 42-46)", "", f"{', '.join(FAMILIES)} held out.", "",
+           "| score | known attacks vs Normal (AUROC) | " + " | ".join(f"{f}: mean percentile among known test flows" for f in columns) + " |", "|---|---|" + "---|" * len(columns)]
     for score, g in ws.groupby("score", sort=False):
-        out.append(f"| {score} | {mean_std(g['attack_vs_normal_auroc'])} | {mean_std(g['percentile_Worms'])} | {mean_std(g['percentile_Shellcode'])} |")
+        out.append(f"| {score} | {mean_std(g['attack_vs_normal_auroc'])} | " + " | ".join(mean_std(g[f"percentile_{f}"]) for f in columns) + " |")
     rotation = checks[checks["held_out"].isin(ROTATION)]
-    out += ["", "Known attacks vs Normal, averaged over the nine rotation runs: " + "; ".join(f"{score} AUROC {g['attack_vs_normal_auroc'].mean():.3f}" for score, g in rotation.groupby("score", sort=False)) + ".", ""]
+    out += ["", f"Known attacks vs Normal, averaged over the {len(ROTATION)} rotation runs: " + "; ".join(f"{score} AUROC {g['attack_vs_normal_auroc'].mean():.3f}" for score, g in rotation.groupby("score", sort=False)) + ".", ""]
     return "\n".join(out) + "\n"
 
 
@@ -141,8 +147,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--idea", required=True)
     parser.add_argument("--pools", nargs="+", required=True)
+    parser.add_argument("--metrics-dir", help="default: the metrics folder of the active config")
     args = parser.parse_args()
-    d = get_metrics_dir(load_config())
+    d = Path(args.metrics_dir) if args.metrics_dir else get_metrics_dir(load_config())
     text = f"# Open-set boost study: {args.idea}\n\n"
     if args.idea == "iforest":
         for pool in args.pools:

@@ -59,3 +59,13 @@ def test_audit_can_use_validation_flows(config, tmp_path):
     tables = rxs.run_audit(config, load_feature_sets(), "base", seeds=(42,), scratch=tmp_path / "scratch", per_class=3, unknown_n=3, source="validation")
     n = tables["narratives"]
     assert len(n) > 5 and n["confidence_text_ok"].all() and (n["flow"] < 100000).all()
+
+
+def test_studies_run_on_an_explicit_ranked_feature_list(config):
+    """--reference: the reference model's 58 features instead of a pool (here a 20-feature list of the fixture): tiers are the first N of the list and the label names the list size."""
+    from src.utils.config_loader import load_feature_sets as lfs
+    ranked = lfs()["feature_pool"][:20]
+    tables = rxs.run_faithfulness(config, load_feature_sets(), "base", seeds=(42,), n_boot=20, per_class=6, unknown_n=4, ranked=ranked)
+    assert set(tables["additivity"]["tier"]) == {"20", "15"} or set(tables["additivity"]["tier"]) == {"20", "30", "15"}
+    assert set(tables["additivity"]["pool_label"]) == {"20f"} and (tables["additivity"]["max_abs_error"] < rxs.TOLERANCE).all()
+    assert set(tables["additivity"][tables["additivity"]["tier"] == "20"]["n_features"]) == {20}

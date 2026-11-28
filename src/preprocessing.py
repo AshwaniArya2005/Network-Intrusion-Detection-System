@@ -8,6 +8,9 @@ Usage:
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder, StandardScaler
@@ -174,6 +177,49 @@ class Preprocessor:
         else:
             y = np.array([])
         return X, y
+
+    # ------------------------------------------------------------------ pickle-free serialisation (JSON)
+    JSON_FORMAT = "xai-ids-preprocessor/1"
+
+    def to_dict(self) -> dict:
+        """Everything `transform` needs as plain JSON types: the feature lists, the scaler's mean / scale (float64, exactly as fitted), the encoders' classes and the provenance metadata.
+        `Preprocessor.from_dict(p.to_dict())` transforms bit-for-bit like `p`; loading it never executes code (unlike a pickle)."""
+        if not self._fitted:
+            raise RuntimeError("Preprocessor.fit() must be called before saving.")
+        sc = self.scaler
+        return {"format": self.JSON_FORMAT, "target_column": self.target_column, "feature_list": list(self.feature_list),
+                "scaler": {"mean": [float(x) for x in sc.mean_], "scale": [float(x) for x in sc.scale_], "var": [float(x) for x in sc.var_],
+                           "n_samples_seen": int(np.max(sc.n_samples_seen_)), "feature_names": [str(x) for x in getattr(sc, "feature_names_in_", self.numeric_features)]},
+                "label_encoders": {c: [str(x) for x in le.classes_] for c, le in self.label_encoders.items()},
+                "target_classes": [str(x) for x in self.target_encoder.classes_], "metadata": json.loads(json.dumps(self.metadata, default=str))}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Preprocessor":
+        if d.get("format") != cls.JSON_FORMAT:
+            raise ValueError(f"unknown preprocessor format {d.get('format')!r} (expected {cls.JSON_FORMAT!r})")
+        pre = cls(feature_list=list(d["feature_list"]), target_column=d["target_column"])
+        sc, names = d["scaler"], d["scaler"]["feature_names"]
+        if names != pre.numeric_features:
+            raise ValueError("the scaler's feature names do not match the numeric features of the feature list")
+        pre.scaler.mean_, pre.scaler.scale_, pre.scaler.var_ = (np.asarray(sc[k], dtype=np.float64) for k in ("mean", "scale", "var"))
+        pre.scaler.n_samples_seen_ = np.int64(sc["n_samples_seen"])
+        pre.scaler.n_features_in_ = len(names)
+        pre.scaler.feature_names_in_ = np.asarray(names, dtype=object)
+        for col, classes in d["label_encoders"].items():
+            le = LabelEncoder()
+            le.classes_ = np.asarray(classes)
+            pre.label_encoders[col] = le
+        pre.target_encoder.classes_ = np.asarray(d["target_classes"])
+        pre.metadata = dict(d.get("metadata") or {})
+        pre._fitted = True
+        return pre
+
+    def save_json(self, path) -> None:
+        Path(path).write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+
+    @classmethod
+    def load_json(cls, path) -> "Preprocessor":
+        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
 
     def get_feature_names(self) -> list[str]:
         return list(self.feature_list)

@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import argparse
 import sys
-from math import comb
+from math import ceil, comb
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
+from scipy.stats import hypergeom
 
 from src.utils.config_loader import load_config, resolve_path
 from src.xai.narrative_audit import parse_narrative
@@ -44,6 +45,12 @@ def chance_hit(n_features: int, n_family: int, k: int) -> float:
     return 1.0 - comb(n_features - n_family, k) / comb(n_features, k) if k > 0 else 0.0
 
 
+def chance_majority(n_features: int, n_family: int, k: int) -> float:
+    """P(at least ceil(k / 2) of k features drawn at random lie in the family): the chance level of the stricter, exploratory 'majority supported' measure."""
+    k = min(k, n_features)
+    return float(hypergeom.sf(ceil(k / 2) - 1, n_features, n_family, k)) if k > 0 else 0.0
+
+
 def consistency(narratives: pd.DataFrame, features: list[str], groups: dict[str, list[str]]) -> pd.DataFrame:
     rows = []
     for cls, families in JUSTIFYING.items():
@@ -56,9 +63,15 @@ def consistency(narratives: pd.DataFrame, features: list[str], groups: dict[str,
         supported = [any(f in family for f in c) for c in cited]
         chance = [chance_hit(len(features), len(family), len(c)) for c in cited]
         n_with = max(sum(has), 1)
-        rows.append({"class": cls, "justifying_families": "+".join(families), "features_in_those_families": len(family), "narratives": len(sub), "with_cited_features": sum(has),
+        # EXPLORATORY, added after the declared measure turned out to saturate (every class 100% supported, chance already 86-96%): the first-cited feature (the top SHAP reason) and
+        # a majority of the cited features must lie in a justifying family; the chance levels are exact.
+        top1 = [bool(c) and c[0] in family for c in cited]
+        major = [bool(c) and sum(f in family for f in c) >= ceil(len(c) / 2) for c in cited]
+        rows.append({"top1_supported": sum(top1) / n_with, "top1_chance": len(family) / len(features), "majority_supported": sum(major) / n_with,
+                     "majority_chance": sum(chance_majority(len(features), len(family), len(c)) for c, h in zip(cited, has) if h) / n_with,
+                     **{"class": cls, "justifying_families": "+".join(families), "features_in_those_families": len(family), "narratives": len(sub), "with_cited_features": sum(has),
                      "supported": sum(supported) / n_with, "chance": sum(c for c, h in zip(chance, has) if h) / n_with,
-                     "mean_cited": sum(len(c) for c in cited) / max(len(cited), 1)})
+                     "mean_cited": sum(len(c) for c in cited) / max(len(cited), 1)}})
     out = pd.DataFrame(rows)
     out["lift_over_chance"] = out["supported"] - out["chance"]
     return out

@@ -11,6 +11,7 @@ import pandas as pd
 
 from src.models.model_factory import create_scheme_model
 from src.models.open_set_wrapper import OpenSetWrapper
+from src.preprocessing import Preprocessor
 from src.utils.config_loader import get_dashboard_paths, get_label_scheme, load_config, scheme_tag
 from src.fpr_methods import apply_temperature
 from src.utils.logger import get_logger
@@ -33,7 +34,8 @@ class PredictionService:
         hierarchical = get_label_scheme(self.config)[2]
         # A hierarchical model is saved as a directory (the model path without its suffix).
         artifact = model_path.with_suffix("") if hierarchical else model_path
-        if not preprocessor_path.exists() or not artifact.exists():
+        json_path = preprocessor_path.with_suffix(".json")          # pickle-free preprocessor (Preprocessor.save_json): preferred when present
+        if not (preprocessor_path.exists() or json_path.exists()) or not artifact.exists():
             raise FileNotFoundError(
                 f"Dashboard model/preprocessor not found ({model_path}, {preprocessor_path}). "
                 f"Run `python pipelines/run_all_experiments.py` (or train_pipeline.py) first."
@@ -41,7 +43,7 @@ class PredictionService:
 
         # joblib.load executes arbitrary code on untrusted input; only ever load
         # artifacts this project trained and wrote to models_saved/ itself.
-        self.preprocessor = joblib.load(preprocessor_path)
+        self.preprocessor = Preprocessor.load_json(json_path) if json_path.exists() else joblib.load(preprocessor_path)
         normal_index = list(self.preprocessor.target_encoder.classes_).index(self.config["data"]["normal_category"])
         self.model = create_scheme_model(self.config["model"]["type"], self.config["model"]["params"],
                                          hierarchical, normal_index)
@@ -56,6 +58,7 @@ class PredictionService:
         threshold = (json.loads(threshold_path.read_text())["confidence_threshold"] if threshold_path.exists()
                      else self.config["open_set"]["confidence_threshold"])
         self.wrapper = OpenSetWrapper(self.model, threshold) if self.open_set_enabled else None
+        self.open_set_threshold = float(threshold) if self.open_set_enabled else None       # the rejection threshold applied to every flow (None: open-set disabled)
 
         self.explainer = SHAPExplainer(self.model, self.features, background_samples=self.config["xai"]["shap_background_samples"])
         # narrative.style: "classic" (default) or "class_relative" (the narrative study: needs class_reference_<set>.npz and calibration_<set>.json saved with the model)
@@ -111,13 +114,18 @@ class PredictionService:
                 top_k=top_k,
                 is_unknown=bool(is_unknown[i]),
                 calibrated_confidence=float(calibrated[i]) if calibrated is not None else None,
+                open_set_threshold=self.open_set_threshold,
             )
             top_shap = SHAPExplainer.top_k(shap_row, k=top_k)
 
             result = {
                 "flow_id": i,
                 "prediction": label,
-                "confidence": round(float(confidence[i]), 4),
+                "confidence": round(float(confidence[i]), 4),                 # kept for compatibility: the model's probability of its closest known class, NOT the confidence that the flow is of the shown class when it is Unknown
+                "top_known_class": str(pred_labels[i]),                      # the closest known class (the model's argmax), shown even when the flow is rejected
+                "max_known_probability": round(float(confidence[i]), 6),     # its probability with the precision the rejection decision needs
+                "open_set_threshold": self.open_set_threshold,               # the rejection threshold (None when open-set is disabled)
+                "open_set_decision": ("disabled" if self.wrapper is None else "rejected_below_threshold" if is_unknown[i] else "accepted"),
                 "is_unknown": bool(is_unknown[i]),
                 "narrative": narrative,
                 "shap_top_features": [{"feature": f, "value": round(float(v), 4)} for f, v in top_shap.items()],

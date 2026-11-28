@@ -1,6 +1,6 @@
 """Tables for the narrative study from results/metrics/xgboost/narrative_*.csv (protocol: results/03_novelty2_explanations.md, section `Source: narratives_protocol.md`).
 
-    python scripts/narrative_summary.py --pools 40f 48f [--source test]
+    python scripts/narrative_summary.py --pools 58f [--source test] [--metrics-dir results/experiments/phase4/metrics/xgboost]
 
 Writes narrative_<source>_<pools>.md (Step 1: classic against class-relative on the held-out sample, per predicted class, calibration) and narrative_falsepos_<pools>.md (Step 2).
 """
@@ -68,18 +68,26 @@ def render_narrative(summary: pd.DataFrame, calibration: pd.DataFrame, failures:
     return "\n".join(out) + "\n"
 
 
+def group_order(faith: pd.DataFrame) -> list[str]:
+    """TN, FP-attack, then the FP-<sink> and TP-<sink> groups present in the results (the sink is the attack class most often predicted for true Normal flows: it is data, not a constant)."""
+    present = set(faith["group"])
+    sinks = sorted(g[3:] for g in present if g.startswith("FP-") and g != "FP-attack")
+    return [g for g in ["TN", "FP-attack", *[f"FP-{s}" for s in sinks], *[f"TP-{s}" for s in sinks]] if g in present]
+
+
 def faithful_reading(g: pd.DataFrame) -> bool:
     return bool(len(g) and ((g["difference"] >= 0.05) & (g["ci_low"] > 0)).all())
 
 
 def render_falsepos(tables: dict[str, pd.DataFrame]) -> str:
     out = ["# Narrative study Step 2: explanations of false-positive flows (official test, 5 seeds, 300 flows per group and model, mean +/- std)", "",
-           "FP-attack = true Normal predicted as an attack; FP-Fuzzers = true Normal predicted as Fuzzers; TN = true Normal predicted Normal; TP-Fuzzers = true Fuzzers predicted Fuzzers.", ""]
+           "FP-attack = true Normal predicted as an attack; FP-<class> = true Normal predicted as <class> (the class most often wrongly predicted for Normal flows, the false-positive \"sink\"); TN = true Normal predicted Normal; "
+           "TP-<class> = true <class> predicted <class>.", ""]
     faith, groups, feats, sep = tables["faithfulness"], tables["groups"], tables["features"], tables["separation"]
     for pool in sorted(faith["pool_label"].unique()):
         out += [f"## {pool}", "", "### (a) Deletion faithfulness: probability drop at k = 5, top SHAP minus random removal (median baseline; random-row baseline in brackets)", "",
                 "| group | flows in test | top SHAP drop | random drop | difference (std over seeds) | seeds with interval above 0 and difference >= 0.05 | top: class flips |", "|---|---|---|---|---|---|---|"]
-        for group in ["TN", "FP-attack", "FP-Fuzzers", "TP-Fuzzers"]:
+        for group in group_order(faith):
             m = faith[(faith["pool_label"] == pool) & (faith["group"] == group) & (faith["baseline"] == "median")]
             r = faith[(faith["pool_label"] == pool) & (faith["group"] == group) & (faith["baseline"] == "random_row")]
             if m.empty:
@@ -89,7 +97,7 @@ def render_falsepos(tables: dict[str, pd.DataFrame]) -> str:
         g = groups[groups["pool_label"] == pool]
         out += ["", "### (c) Confidence on these flows", "", "| group | raw confidence | calibrated confidence | raw >= 0.90 | calibrated >= 0.90 | flagged Unknown | features cited (class-relative) | class-atypicality of cited features |",
                 "|---|---|---|---|---|---|---|---|"]
-        for group in ["TN", "FP-attack", "FP-Fuzzers", "TP-Fuzzers"]:
+        for group in group_order(faith):
             x = g[g["group"] == group]
             if len(x):
                 out.append(f"| {group} | {ms(x['raw_confidence_mean'])} | {ms(x['calibrated_confidence_mean'])} | {ms(x['raw_share_ge_0.90'])} | {ms(x['calibrated_share_ge_0.90'])} | "
@@ -100,7 +108,7 @@ def render_falsepos(tables: dict[str, pd.DataFrame]) -> str:
             out.append(f"| {pos} | {neg} | {score} | {ms(x['auroc'])} |")
         f = feats[(feats["pool_label"] == pool) & (feats["style"] == "classic")]
         out += ["", "### (b) Features the classic narrative cites most often (share of narratives, mean over seeds)", "", "| group | top cited features |", "|---|---|"]
-        for group in ["TN", "FP-attack", "FP-Fuzzers", "TP-Fuzzers"]:
+        for group in group_order(faith):
             x = f[f["group"] == group].groupby("feature")["share"].mean().sort_values(ascending=False).head(5)
             if len(x):
                 out.append(f"| {group} | " + ", ".join(f"{k} ({v:.0%})" for k, v in x.items()) + " |")
@@ -112,8 +120,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pools", nargs="+", required=True)
     parser.add_argument("--source", default="test")
+    parser.add_argument("--metrics-dir", help="default: the metrics folder of the active config")
     args = parser.parse_args()
-    d = get_metrics_dir(load_config())
+    d = Path(args.metrics_dir) if args.metrics_dir else get_metrics_dir(load_config())
     tag = "_".join(args.pools)
     def cat(name: str, kind: str) -> pd.DataFrame:
         paths = [d / f"narrative_{name}_{p}_{kind}.csv" for p in args.pools]

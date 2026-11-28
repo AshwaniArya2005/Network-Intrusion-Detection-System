@@ -49,6 +49,14 @@ TRAIN_SHAP_ROWS = 3000                          # rows for the directional-consi
 LABEL_COLUMNS = ["attack_cat", "label", "label_merged", "split"]
 
 
+def quoted_probability_ok(quoted_pct: float | None, probability: float) -> bool:
+    """The percentage a narrative quotes equals the model's probability at the precision the narrative prints: three decimals from 99% up, one below (`format_probability`). Comparing a 3-decimal
+    quote with a 1-decimal rounding of the probability (as an earlier version did) fails when the two round differently, e.g. 99.950% against 99.9497%."""
+    if quoted_pct is None:
+        return False
+    return abs(quoted_pct - 100.0 * probability) <= (0.0005 if probability >= 0.99 else 0.05) + 1e-9
+
+
 def flag_unknown(model, proba_val: np.ndarray, proba: np.ndarray) -> np.ndarray:
     """Open-set flag as the dashboard has it: max-softmax below the 5%-false-Unknown threshold of the block-grouped validation flows."""
     threshold = select_threshold(proba_val.max(axis=1), 0.05)
@@ -76,14 +84,21 @@ def summarise_curves(curves: dict, strata: np.ndarray, meta: dict, n_boot: int =
     return rows
 
 
-def run_faithfulness(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, n_boot: int = 1000, per_class: int = PER_CLASS, unknown_n: int = UNKNOWN_N) -> dict[str, pd.DataFrame]:
+def reference_features(config: dict, tier: int = 58) -> list[str]:
+    """The ranked features of the reference model (arm A of the feature-reduction study, first `tier` of them): the studies run on these with --reference."""
+    from pipelines.run_feature_reduction_study import load_rankings
+    return load_rankings(resolve_path(config["feature_reduction"]["out_dir"]))["A_decorr"][:tier]
+
+
+def run_faithfulness(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, n_boot: int = 1000, per_class: int = PER_CLASS, unknown_n: int = UNKNOWN_N,
+                     ranked: list[str] | None = None) -> dict[str, pd.DataFrame]:
     runs, additivity, flow_diffs = [], [], []
     ensure_pool_ranking(config, feature_sets, pool)
     for seed in seeds:
         cfg, sets, splits = prepare(config, feature_sets, pool, "xgboost", seed)
-        label, whole = pool_label(sets), str(len(sets["feature_pool"]))
+        label, whole = (f"{len(ranked)}f", str(len(ranked))) if ranked else (pool_label(sets), str(len(sets["feature_pool"])))
         for tier in dict.fromkeys([whole, "30", "15"]):
-            features = list(sets["feature_pool"]) if tier == whole else get_active_features(cfg, sets, tier)
+            features = list(ranked[: int(tier)]) if ranked else (list(sets["feature_pool"]) if tier == whole else get_active_features(cfg, sets, tier))
             pred = {}
             train_and_evaluate(cfg, sets, tier, False, splits, False, pred, features=features)
             model, pre = pred["model"], pred["preprocessor"]
@@ -164,7 +179,7 @@ def audit_flows(frame: pd.DataFrame, results: list[dict], model, pre, cfg: dict,
         predicted, unknown = classes[pred_idx[i]], bool(res["is_unknown"])
         shap_row = pd.Series(shap_rows[i], index=features)
         fail = []
-        quoted_ok = parsed["confidence_pct"] is not None and f"{proba[i, pred_idx[i]] * 100:.1f}" == f"{parsed['confidence_pct']:.1f}"
+        quoted_ok = quoted_probability_ok(parsed["confidence_pct"], float(proba[i, pred_idx[i]]))
         json_ok = res["confidence"] == round(float(proba[i, pred_idx[i]]), 4)
         if not quoted_ok:
             fail.append(("confidence", f"narrative says {parsed['confidence_pct']}% but the model's probability is {proba[i, pred_idx[i]] * 100:.1f}%"))
@@ -238,13 +253,13 @@ def audit_flows(frame: pd.DataFrame, results: list[dict], model, pre, cfg: dict,
 
 
 def run_audit(config: dict, feature_sets: dict, pool: str, seeds=SEEDS, scratch: Path | None = None, per_class: int = AUDIT_PER_CLASS, unknown_n: int = AUDIT_UNKNOWN,
-              source: str = "test") -> dict[str, pd.DataFrame]:
+              source: str = "test", ranked: list[str] | None = None) -> dict[str, pd.DataFrame]:
     from dashboard.backend.prediction_service import PredictionService
     scratch = scratch or resolve_path(config["paths"]["results_dir"]) / "_local_scratch" / "xai_models"
     rows, failures = [], []
     for seed in seeds:
         cfg, sets, splits = prepare(config, feature_sets, pool, "xgboost", seed)
-        label, features = pool_label(sets), list(sets["feature_pool"])
+        label, features = (f"{len(ranked)}f", list(ranked)) if ranked else (pool_label(sets), list(sets["feature_pool"]))
         model, pre, service_cfg = train_and_save(cfg, sets, splits, features, scratch / f"{label}_{seed}")
         service = PredictionService(service_cfg)
         candidates = pd.concat([splits.test, splits.unknown], ignore_index=True) if source == "test" else splits.val.reset_index(drop=True)   # `validation`: block-grouped validation flows, no shift
@@ -296,17 +311,19 @@ def main() -> None:
     parser.add_argument("--pools", nargs="*")
     parser.add_argument("--seeds", nargs="*", type=int)
     parser.add_argument("--source", choices=["test", "validation"], default="test", help="audit: flows from the official test file (default) or from block-grouped validation (the shift check)")
+    parser.add_argument("--reference", action="store_true", help="run on the 58 features of the reference model (arm A of the feature-reduction study) instead of a pool")
     args = parser.parse_args()
     config, feature_sets = load_config(), load_feature_sets()
     require_xgboost(config, "the explanation study")
     add_file_logging(str(resolve_path(config["logging"]["log_file"])))
     seeds = tuple(args.seeds) if args.seeds else SEEDS
-    for pool in args.pools or config["tier_study"]["pools"]:   # --pools no_dst_port adds the comparison pool
-        label = pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
+    ranked = reference_features(config) if args.reference else None
+    for pool in (["base"] if ranked else args.pools or config["tier_study"]["pools"]):   # --pools no_dst_port adds the comparison pool
+        label = f"{len(ranked)}f" if ranked else pool_label(prepare(config, feature_sets, pool, "xgboost", 42)[1])
         if args.part == "faithfulness":
-            save(config, "faithfulness", label, run_faithfulness(config, feature_sets, pool, seeds))
+            save(config, "faithfulness", label, run_faithfulness(config, feature_sets, pool, seeds, ranked=ranked))
         else:
-            save(config, "audit" if args.source == "test" else "audit_validation", label, run_audit(config, feature_sets, pool, seeds, source=args.source))
+            save(config, "audit" if args.source == "test" else "audit_validation", label, run_audit(config, feature_sets, pool, seeds, source=args.source, ranked=ranked))
 
 
 if __name__ == "__main__":

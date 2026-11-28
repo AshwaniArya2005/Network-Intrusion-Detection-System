@@ -981,32 +981,29 @@ def test_run_scores_end_to_end_and_the_saved_selection_drives_the_rotation_choic
     assert sel["best"] in sel["candidates"] and len(sel["candidates"]) == 9
 
 
-def test_open_set_summary_tables_and_the_declared_ct_verdict():
+def test_open_set_summary_tables_use_the_configured_cic_families_and_rotation_classes():
     from pipelines.run_open_set_study import CANDIDATES
-    from scripts.open_set_summary import ct_verdict, mean_std, rotation_table, step1_table
+    from scripts.open_set_summary import FAMILIES, MAIN_ZERO_DAY, rotation_table, step1_table
+    assert FAMILIES == ["Botnet", "Heartbleed", "Infiltration", "Web Attack"] and MAIN_ZERO_DAY == "Botnet+Heartbleed+Infiltration+Web Attack"
     rows = []
     for seed in (1, 2, 3):
         for name in CANDIDATES:
-            for zero, det in (("Shellcode+Worms", 0.30), ("Shellcode", 0.32), ("Worms", 0.10)):
+            for zero, det in ((MAIN_ZERO_DAY, 0.30), ("Botnet", 0.32), ("Web Attack", 0.32), ("Infiltration", 0.32), ("Heartbleed", 0.10)):
                 rows.append({"pool": "48f", "seed": seed, "score": name, "zero_day": zero, "n_zero_day": 100, "threshold": 0.5,
                              "unknown_auroc": 0.8 + (0.05 if name == "margin" else 0), "detection": det + 0.01 * seed, "flagged_or_attack": 0.9,
                              "false_unknown_thr_half": 0.05, "false_unknown_cal_half": 0.07, "false_unknown_test": 0.09})
-    sel_rows = [{"pool": "48f", "seed": s, "inner_class": c, "score": n, "pseudo_auroc": 0.9 if n == "iforest" else 0.6} for s in (1, 2, 3) for c in ("Reconnaissance", "Generic") for n in CANDIDATES]
+    sel_rows = [{"pool": "48f", "seed": s, "inner_class": c, "score": n, "pseudo_auroc": 0.9 if n == "iforest" else 0.6} for s in (1, 2, 3) for c in ("Portscan", "DDoS") for n in CANDIDATES]
     table, sel = step1_table(pd.DataFrame(rows), pd.DataFrame(sel_rows))
     assert sel["best"] == "iforest" and table.loc[table["score"] == "iforest", "best_on_validation"].iloc[0]       # chosen on pseudo-unknown validation
     assert table.loc[table["score"] == "margin", "best_on_zero_day_auroc"].iloc[0] and not table.loc[table["score"] == "margin", "best_on_validation"].iloc[0]   # reported, not used
     msp = table[table["score"] == "msp"].iloc[0]
     assert abs(msp["detection_mean"] - 0.32) < 1e-9 and abs(msp["detection_std"] - 0.01) < 1e-9 and msp["n_seeds"] == 3     # mean / std (ddof=1) over the seeds
-    assert abs(msp["detection_Shellcode"] - 0.34) < 1e-9 and abs(msp["detection_Worms"] - 0.12) < 1e-9
+    assert abs(msp["detection_Botnet"] - 0.34) < 1e-9 and abs(msp["detection_Heartbleed"] - 0.12) < 1e-9 and set(c for c in table.columns if c.startswith("detection_") and c[10:] in FAMILIES) == {f"detection_{f}" for f in FAMILIES}
     rot = pd.DataFrame([{"held_out": c, "seed": s, "score": "msp", "n_zero_day": 50, "unknown_auroc": a, "detection": 0.1, "flagged_or_attack": 0.5,
                          "false_unknown_cal_half": 0.05, "false_unknown_test": 0.07, "exact_twin_share_in_known": t}
-                        for c, a, t in (("Analysis", 0.55, 0.77), ("Exploits", 0.8, 0.37)) for s in (1, 2)])
+                        for c, a, t in (("DoS Slowloris", 0.55, 0.77), ("Portscan", 0.8, 0.37)) for s in (1, 2)])
     r = rotation_table(rot, ["msp"]).set_index("held_out")
-    assert r.loc["Analysis", "exact_twin_share"] == 0.77 and abs(r.loc["Exploits", "unknown_auroc_mean"] - 0.8) < 1e-9
-    assert ct_verdict({"40f": 0.25, "48f": 0.37, "41f": 0.30})[0] == "confirmed"                                   # drop 0.07 >= half of the 0.12 gap
-    assert ct_verdict({"40f": 0.25, "48f": 0.37, "41f": 0.36})[0] == "rejected"                                    # drop 0.01 < a quarter
-    assert ct_verdict({"40f": 0.25, "48f": 0.37, "41f": 0.33})[0] == "partial"
-    assert ct_verdict({"40f": 0.40, "48f": 0.37, "41f": 0.33})[0] == "no gap to explain"
+    assert r.loc["DoS Slowloris", "exact_twin_share"] == 0.77 and abs(r.loc["Portscan", "unknown_auroc_mean"] - 0.8) < 1e-9
 
 
 def test_a_family_member_can_be_held_out_while_its_siblings_stay_known(config):
@@ -1027,12 +1024,12 @@ def test_sources_table_averages_the_per_class_alarm_shares_over_seeds():
     from scripts.open_set_summary import sources_table
     rows = []
     for seed, (a, b) in ((1, (0.2, 0.8)), (2, (0.4, 0.6))):
-        for cls, flagged, share in (("Normal", 0.05, a), ("Fuzzers", 0.10, b)):
+        for cls, flagged, share in (("Normal", 0.05, a), ("Portscan", 0.10, b)):
             rows.append({"pool": "40f", "seed": seed, "score": "msp", "part": "test", "known_class": cls, "n": 100, "flagged_share": flagged, "share_of_false_alarms": share})
             rows.append({"pool": "40f", "seed": seed, "score": "entropy", "part": "test", "known_class": cls, "n": 100, "flagged_share": 0.5, "share_of_false_alarms": 0.5})
     t = sources_table(pd.DataFrame(rows), ["msp"]).set_index("known_class")
-    assert set(t["score"]) == {"msp"} and abs(t.loc["Normal", "share_of_false_alarms"] - 0.3) < 1e-9 and abs(t.loc["Fuzzers", "share_of_false_alarms"] - 0.7) < 1e-9
-    assert t.loc["Fuzzers", "flagged_share"] == 0.10 and t.loc["Normal", "n"] == 100                      # means over the two seeds
+    assert set(t["score"]) == {"msp"} and abs(t.loc["Normal", "share_of_false_alarms"] - 0.3) < 1e-9 and abs(t.loc["Portscan", "share_of_false_alarms"] - 0.7) < 1e-9
+    assert t.loc["Portscan", "flagged_share"] == 0.10 and t.loc["Normal", "n"] == 100                      # means over the two seeds
 
 
 def test_operating_points_are_chosen_on_validation_and_reported_on_both(config, feature_sets, splits):

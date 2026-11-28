@@ -59,3 +59,34 @@ def test_zero_day_sample_flows_are_flagged_unknown(service):
     flows, answers = pd.read_csv(SAMPLES / "sample_flows.csv"), pd.read_csv(SAMPLES / "sample_flows_answers.csv")
     zero = flows[(answers["source"] == "zero-day").to_numpy()].head(8)
     assert all(r["is_unknown"] for r in service.predict(zero))
+
+
+def test_api_fields_separate_the_closest_class_probability_from_the_open_set_decision(service):
+    flows = pd.read_csv(SAMPLES / "sample_flows.csv")
+    out = service.predict(flows.head(30))
+    threshold = json.loads((REF / "open_set_58.json").read_text())["confidence_threshold"]
+    assert any(r["is_unknown"] for r in out) and any(not r["is_unknown"] for r in out)                # the first 30 sample flows contain both decisions
+    for r in out:
+        assert r["open_set_threshold"] == pytest.approx(threshold) and r["top_known_class"] in service.preprocessor.target_encoder.classes_
+        assert r["max_known_probability"] == pytest.approx(r["confidence"], abs=1e-4)
+        if r["is_unknown"]:
+            assert r["prediction"] == "Unknown" and r["open_set_decision"] == "rejected_below_threshold" and r["max_known_probability"] < threshold
+            assert "below the rejection threshold of" in r["narrative"] and "confidence." not in r["narrative"].split(" Main reasons")[0]
+            assert f"the closest known class is {r['top_known_class']}" in r["narrative"]
+        else:
+            assert r["prediction"] == r["top_known_class"] and r["open_set_decision"] == "accepted" and r["max_known_probability"] >= threshold
+            assert "% confidence." in r["narrative"]
+
+
+def test_service_prefers_a_json_preprocessor_and_gives_identical_predictions(service, tmp_path_factory):
+    """The pickle-free path: the committed preprocessor saved as JSON (in a temp copy; the committed checkpoint is untouched) serves the same predictions."""
+    models = tmp_path_factory.mktemp("models_json")
+    (models / "xgboost").mkdir()
+    for f in REF.iterdir():
+        if f.name != "preprocessor_58.pkl":
+            shutil.copy(f, models / "xgboost" / f.name)
+    service.preprocessor.save_json(models / "xgboost" / "preprocessor_58.json")
+    cfg = dict(service.config, paths=dict(service.config["paths"], models_dir=str(models)))
+    json_service = PredictionService(cfg)                                    # no .pkl in that folder: it can only have loaded the JSON
+    flows = pd.read_csv(SAMPLES / "sample_flows.csv").head(8)
+    assert json_service.predict(flows) == service.predict(flows)

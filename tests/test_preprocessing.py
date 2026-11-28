@@ -95,3 +95,31 @@ def test_missing_base_column_raises_instead_of_silently_becoming_zero(df):
     pre = Preprocessor(feature_list=["rate", "pkt_ratio"]).fit(df)
     with pytest.raises(ValueError, match="spkts"):
         pre.transform_features(df.drop(columns=["spkts"]))
+
+
+def test_json_round_trip_transforms_bit_for_bit_and_loading_it_is_pickle_free(df, tmp_path):
+    pre = Preprocessor(feature_list=FEATURES).fit(df)                         # numeric + categorical + engineered features, the general case
+    pre.metadata = {"feature_set": "10", "features": list(FEATURES), "seed": 42}
+    path = tmp_path / "pre.json"
+    pre.save_json(path)
+    import json as _json
+    assert _json.loads(path.read_text())["format"] == Preprocessor.JSON_FORMAT                    # plain JSON: nothing to unpickle
+    back = Preprocessor.load_json(path)
+    X1, y1 = pre.transform(df)
+    X2, y2 = back.transform(df)
+    assert np.array_equal(X1, X2) and np.array_equal(y1, y2)                                       # identical, not just close
+    assert np.array_equal(pre.decode_target(y1), back.decode_target(y1)) and back.metadata == pre.metadata
+    assert back.required_columns == pre.required_columns and back.feature_list == pre.feature_list
+    novel = df.copy()
+    novel.loc[0, "proto"] = "never-seen"
+    assert np.array_equal(pre.transform_features(novel), back.transform_features(novel))          # unseen categories behave the same
+
+
+def test_json_loading_rejects_a_wrong_format_and_an_unfitted_preprocessor_cannot_be_saved(df, tmp_path):
+    with pytest.raises(RuntimeError):
+        Preprocessor(feature_list=FEATURES).to_dict()
+    d = Preprocessor(feature_list=FEATURES).fit(df).to_dict()
+    with pytest.raises(ValueError, match="unknown preprocessor format"):
+        Preprocessor.from_dict({**d, "format": "something-else"})
+    with pytest.raises(ValueError, match="scaler's feature names"):
+        Preprocessor.from_dict({**d, "scaler": {**d["scaler"], "feature_names": ["x"]}})

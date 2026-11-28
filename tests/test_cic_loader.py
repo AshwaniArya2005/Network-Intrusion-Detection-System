@@ -77,3 +77,21 @@ def test_fixture_covers_all_zero_day_families_and_features():
     raw = make_raw_frame()
     assert len(FEATURES) == 83 and raw.shape[1] == 83 + 8
     assert {"Botnet", "Heartbleed"} <= set(raw["Label"]) and set(ZERO_DAY_NAMES) == {"Botnet", "Web Attack", "Infiltration", "Heartbleed"}
+
+
+def test_repeated_loads_hit_the_cache_return_equal_independent_frames_and_see_changed_files(tmp_path):
+    from src.data_loader import _cic_base
+    folder = write_raw_cic(tmp_path)
+    _cic_base.cache_clear()
+    a = load_cic_improved(folder, seed=1, max_train_per_class=30)
+    hits = _cic_base.cache_info().hits
+    b = load_cic_improved(folder, seed=1, max_train_per_class=30)
+    assert _cic_base.cache_info().hits == hits + 1 and a.equals(b)
+    a.iloc[0, 0] = -999.0                                                                 # a caller changing its frame must not change the cached one
+    assert load_cic_improved(folder, seed=1, max_train_per_class=30).equals(b)
+    c = load_cic_improved(folder, seed=2, max_train_per_class=30)                         # another seed: same cached base, another training sample
+    assert not c.equals(b) and _cic_base.cache_info().misses == 1
+    monday = folder / "monday.csv"
+    monday.write_text(monday.read_text().replace("BENIGN", "Heartbleed", 3))               # a changed file changes the key
+    load_cic_improved(folder, seed=1, max_train_per_class=30)
+    assert _cic_base.cache_info().misses == 2

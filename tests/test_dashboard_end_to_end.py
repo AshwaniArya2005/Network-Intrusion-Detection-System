@@ -27,7 +27,7 @@ def test_service_and_independent_pipeline_agree_on_every_field(saved):
     table = compare(api, own)
     assert len(table) == 40
     assert table[["prediction_match", "confidence_match", "unknown_match", "narrative_match", "top_features_match"]].all().all()
-    assert set(table["prediction"]) >= {"Normal"} and table["api_narrative"].str.contains("confidence").all()
+    assert set(table["prediction"]) >= {"Normal"} and table["api_narrative"].str.contains("confidence|below the rejection threshold").all()      # a rejected flow states the threshold, not a confidence
 
 
 def test_compare_flags_a_difference():
