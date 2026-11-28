@@ -192,9 +192,11 @@ def plot_cross_dataset(df: pd.DataFrame, out_dir: Path) -> None:
 
 
 def _render_confusion_matrix(cm_norm: "np.ndarray", labels: list[str], title: str, out_path: Path,
-                              block_boundaries: list[int] | None = None) -> None:
+                              block_boundaries: list[int] | None = None, counts: "np.ndarray | None" = None) -> None:
     """Shared renderer for a row-normalized confusion matrix heatmap. `block_boundaries`
-    (row/col indices) get a heavier divider line, for the grouped variant below."""
+    (row/col indices) get a heavier divider line, for the grouped variant below. With `counts` (the raw
+    matrix, same order) every cell prints its flow count above its share of the true class, and each row label
+    carries the class size n: a row-share alone prints 0.00 for 1 flow in 344,301 and for 2,815 flows alike."""
     from matplotlib.colors import LinearSegmentedColormap
 
     n = len(labels)
@@ -206,7 +208,7 @@ def _render_confusion_matrix(cm_norm: "np.ndarray", labels: list[str], title: st
     ax.set_xticks(range(n))
     ax.set_xticklabels(labels, rotation=45, ha="right", fontsize=9, color=INK_SECONDARY)
     ax.set_yticks(range(n))
-    ax.set_yticklabels(labels, fontsize=9, color=INK_SECONDARY)
+    ax.set_yticklabels(labels if counts is None else [f"{name} (n={int(counts[i].sum()):,})" for i, name in enumerate(labels)], fontsize=9, color=INK_SECONDARY)
     ax.set_xlabel("Predicted", color=INK_SECONDARY)
     ax.set_ylabel("True", color=INK_SECONDARY)
     for spine in ax.spines.values():
@@ -216,7 +218,10 @@ def _render_confusion_matrix(cm_norm: "np.ndarray", labels: list[str], title: st
         for j in range(n):
             value = cm_norm[i, j]
             text_color = SURFACE if value > 0.6 else INK_PRIMARY
-            ax.text(j, i, f"{value:.2f}", ha="center", va="center", color=text_color, fontsize=8)
+            if counts is None:
+                ax.text(j, i, f"{value:.2f}", ha="center", va="center", color=text_color, fontsize=8)
+            else:
+                ax.text(j, i, f"{int(counts[i, j]):,}\n{value:.1%}", ha="center", va="center", color=text_color, fontsize=7)
 
     for boundary in (block_boundaries or []):
         if 0 < boundary < n:
@@ -225,7 +230,7 @@ def _render_confusion_matrix(cm_norm: "np.ndarray", labels: list[str], title: st
 
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
     cbar.ax.tick_params(colors=INK_MUTED, labelsize=8)
-    cbar.set_label("Recall (row-normalized)", color=INK_SECONDARY)
+    cbar.set_label("Row share: % of the true class (diagonal = recall)" if counts is not None else "Recall (row-normalized)", color=INK_SECONDARY)
     ax.set_title(textwrap.fill(title, 58, replace_whitespace=False), fontsize=10, fontweight="bold", color=INK_PRIMARY)   # wrapped: long titles are clipped by the figure edge
     _save(fig, out_path)
 
@@ -238,7 +243,7 @@ def plot_confusion_matrix(y_test, y_pred, class_names, out_path: Path, title: st
     n = len(class_names)
     cm = _confusion_matrix(y_test, y_pred, labels=range(n))
     cm_norm = (cm / cm.sum(axis=1, keepdims=True).clip(min=1)).astype(float)
-    _render_confusion_matrix(cm_norm, list(class_names), title, out_path)
+    _render_confusion_matrix(cm_norm, list(class_names), title, out_path, counts=cm)
 
 
 def plot_confusion_matrix_grouped(y_test, y_pred, class_names, out_path: Path,
@@ -267,7 +272,7 @@ def plot_confusion_matrix_grouped(y_test, y_pred, class_names, out_path: Path,
     # the remaining classes stay ungrouped since they're already individually separable.
     boundaries = list(range(1, len(front) + 1))
     title = title or f"Confusion matrix (grouped: {' | '.join(front)} | other attacks)"
-    _render_confusion_matrix(cm_norm, order, title, out_path, block_boundaries=boundaries)
+    _render_confusion_matrix(cm_norm, order, title, out_path, block_boundaries=boundaries, counts=cm)
 
 
 def plot_confusion_matrix_for_scheme(y_test, y_pred, class_names, out_path: Path, scheme_name: str,
@@ -307,7 +312,8 @@ def plot_roc_curve(y_test, y_proba, class_names, out_path: Path, normal_label: s
         fpr, tpr, _ = _roc_curve(y_bin[:, i], y_proba[:, i])
         roc_auc = _auc(fpr, tpr)
         color = CATEGORICAL_8[i % len(CATEGORICAL_8)]
-        ax.plot(fpr, tpr, linewidth=2, color=color, label=f"{name} (AUC={roc_auc:.2f})")
+        # the palette has 8 hues: classes 9+ reuse them with a dashed / dotted line, so no two curves look alike
+        ax.plot(fpr, tpr, linewidth=2, color=color, linestyle=("-", "--", ":")[i // len(CATEGORICAL_8) % 3], label=f"{name} (AUC={roc_auc:.2f})")
         tprs.append((fpr, tpr))
 
     macro_auc = sum(_auc(fpr, tpr) for fpr, tpr in tprs) / len(tprs)
