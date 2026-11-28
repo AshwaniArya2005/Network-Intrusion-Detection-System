@@ -94,6 +94,12 @@
    "file": "class_reference_58.npz",
    "bytes": 738903,
    "sha256": "d441e0f0e668758f838c9a0a96d6b20e3ea0b9616c9d805623717f2fbd9caa0d"
+  },
+  "preprocessor_json": {
+   "file": "preprocessor_58.json",
+   "bytes": 8221,
+   "sha256": "fbc6ed984b51ccb6a5e649c4968ebaec7ce066bcb30befe65bfa02e1cc2a5c83",
+   "note": "pickle-free copy of the preprocessor (Preprocessor.save_json); transforms bit-for-bit like the pickle (scripts/pickle_review.py --full)"
   }
  },
  "reproduces_pilot_seed_42": {

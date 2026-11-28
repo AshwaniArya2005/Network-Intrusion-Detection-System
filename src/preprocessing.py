@@ -215,7 +215,7 @@ class Preprocessor:
         return pre
 
     def save_json(self, path) -> None:
-        Path(path).write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        Path(path).write_bytes(json.dumps(self.to_dict(), indent=1).encode("utf-8"))        # bytes, not text mode: the same file (and SHA-256) on every OS, no CRLF translation
 
     @classmethod
     def load_json(cls, path) -> "Preprocessor":

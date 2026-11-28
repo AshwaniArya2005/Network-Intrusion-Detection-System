@@ -1,0 +1,552 @@
+{
+ "url": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CSECICIDS2018_improved.zip",
+ "started": "2026-11-28 23:44:04",
+ "free_disk_before_gb": 4.43,
+ "server": {
+  "content_length": 10426851729,
+  "etag": "\"26d7d2191-5f86fb8b66b7b\"",
+  "last_modified": "Mon, 03 Apr 2023 14:53:27 GMT",
+  "measured_throughput_kb_s": 10.9
+ },
+ "archive": {
+  "entries": [
+   {
+    "name": "Wednesday-14-02-2018.csv",
+    "compressed": 930748488,
+    "uncompressed": 3262583806,
+    "crc32": "af553b82",
+    "method": 8
+   },
+   {
+    "name": "Friday-16-02-2018.csv",
+    "compressed": 1185737835,
+    "uncompressed": 4211741805,
+    "crc32": "e9afc9aa",
+    "method": 8
+   },
+   {
+    "name": "Tuesday-20-02-2018.csv",
+    "compressed": 995495228,
+    "uncompressed": 3431246090,
+    "crc32": "e0a48bbb",
+    "method": 8
+   },
+   {
+    "name": "Wednesday-21-02-2018.csv",
+    "compressed": 1114297684,
+    "uncompressed": 3952691068,
+    "crc32": "d485a089",
+    "method": 8
+   },
+   {
+    "name": "Thursday-22-02-2018.csv",
+    "compressed": 1021667163,
+    "uncompressed": 3473832504,
+    "crc32": "41f6b62e",
+    "method": 8
+   },
+   {
+    "name": "Friday-23-02-2018.csv",
+    "compressed": 1003697479,
+    "uncompressed": 3409376619,
+    "crc32": "04bf895f",
+    "method": 8
+   },
+   {
+    "name": "Wednesday-28-02-2018.csv",
+    "compressed": 1113130663,
+    "uncompressed": 3812223732,
+    "crc32": "2d1fc1d0",
+    "method": 8
+   },
+   {
+    "name": "Thursday-01-03-2018.csv",
+    "compressed": 1116100289,
+    "uncompressed": 3808397458,
+    "crc32": "c7b771ed",
+    "method": 8
+   },
+   {
+    "name": "Thursday-15-02-2018.csv",
+    "compressed": 875626024,
+    "uncompressed": 2992535617,
+    "crc32": "8aec59d2",
+    "method": 8
+   },
+   {
+    "name": "Friday-02-03-2018.csv",
+    "compressed": 1070348706,
+    "uncompressed": 3689837784,
+    "crc32": "1ddc33bc",
+    "method": 8
+   }
+  ],
+  "n_csv": 10,
+  "sum_compressed": 10426849559,
+  "sum_uncompressed": 36044466483
+ },
+ "bytes_fetched_after_central_directory": 1049902,
+ "entries_checked": [
+  {
+   "entry": "Wednesday-14-02-2018.csv",
+   "rows_read": 20000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-14 12:30:07.258263",
+   "timestamp_first": "2018-02-14 12:29:56.525468",
+   "timestamp_last": "2018-02-14 21:30:26.735738",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 20000
+   },
+   "attempted_categories_seen": {
+    "-1": 20000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 20000
+   },
+   "compressed_bytes_fetched": 4194304,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Friday-16-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-16 12:38:47.587883",
+   "timestamp_first": "2018-02-16 12:38:45.787171",
+   "timestamp_last": "2018-02-16 21:29:35.229990",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Tuesday-20-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-20 12:29:12.116260",
+   "timestamp_first": "2018-02-20 12:29:10.486542",
+   "timestamp_last": "2018-02-20 21:29:16.575692",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Wednesday-21-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-21 12:29:27.169776",
+   "timestamp_first": "2018-02-21 12:29:26.717577",
+   "timestamp_last": "2018-02-21 21:28:14.459569",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Thursday-22-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-22 12:22:51.109054",
+   "timestamp_first": "2018-02-22 12:22:51.042060",
+   "timestamp_last": "2018-02-22 21:27:07.078410",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Friday-23-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-23 12:16:05.245219",
+   "timestamp_first": "2018-02-23 12:16:02.288496",
+   "timestamp_last": "2018-02-23 20:28:10.682534",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Wednesday-28-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-28 12:22:26.419987",
+   "timestamp_first": "2018-02-28 12:22:22.275925",
+   "timestamp_last": "2018-02-28 21:29:23.913670",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Thursday-01-03-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-03-01 12:16:07.863169",
+   "timestamp_first": "2018-03-01 12:16:07.803089",
+   "timestamp_last": "2018-03-01 21:30:04.620290",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Thursday-15-02-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-02-15 12:24:16.134698",
+   "timestamp_first": "2018-02-15 12:24:16.134698",
+   "timestamp_last": "2018-02-15 20:17:25.483676",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  },
+  {
+   "entry": "Friday-02-03-2018.csv",
+   "rows_read": 3000,
+   "columns": 91,
+   "features_found": 83,
+   "all_83_features_present": true,
+   "missing_features": [],
+   "extra_columns": [
+    "attempted_category",
+    "dst_ip",
+    "flow_id",
+    "id",
+    "label",
+    "src_ip",
+    "src_port",
+    "timestamp"
+   ],
+   "non_numeric_cells": 0,
+   "inf_cells": 0,
+   "nan_cells": 0,
+   "timestamp_example": "2018-03-02 12:47:05.189575",
+   "timestamp_first": "2018-03-02 12:47:03.220966",
+   "timestamp_last": "2018-03-02 21:29:34.108390",
+   "timestamps_non_decreasing": false,
+   "timestamps_tz_aware": false,
+   "labels_seen": {
+    "BENIGN": 3000
+   },
+   "attempted_categories_seen": {
+    "-1": 3000
+   },
+   "attempted_label_suffix_consistent": true,
+   "harmonised_labels": {
+    "Normal": 3000
+   },
+   "compressed_bytes_fetched": 1048576,
+   "peak_working_set_gb": 0.12
+  }
+ ],
+ "stream_seconds": 377.6,
+ "labels_seen_total": {
+  "BENIGN": 47000
+ },
+ "attack_labels_seen": [],
+ "compact_output": {
+  "format": "parquet (zstd), 83 float32 features + raw label + harmonised label + timestamp + attempted_category + day",
+  "rows_in_sample": 100000,
+  "bytes_in_sample": 12608425,
+  "bytes_per_row": 126.1,
+  "csv_bytes_per_row_measured": 549.0,
+  "estimated_total_rows": 65659939,
+  "estimated_total_compact_gb": 7.71,
+  "estimated_total_download_gb": 9.71
+ },
+ "resume_connection": {
+  "injected_failures_retried": 2,
+  "identical_data": true,
+  "rows": 5000
+ },
+ "resume_entry": {
+  "parts_written_before_the_crash": 2,
+  "parts_after_resume": 4,
+  "output_equals_uninterrupted_run": true
+ },
+ "taxonomy_2017_to_2018": {
+  "shared_known_classes": [
+   "DDoS",
+   "DoS GoldenEye",
+   "DoS Hulk",
+   "DoS Slowhttptest",
+   "DoS Slowloris",
+   "FTP-Patator",
+   "Normal",
+   "SSH-Patator"
+  ],
+  "source_only_known_classes": [
+   "Portscan"
+  ],
+  "target_exclusive_attack_classes": [
+   "Botnet",
+   "Heartleech",
+   "Infiltration",
+   "Infiltration - NMAP Portscan",
+   "Web Attack"
+  ],
+  "of_which_2017_zero_day_families": [
+   "Botnet",
+   "Infiltration",
+   "Web Attack"
+  ]
+ },
+ "bytes_fetched_total": 71305820,
+ "peak_working_set_gb": 0.18,
+ "free_disk_after_gb": 4.4,
+ "sample_output_files": [
+  {
+   "part": "part-00000.parquet",
+   "rows": 25000,
+   "bytes": 3151997,
+   "file_sha256": "2a91acc2062ada7fd637a69241f3826f6e61641a102d6e84adf74ef3a3c09e02"
+  },
+  {
+   "part": "part-00001.parquet",
+   "rows": 25000,
+   "bytes": 3194217,
+   "file_sha256": "c8826b4acac9f0d5154e9a3a4988bc1e125a96b4ccb14de69cfd993103765a02"
+  },
+  {
+   "part": "part-00002.parquet",
+   "rows": 25000,
+   "bytes": 3113390,
+   "file_sha256": "20627a15239b89e7f0f2e7f78dcd0018980b7778799f191b5b9c173ca1ac834f"
+  },
+  {
+   "part": "part-00003.parquet",
+   "rows": 25000,
+   "bytes": 3148821,
+   "file_sha256": "d4e8a1c82c15205d41038a36221dc62a3d19fa49919c5f19785ca524cec6bf92"
+  }
+ ]
+}

@@ -20,6 +20,7 @@
   "src.preprocessing"
  ],
  "dotted_names_outside_allowlist": [],
+ "committed_json_sha256_matches_record": true,
  "json_bytes": 8221,
  "json_contains_only": [
   "feature_list",
@@ -33,6 +34,21 @@
  "transform_pickle_vs_json": {
   "sample_flows": {
    "rows": 60,
+   "identical": true,
+   "max_abs_difference": 0.0
+  },
+  "test_split": {
+   "rows": 440580,
+   "identical": true,
+   "max_abs_difference": 0.0
+  },
+  "zero_day": {
+   "rows": 879,
+   "identical": true,
+   "max_abs_difference": 0.0
+  },
+  "train_split": {
+   "rows": 305404,
    "identical": true,
    "max_abs_difference": 0.0
   }

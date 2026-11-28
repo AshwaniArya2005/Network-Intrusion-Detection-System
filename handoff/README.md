@@ -51,7 +51,7 @@ All commands run from the repository root. Times are measured on a 16-thread lap
 | Reproduce the 5-seed feature-reduction pilot into a scratch folder | `python pipelines/run_feature_reduction_study.py --step run --seeds 42 43 44 45 46 --out-dir results/experiments/repro` | ~16 min per seed, resumable | compare `repro/fits.csv` with the committed `feature_reduction_v1/fits.csv`: the metrics are identical |
 | Tables and figures of a study | `python scripts/feature_reduction_report.py --out-dir results/experiments/repro` | ~2 min | `repro/RESULTS.md`, `repro/figures/` |
 | Error analysis: refit, diagnosis, ROC/AUC verification | see `ERROR_ANALYSIS.md` | ~10 min + 40 min for the fix experiments | `results/experiments/error_analysis_v1/` |
-| Tests | `python -m pytest tests -q` | 1.5-3.5 min | `295 passed` (synthetic fixture plus the committed checkpoint; nothing is written outside a temp folder) |
+| Tests | `python -m pytest tests -q` | 2-4 min | `342 passed` (synthetic fixture plus the committed checkpoint; nothing is written outside a temp folder) |
 
 Run one heavy job at a time: every XGBoost fit already uses all CPU cores, and two jobs only make both slower (and previously strained the author's laptop).
 
@@ -74,3 +74,10 @@ Run one heavy job at a time: every XGBoost fit already uses all CPU cores, and t
 3. **Seeds 42-46** are the standard paired seeds; compare methods by pairing the same seed. Five seeds cannot reach p < 0.05 with a Wilcoxon test, so report effect sizes and intervals.
 4. **Closed-set and open-set results are reported separately** (accuracy / per-class precision and recall / false positives are one thing, zero-day detection is another).
 5. Do not run a script with `--help` unless it uses argparse: scripts without it execute their work (this once overwrote committed plots).
+
+## 7. How to read the claims (what the evidence is, and what it is not)
+- **Automated SHAP faithfulness is not human evaluation.** Deletion tests, additivity and audit checks show that explanations follow the model and that the text says what the model says; no human has rated the narratives.
+- **Narrative consistency is not analyst usefulness.** A narrative can be consistent with the model and still be unhelpful or misleading (the cue wording disagrees with the SHAP trend in 18% of cases); usefulness needs a study with analysts.
+- **Unknown detection is not confirmed malicious traffic.** "Unknown" means the model is not confident; zero-day flows are 0.2% of the evaluated traffic, so most Unknown flags are known traffic (precision of Unknown 2.5-4.5%), and the 879 zero-day flows are four families of one lab capture.
+- **Same-lab cross-dataset transfer is not independent real-world generalisation.** CIC-IDS2017 and CSE-CIC-IDS2018 come from the same institute, the same tooling and the same style of testbed; a result across them says something about drift over time and configuration, not about unseen networks.
+

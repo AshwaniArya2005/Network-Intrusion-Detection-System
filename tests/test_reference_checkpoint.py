@@ -90,3 +90,27 @@ def test_service_prefers_a_json_preprocessor_and_gives_identical_predictions(ser
     json_service = PredictionService(cfg)                                    # no .pkl in that folder: it can only have loaded the JSON
     flows = pd.read_csv(SAMPLES / "sample_flows.csv").head(8)
     assert json_service.predict(flows) == service.predict(flows)
+
+
+def test_committed_json_preprocessor_transforms_bit_for_bit_like_the_committed_pickle_and_its_hash_is_recorded():
+    import joblib
+    from src.preprocessing import Preprocessor
+    assert hashlib.sha256((REF / "preprocessor_58.json").read_bytes()).hexdigest() == RECORD["artifacts"]["preprocessor_json"]["sha256"]
+    assert b"\r\n" not in (REF / "preprocessor_58.json").read_bytes()                  # LF only: the same bytes (and hash) on every OS
+    flows = pd.read_csv(SAMPLES / "sample_flows.csv")
+    from_pickle = joblib.load(REF / "preprocessor_58.pkl")                              # its SHA-256 is checked in the first test of this file
+    from_json = Preprocessor.load_json(REF / "preprocessor_58.json")
+    assert (from_pickle.transform_features(flows) == from_json.transform_features(flows)).all()            # identical, not close
+    assert list(from_pickle.target_encoder.classes_) == list(from_json.target_encoder.classes_) and from_pickle.feature_list == from_json.feature_list == RECORD["features"]
+
+
+def test_service_serves_the_committed_checkpoint_from_the_json_alone(tmp_path):
+    (tmp_path / "xgboost").mkdir()
+    for f in REF.iterdir():
+        if f.name != "preprocessor_58.pkl":                                          # no pickle in the folder: only the committed JSON can have been loaded
+            shutil.copy(f, tmp_path / "xgboost" / f.name)
+    cfg = load_config()
+    cfg["paths"]["models_dir"] = str(tmp_path)
+    cfg["dashboard"].update(feature_set=str(RECORD["n_features"]), max_rows=50)
+    flows = pd.read_csv(SAMPLES / "sample_flows.csv").head(4)
+    assert len(PredictionService(cfg).predict(flows)) == 4

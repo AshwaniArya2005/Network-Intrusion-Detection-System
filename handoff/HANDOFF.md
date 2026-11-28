@@ -16,7 +16,7 @@ Read after `README.md`. This is the live status page: update it in the same pull
 | 2 | Dataset-independent pipeline; delete the UNSW code; dependency cleanup; migrate the test suite to small CIC fixtures; a `--model` option for the studies; rewrite `download_datasets.py` and `run_model.py` | **Done** (section 3; the test suite is green: 290 passed) |
 | 3 | Dashboard compatibility (regenerate `data/samples`, verify `/predict` end to end), reference checkpoint with preprocessor and threshold, reproducibility check | **Done** (section 3) |
 | 4 | Novelty 2 evidence on the new data (narrative study, SHAP faithfulness, false-positive explanations); re-run of the open-set rotation study; per-class open-set thresholds; dashboard confidence fix; pickle review | **Done** (section 3; one decision pending: `PICKLE_REVIEW.md`) |
-| 5 | Cross-dataset experiment corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 | Pending; designed and approved (section 3) |
+| 5 | Cross-dataset experiment corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 | **Streaming test done; stopped for the owner's review** (section 3 and `data/DATASETS.md` section 2); no full download, no model training |
 | 6 | Fresh-clone acceptance test: a clean clone, the documented setup, the reproduction of the baseline, without the author | Pending |
 
 After each phase: a summary of changes, tests passed, outstanding issues and the Git commit. The frozen baseline and existing results are never overwritten.
@@ -46,13 +46,10 @@ After each phase: a summary of changes, tests passed, outstanding issues and the
 - **Infrastructure:** the dataset load is cached per process and memory-lean (3 GB peak instead of 6-8 GB; results bit-identical, verified on the pilot's hashes); an audit bug (rounding of the quoted probability) found and fixed.
 - **Known limits:** no human evaluation of narratives; the remediation mapping is an assumption; the per-class threshold result uses five seeds and the held-out families chosen by the project.
 
-### Phase 5: cross-dataset generalisation (novelty 4)
-**Protocol (approved decisions).**
-1. *Streaming test first.* The corrected CSE-CIC-IDS2018 archive is 10.43 GB compressed (about 36 GB uncompressed) and the development machine had 14.6 GB free. Stream it from `https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CSECICIDS2018_improved.zip` (HTTP range requests / streaming extraction), keep only the 83 features plus label, timestamp and Attempted marker, and write a compact file. Before the full run: parse one day's CSV, confirm the archive need not be stored, measure the compact output size and the free disk. Keep the original corrected 2017 data untouched. Record the source URL, checksums and the preprocessing configuration in `data/DATASETS.md`.
-2. *Label harmonisation.* FTP-Patator <-> FTP-BruteForce and SSH-Patator <-> SSH-Bruteforce merged; LOIC-HTTP, LOIC-UDP and HOIC -> DDoS; Portscan retained as 2017-only (not mapped to Infiltration); Heartbleed <-> Heartleech merged only after verifying they are semantically the same attack; "Attempted" -> Normal in both datasets, with metrics also reported excluding Attempted-marked flows.
-3. *Isolation.* The target dataset's test data is kept completely apart from feature selection, feature alignment, calibration and few-shot training. Access levels are reported separately: zero-shot, transductive (unlabelled target data), few-shot (a few labelled target flows).
-4. *Reporting.* Five paired seeds (42-46) first. Report three things separately: shared-class classification, target-exclusive attack detection, zero-day detection.
-5. *Code.* Write a new cross-dataset pipeline (the UNSW-era `run_cross_dataset_study.py` and `cross_dataset.py` were removed in Phase 2; `src/evaluation/cross_dataset_protocol.py` with the access levels can be reused) for the 83 shared features. The first-version results (UNSW <-> CIC: no transfer) are in the legacy documents and tag `pre-cic-switch`.
+### Phase 5: cross-dataset generalisation (novelty 4): streaming test done, waiting for approval
+**State:** the small streaming test ran (details and numbers: `data/DATASETS.md` section 2, raw record `results/experiments/streaming_test_2018/report.json`). Verified: streaming without storing the archive, retry at the same offset, entry-level restart with identical output, CSV parsing, all 83 features in all 10 files, timestamp format, a 126-byte compact record, memory 0.18 GB. **Not verified (the sampled prefixes are all Benign): attack labels, Attempted flows, CRC of complete entries.**
+**Findings the owner must weigh before approving the full run:** (1) the dataset server's speed varies from 10 KB/s to 3.6 MB/s (the full 9.71 GB: 45 minutes to 10 days); (2) rows are not in time order, so the temporal split needs a timestamp sort after streaming; (3) the uncompressed size (33.57 GB) implies roughly 61-66 million rows (crude estimate) and about 7.7 GB of compact output against 4.4 GB of free disk, so the output must be reduced first (attack flows plus a time-stratified Benign sample is the proposal) or space freed (see `DISK_CLEANUP_INVENTORY.md`, nothing deleted); (4) two classes have no 2018 counterpart (Heartleech absent, Slowhttptest has no successful attack) and `Infiltration - NMAP Portscan` is deliberately not mapped to Portscan.
+**Approved protocol (unchanged):** label harmonisation as in `src/label_harmonisation.py`; Attempted -> Normal in both datasets with metrics reported with and without them; target test data isolated from feature selection, alignment, calibration and few-shot training; five paired seeds (42-46); three results kept apart (shared-class classification, target-exclusive attack detection, zero-day detection); access levels zero-shot / transductive / few-shot reported separately. `pipelines/run_cross_dataset_study.py` and the old cross-dataset module were removed in Phase 2; `src/evaluation/cross_dataset_protocol.py` can be reused. **No cross-dataset model has been trained and the full dataset has not been downloaded.**
 
 ### Phase 6: acceptance test
 A clean clone on another machine (or a fresh directory), the setup from `README.md`, `verify_data.py`, `baseline_manifest.py verify`, the quick reproductions, the test suite and the dashboard smoke test, by someone who did not write the code. Fix every documentation gap found.
@@ -77,7 +74,7 @@ A clean clone on another machine (or a fresh directory), the setup from `README.
 ## 6. Risks and open issues
 - The committed checkpoint is one model (XGBoost, seed 42, 58 features); other models or seeds need training (about 3 minutes for one model, 16 minutes per seed for the pilot). A freshly trained model can differ in the last digits on another CPU or library version; the 4-decimal metrics are the portable check.
 - **The open-set rule is class-blind**: rare known classes are mostly sent to Unknown (see above).
-- **Tests run on a synthetic fixture**, not on the real data: they check the code paths (311 pass), not the research results; real-data checks are the baseline manifest and the reproduction commands.
+- **Tests run on a synthetic fixture**, not on the real data: they check the code paths (342 pass), not the research results; real-data checks are the baseline manifest and the reproduction commands.
 - **XGBoost depends on the row order of the training data**: reordering the frame produces a different model. New code paths must reproduce the stored probabilities (gap 0.0) before being used for comparisons.
 - Python 3.14.6 with very recent library versions is the only tested environment; other versions may change results in the last digits or fail to install.
 - Thin zero-day evidence (879 flows, 83% Botnet) and only five seeds.
@@ -90,7 +87,7 @@ A clean clone on another machine (or a fresh directory), the setup from `README.
 python handoff/verify_data.py                                   # dataset checksums
 python scripts/baseline_manifest.py verify                      # frozen baseline intact
 python handoff/check_docs.py                                    # documentation links and paths
-python -m pytest tests -q                                       # 311 passed, 2-4 min
+python -m pytest tests -q                                       # 342 passed, 2-4 min
 python pipelines/run_feature_reduction_study.py --step rank     # feature ranking (training data only)
 python pipelines/run_feature_reduction_study.py --step run --seeds 42 --out-dir results/experiments/repro   # one seed, ~16 min
 ```

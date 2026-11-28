@@ -16,7 +16,7 @@ PATH_HINT = re.compile(r"^[\w./\-]+\.(py|md|yaml|yml|json|csv|txt|sha256|png|par
 # files removed in Phase 2 (git tag pre-cic-switch) or planned: the docs name them on purpose
 REMOVED = ("cross_dataset.py", "run_cross_dataset_study.py", "run_adaptation.py", "run_fpr_study.py", "run_leakage_checks.py", "run_label_scheme_comparison.py",
            "run_methods.py", "run_operating_point.py", "tune_logistic_regression.py",
-           "preprocessor_58.json", "xai-ids-preprocessor/1")      # proposed in PICKLE_REVIEW.md, not committed until the owner decides
+           "preprocessor_58.json", "xai-ids-preprocessor/1", "vite/", "node_modules/", "phase4/_models")      # proposed in PICKLE_REVIEW.md, not committed until the owner decides
 SKIP = (*REMOVED, "dataset/", "model/", "data/raw", "<", "{", "*", "results/experiments/repro", "repro/", "models_saved", "_predictions", "configs/my_model", ".venv",
         "results/.../", "results/0", "results/NUMBERS", "results/REFERENCE", "results/PROTOCOL", "results/TEMPLATE", "results/rating",
         "results/metrics/cross_model", "src/models/your_model", "results/_local_scratch")

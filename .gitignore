@@ -58,3 +58,4 @@ results/experiments/phase4/_models/
 results/experiments/phase4/_processed/
 results/experiments/phase4/_local_scratch/
 results/experiments/phase4/*.log
+results/experiments/streaming_test_2018/_sample/

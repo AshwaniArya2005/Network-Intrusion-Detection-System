@@ -73,11 +73,16 @@ def main() -> int:
         print("SHA-256 differs from the record: NOT unpickling.")
         return 2
     pre = joblib.load(PKL)                                  # the committed file, its SHA-256 matches the record
-    with tempfile.TemporaryDirectory() as d:
-        pre.save_json(Path(d) / "preprocessor_58.json")
-        text = (Path(d) / "preprocessor_58.json").read_text()
-        back = Preprocessor.load_json(Path(d) / "preprocessor_58.json")
-    report["json_bytes"] = len(text.encode())
+    record = json.loads(RECORD.read_text())["artifacts"]
+    json_path = PKL.with_suffix(".json")
+    report["committed_json_sha256_matches_record"] = ("preprocessor_json" in record and json_path.exists() and hashlib.sha256(json_path.read_bytes()).hexdigest() == record["preprocessor_json"]["sha256"])
+    if not report["committed_json_sha256_matches_record"]:
+        print(json.dumps(report, indent=1))
+        print("the committed preprocessor_58.json is missing or does not match the record: run scripts/make_reference_checkpoint.py --add-json")
+        return 2
+    text = json_path.read_text(encoding="utf-8")
+    back = Preprocessor.load_json(json_path)                # compared against the COMMITTED JSON, not a fresh conversion
+    report["json_bytes"] = json_path.stat().st_size
     report["json_contains_only"] = sorted(json.loads(text))
     frames = {"sample_flows": pd.read_csv("data/samples/sample_flows.csv")}
     if args.full:
