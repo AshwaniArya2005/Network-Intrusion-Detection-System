@@ -1,0 +1,10 @@
+predicted class,validation flows predicted (mean),B threshold (mean ± std),from the class's own validation flows,A global threshold
+DDoS,7000,0.99996 ± 0.00001,5 of 5 seeds,0.99994
+DoS GoldenEye,584,0.99947 ± 0.00042,4 of 5 seeds,0.99994
+DoS Hulk,9602,0.99997 ± 0.00000,5 of 5 seeds,0.99994
+DoS Slowhttptest,47,0.99986 ± 0.00018,1 of 5 seeds,0.99994
+DoS Slowloris,100,0.99975 ± 0.00033,3 of 5 seeds,0.99994
+FTP-Patator,254,0.99993 ± 0.00001,3 of 5 seeds,0.99994
+Normal,9614,0.99988 ± 0.00001,5 of 5 seeds,0.99994
+Portscan,9720,0.99997 ± 0.00002,5 of 5 seeds,0.99994
+SSH-Patator,120,0.99994 ± 0.00002,1 of 5 seeds,0.99994

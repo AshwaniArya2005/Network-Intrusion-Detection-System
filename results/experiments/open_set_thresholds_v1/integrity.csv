@@ -1,0 +1,6 @@
+seed,accuracy,pilot_accuracy,f1,pilot_f1,global_threshold_q05,pilot_threshold,threshold_equals_pipeline,test_hash_equals_pilot,unknown_hash_equals_pilot,n_val_per_class
+42,0.9921,0.9921,0.9089,0.9089,1.0,1.0,True,True,True,"{'DDoS': 4800, 'DoS GoldenEye': 0, 'DoS Hulk': 9598, 'DoS Slowhttptest': 214, 'DoS Slowloris': 0, 'FTP-Patator': 0, 'Normal': 10401, 'Portscan': 12387, 'SSH-Patator': 0}"
+43,0.9933,0.9933,0.9183,0.9183,0.9999,0.9999,True,True,True,"{'DDoS': 9800, 'DoS GoldenEye': 397, 'DoS Hulk': 11753, 'DoS Slowhttptest': 17, 'DoS Slowloris': 179, 'FTP-Patator': 0, 'Normal': 9452, 'Portscan': 5802, 'SSH-Patator': 0}"
+44,0.9946,0.9946,0.9308,0.9308,0.9999,0.9999,True,True,True,"{'DDoS': 8800, 'DoS GoldenEye': 505, 'DoS Hulk': 7177, 'DoS Slowhttptest': 0, 'DoS Slowloris': 200, 'FTP-Patator': 717, 'Normal': 10996, 'Portscan': 7007, 'SSH-Patator': 598}"
+45,0.9954,0.9954,0.9325,0.9325,0.9999,0.9999,True,True,True,"{'DDoS': 5800, 'DoS GoldenEye': 497, 'DoS Hulk': 9295, 'DoS Slowhttptest': 0, 'DoS Slowloris': 0, 'FTP-Patator': 266, 'Normal': 8539, 'Portscan': 12603, 'SSH-Patator': 0}"
+46,0.9961,0.9961,0.9135,0.9135,0.9999,0.9999,True,True,True,"{'DDoS': 5800, 'DoS GoldenEye': 1523, 'DoS Hulk': 10187, 'DoS Slowhttptest': 3, 'DoS Slowloris': 120, 'FTP-Patator': 286, 'Normal': 8681, 'Portscan': 10800, 'SSH-Patator': 0}"
