@@ -13,7 +13,10 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
 CODE = re.compile(r"`([^`\n]+)`")
 PATH_HINT = re.compile(r"^[\w./\-]+\.(py|md|yaml|yml|json|csv|txt|sha256|png|parquet)$|^[\w.-]+(/[\w.<>{}*-]+)+/?$")
 # paths produced by running a command, git-ignored data, or deliberately generic
-SKIP = ("dataset/", "model/", "data/raw", "<", "{", "*", "results/experiments/repro", "repro/", "models_saved", "_predictions", "configs/my_model", ".venv",
+# files removed in Phase 2 (git tag pre-cic-switch) or planned: the docs name them on purpose
+REMOVED = ("cross_dataset.py", "run_cross_dataset_study.py", "run_adaptation.py", "run_fpr_study.py", "run_leakage_checks.py", "run_label_scheme_comparison.py",
+           "run_methods.py", "run_operating_point.py", "tune_logistic_regression.py")
+SKIP = (*REMOVED, "dataset/", "model/", "data/raw", "<", "{", "*", "results/experiments/repro", "repro/", "models_saved", "_predictions", "configs/my_model", ".venv",
         "results/.../", "results/0", "results/NUMBERS", "results/REFERENCE", "results/PROTOCOL", "results/TEMPLATE", "results/rating",
         "results/metrics/cross_model", "src/models/your_model", "results/_local_scratch")
 

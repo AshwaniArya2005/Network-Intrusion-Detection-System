@@ -16,7 +16,7 @@ test file is fixed. Writes under results/metrics/<model.type>/:
 
 `--tuned f1|auc` uses the hyperparameters selected on validation by pipelines/tune_xgboost.py (tuned_params_<N>f.json)
 instead of config.yaml's defaults; any non-default selection of tuned / protocols writes under its own file names
-(headline_tuned_f1_official_seeds.csv, headline_full_no_ttl_seeds.csv, ...), so earlier results are never overwritten.
+(headline_tuned_f1_official_seeds.csv, headline_base_no_dst_port_seeds.csv, ...), so earlier results are never overwritten.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ KEY_METRICS = ["accuracy", "f1", "detection_rate", "false_positive_rate", "recal
 NOT_AGGREGATED = {"seed", "n_features", "n_train", "n_val", "n_test"}
 
 
-DEFAULT_POOLS = ("base", "full")
+DEFAULT_POOLS = ("base",)
 
 
 def output_stem(tuned: str | None, protocols: tuple[str, ...], pools: tuple[str, ...] = DEFAULT_POOLS) -> str:
@@ -100,7 +100,7 @@ def run_headline_seeds(config: dict, feature_sets: dict, pools=DEFAULT_POOLS, se
 def render_summary(summary: pd.DataFrame, seeds: list[int]) -> str:
     """Key metrics as "mean +/- std" with one column per (pool, split), as a markdown table."""
     cell = summary.assign(text=lambda d: d["mean"].map("{:.4f}".format) + " +/- " + d["std"].map("{:.4f}".format))
-    cell["column"] = cell["pool"].map({"base": "40 features", "full": "48 features"}).fillna(cell["pool"]) + ", " + cell["split"]
+    cell["column"] = cell["pool"].map({"base": "83 features", "no_dst_port": "82 features"}).fillna(cell["pool"]) + ", " + cell["split"]
     table = (cell[cell["metric"].isin(KEY_METRICS)].pivot(index="metric", columns="column", values="text")
              .reindex([m for m in KEY_METRICS if m in set(cell["metric"])]))
     lines = ["| metric | " + " | ".join(table.columns) + " |", "|---|" + "---|" * len(table.columns)]
@@ -112,7 +112,7 @@ def render_summary(summary: pd.DataFrame, seeds: list[int]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--pools", nargs="*", default=["full"], help="default: the primary pool 48 (full); add base (40), full_no_ttl (45) or an experiments.pool_variants name for the comparison pools")
+    parser.add_argument("--pools", nargs="*", default=["base"], help="default: the 83-feature pool (base); add no_dst_port (45) or an experiments.pool_variants name for the comparison pools")
     parser.add_argument("--seeds", nargs="*", type=int)
     parser.add_argument("--tuned", choices=["f1", "auc"], help="use the validation-selected hyperparameters of this objective")
     parser.add_argument("--protocols", nargs="*", choices=[name for name, _ in PROTOCOLS])

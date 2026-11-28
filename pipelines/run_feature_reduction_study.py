@@ -88,10 +88,10 @@ def append_csv(path: Path, rows: list[dict]) -> None:
         df.to_csv(path, index=False)
 
 
-def seed_data(config: dict, feature_sets: dict, seed: int):
+def seed_data(config: dict, feature_sets: dict, seed: int, model_type: str = "xgboost"):
     """(config, feature_sets, splits) of one seed: the dataset is loaded once; the seed changes the model, the per-class training cap sample and the validation blocks.
     The temporal train/test split itself does not depend on the seed. Same procedure as run_tier_study.prepare, without its second dataset load."""
-    cfg = model_config(copy.deepcopy(config), "xgboost", seed)
+    cfg = model_config(copy.deepcopy(config), model_type, seed)
     df = load_dataset(cfg)
     splits = load_split_data(cfg, use_official_split=True, df=df)
     splits = block_validation_splits(cfg, splits, seed, cfg["tier_study"]["block_size"], cfg["tier_study"]["buffer"], df=df)
@@ -313,13 +313,13 @@ def git_commit() -> str:
         return "unknown"
 
 
-def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[str], out: Path, smoke: bool) -> None:
+def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[str], out: Path, smoke: bool, model_type: str = "xgboost") -> None:
     fr = config["feature_reduction"]
     rankings = load_rankings(resolve_path(fr["out_dir"]))   # the rankings always live in the real output directory
     run = Run(out)
     import sklearn
     import xgboost
-    run.manifest["invocations"].append({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "seeds": seeds, "parts": parts, "smoke": smoke, "git_commit": git_commit(),
+    run.manifest["invocations"].append({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "seeds": seeds, "parts": parts, "smoke": smoke, "model_type": model_type, "git_commit": git_commit(),
                                         "versions": {"xgboost": xgboost.__version__, "sklearn": sklearn.__version__, "pandas": pd.__version__},
                                         "ranking_files": {f: file_sha(resolve_path(fr["out_dir"]) / "rankings" / f) for f in ARMS.values()},
                                         "config": {"feature_reduction": fr, "model": config["model"], "data": config["data"], "open_set": {"target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"]},
@@ -334,7 +334,7 @@ def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[st
             logger.info(f"seed {seed}: nothing to do")
             continue
         t_seed = time.time()
-        cfg, sets, splits = seed_data(config, feature_sets, seed)
+        cfg, sets, splits = seed_data(config, feature_sets, seed, model_type)
         hashes = run.check_split(splits, list(sets["feature_pool"]))
         run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
         for job in todo:
@@ -353,9 +353,11 @@ def main() -> None:
     parser.add_argument("--parts", nargs="*", choices=ALL_PARTS, default=DEFAULT_PARTS, help=f"default: {DEFAULT_PARTS}")
     parser.add_argument("--smoke", action="store_true", help="a few fits (seed 42, tier 15 only) into <out_dir>/_smoke to check the machinery; the pilot results are untouched")
     parser.add_argument("--out-dir")
+    parser.add_argument("--model", default="xgboost", help="a model.type registered in src/models/model_factory.py (default xgboost, the reference). Another type uses "
+                        "tier_study.model_params.<type> and, unless --out-dir is given, writes to <feature_reduction.out_dir>_<type> so it never mixes with the XGBoost pilot")
     args = parser.parse_args()
     config, feature_sets = load_config(), load_feature_sets()
-    out = out_dir_of(config, args.out_dir)
+    out = out_dir_of(config, args.out_dir or (None if args.model == "xgboost" else f"{config['feature_reduction']['out_dir'].rstrip('/')}_{args.model}"))
     add_file_logging(str(out / "feature_reduction.log"))
     if args.step == "rank":
         build_rankings(config, feature_sets, out)
@@ -363,7 +365,7 @@ def main() -> None:
     seeds = args.seeds or ([42] if args.smoke else config["feature_reduction"]["pilot_seeds"])
     target = out / "_smoke" if args.smoke else out
     target.mkdir(exist_ok=True)
-    run_study(config, feature_sets, seeds, args.parts, target, args.smoke)
+    run_study(config, feature_sets, seeds, args.parts, target, args.smoke, args.model)
 
 
 if __name__ == "__main__":

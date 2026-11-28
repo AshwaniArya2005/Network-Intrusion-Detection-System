@@ -9,11 +9,8 @@ from src.utils.config_loader import load_config, load_feature_sets
 
 
 @pytest.fixture
-def config(tmp_path):
-    cfg = load_config()
-    cfg["paths"].update(unsw_train=str(tmp_path / "missing_train.csv"), unsw_test=str(tmp_path / "missing_test.csv"), cic_file=str(tmp_path / "missing_cic.csv"),
-                        models_dir=str(tmp_path / "models"), results_dir=str(tmp_path / "results"), feature_ranking=str(tmp_path / "ranking_{source}.csv"))
-    cfg["data"]["synthetic_fallback_rows"] = 1500
+def config(cic_run_base):
+    cfg = cic_run_base
     cfg["model"]["params"] = {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}
     cfg["tier_study"]["model_params"]["random_forest"] = {"n_estimators": 10, "max_depth": 3, "n_jobs": 1}
     cfg["tier_study"].update(block_size=50, buffer=5, shap_rows=60, bootstrap=3, seeds=[1, 2])
@@ -31,10 +28,10 @@ def _predictions(n=300, seed=0):
 
 
 def test_plot_file_names_carry_the_tier_the_pool_unless_primary_and_a_non_default_scheme(tmp_path):
-    cm, roc = P.tier_plot_paths(tmp_path, 48, "30")
+    cm, roc = P.tier_plot_paths(tmp_path, 83, "30")
     assert (cm.name, roc.name) == ("confusion_matrix_30f.png", "roc_curve_30f.png")
-    assert P.tier_plot_paths(tmp_path, 40, "30")[0].name == "confusion_matrix_pool40_30f.png"   # the same tier number in a comparison pool is another feature set
-    assert P.tier_plot_paths(tmp_path, 48, "30", "wide")[1].name == "roc_curve_30f_wide.png"
+    assert P.tier_plot_paths(tmp_path, 82, "30")[0].name == "confusion_matrix_pool82_30f.png"   # the same tier number in a comparison pool is another feature set
+    assert P.tier_plot_paths(tmp_path, 83, "30", "wide")[1].name == "roc_curve_30f_wide.png"
 
 
 def test_the_roc_figure_says_what_each_curve_is_and_gives_both_aucs(monkeypatch, tmp_path):
@@ -63,11 +60,11 @@ def test_a_small_tier_grid_writes_its_plots_into_the_model_named_folder_and_reus
     assert folder == tmp_path / "results" / "plots" / model_type
     written = run_tier_plots(config, fs, "base", model_type, tiers=["40", "15"])
     names = sorted(p.name for p in written)
-    assert names == ["confusion_matrix_pool40_15f.png", "confusion_matrix_pool40_40f.png", "roc_curve_pool40_15f.png", "roc_curve_pool40_40f.png"]
+    assert names == ["confusion_matrix_15f.png", "confusion_matrix_40f.png", "roc_curve_15f.png", "roc_curve_40f.png"]
     assert all(p.parent == folder and p.exists() for p in written)
     assert not (tmp_path / "results" / "plots" / ("random_forest" if model_type == "xgboost" else "xgboost")).exists()      # nothing in another model's folder
     saved = sorted(f.name for f in (tmp_path / "models" / model_type).iterdir())
-    assert any(f.startswith(f"{model_type}_15_closed_blockval_40f") for f in saved) and "preprocessor_40_blockval_40f.pkl" in saved
+    assert any(f.startswith(f"{model_type}_15_closed_blockval") for f in saved) and "preprocessor_40_blockval.pkl" in saved
     trained = []
     real = rts.train_and_evaluate
     monkeypatch.setattr(rts, "train_and_evaluate", lambda *a, **k: trained.append(a[2]) or real(*a, **k))
@@ -83,5 +80,5 @@ def test_the_tiers_part_plots_only_the_declared_seed(config, monkeypatch, tmp_pa
     real = rts.write_tier_plots
     monkeypatch.setattr(rts, "write_tier_plots", lambda pred, d, n, tier, *a, **k: calls.append((n, tier)) or real(pred, d, n, tier, *a, **k))
     run_tiers(config, fs, "base", "xgboost", tiers=["15"], with_shap=False, plots_dir=plots_dir_for(config, "xgboost"))
-    assert calls == [(40, "15")]                                                  # seeds [1, 2]: only the first (the declared seed) is plotted
-    assert (plots_dir_for(config, "xgboost") / "roc_curve_pool40_15f.png").exists()
+    assert calls == [(83, "15")]                                                  # seeds [1, 2]: only the first (the declared seed) is plotted
+    assert (plots_dir_for(config, "xgboost") / "roc_curve_15f.png").exists()

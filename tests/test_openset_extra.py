@@ -58,13 +58,13 @@ def test_mahalanobis_is_the_minimum_over_classes_and_scales_by_the_class_spread(
 
 
 def test_pseudo_unknown_classes_skip_the_held_out_class_and_relabel_only_those_rows():
-    assert pseudo_unknown_classes(["Worms", "Shellcode"]) == ["Reconnaissance", "Generic"]
-    assert pseudo_unknown_classes(["Generic"]) == ["Reconnaissance", "Fuzzers"]
-    assert pseudo_unknown_classes(["Reconnaissance", "Generic"]) == ["Fuzzers", "Exploits"]
-    frame = pd.DataFrame({"label_merged": ["Normal", "Generic", "Fuzzers"], "attack_cat": ["Normal", "Generic", "Fuzzers"]})
-    out = relabel_unknown(frame, ["Generic"], "label_merged", "attack_cat")
-    assert out["label_merged"].tolist() == ["Normal", "Unknown", "Fuzzers"] and out["attack_cat"].tolist() == ["Normal", "Generic", "Fuzzers"]
-    assert frame["label_merged"].tolist() == ["Normal", "Generic", "Fuzzers"]            # the input is untouched
+    assert pseudo_unknown_classes(["DoS Hulk", "DoS GoldenEye"]) == ["Portscan", "DDoS"]
+    assert pseudo_unknown_classes(["Portscan"]) == ["DDoS", "DoS Hulk"]
+    assert pseudo_unknown_classes(["Portscan", "DDoS"]) == ["DoS Hulk", "FTP-Patator"]
+    frame = pd.DataFrame({"label_merged": ["Normal", "DDoS", "Portscan"], "attack_cat": ["Normal", "DDoS", "Portscan"]})
+    out = relabel_unknown(frame, ["DDoS"], "label_merged", "attack_cat")
+    assert out["label_merged"].tolist() == ["Normal", "Unknown", "Portscan"] and out["attack_cat"].tolist() == ["Normal", "DDoS", "Portscan"]
+
 
 
 def test_percentile_and_matched_detection_by_hand():

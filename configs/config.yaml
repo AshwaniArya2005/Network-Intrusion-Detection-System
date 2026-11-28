@@ -13,9 +13,6 @@ paths:
   models_dir: "models_saved"
   results_dir: "results"
   cic_improved_dir: "data/raw/cic2017_improved"   # corrected CIC-IDS2017 day files (Liu et al., CNS 2022); see scripts/download_datasets.py
-  unsw_train: "data/raw/unsw_nb15_train.csv"
-  unsw_test: "data/raw/unsw_nb15_test.csv"
-  cic_file: "data/raw/cicids2017_combined.csv"
   feature_ranking: "results/rankings/feature_ranking_{source}.csv"   # one file (+ .meta.json sidecar) per ranking_source (+ "_48f" for the full pool, see feature_selection.pool); the committed rankings live here
   rating_dir: "results/rating"   # blank human-rating sheets and their keys (scripts/make_ab_sheet.py, make_human_audit_sheet.py)
 
@@ -50,8 +47,6 @@ data:
   max_train_per_class: 100000
   test_size: 0.2   # random-split mode only (use_official_split: false)
   val_size: 0.15   # fraction of the training rows held out to choose the open-set threshold
-  synthetic_fallback_rows: 4000  # legacy (UNSW-era pipelines); the CIC loader has no synthetic fallback
-  cic_max_rows: 200000           # legacy cross-dataset study (UNSW <-> CIC); to be replaced
 
   # Original classes whose recall is reported as `fine_recall_<class>`: the share of their test rows predicted as the label that
   # contains them under the active scheme, so a merge cannot hide them.
@@ -210,7 +205,6 @@ experiments:
   # overwrites another model's numbers, same reasoning as get_dashboard_paths.
   output_csv: "experiment_results.csv"
   stability_csv: "explanation_stability.csv"
-  cross_dataset_csv: "cross_dataset_results.csv"
   baselines_csv: "feature_selection_baselines.csv"   # ranked / random draws / worst-N (closed-set metrics)
   baselines_summary_csv: "feature_selection_baselines_summary.csv"
   pooled_split_csv: "pooled_split_results.csv"

@@ -13,7 +13,6 @@ from fastapi.testclient import TestClient
 
 from dashboard.backend import api
 from dashboard.backend.prediction_service import PredictionService
-from src.data_loader import make_synthetic_unsw
 from src.models.model_factory import create_model, create_scheme_model
 from src.preprocessing import Preprocessor
 from src.utils.config_loader import get_dashboard_paths, load_config, load_feature_sets
@@ -22,7 +21,7 @@ SET_NAME = "15"
 
 
 @pytest.fixture(scope="module")
-def service(tmp_path_factory):
+def service(tmp_path_factory, cic_frame):
     tmp = tmp_path_factory.mktemp("dash")
     config = load_config()
     config["paths"]["models_dir"] = str(tmp / "models")
@@ -32,7 +31,7 @@ def service(tmp_path_factory):
     config["model"]["params"] = {"n_estimators": 20, "max_depth": 3, "random_state": 0}
     features = load_feature_sets()["feature_pool"][:15]
 
-    df = make_synthetic_unsw(n_rows=400, seed=5)
+    df = cic_frame.sample(400, random_state=5).reset_index(drop=True)
     pre = Preprocessor(feature_list=features, target_column="attack_cat").fit(df)
     X, y = pre.transform(df)
     model_path, pre_path = get_dashboard_paths(config)
@@ -57,20 +56,20 @@ def _csv(df: pd.DataFrame) -> dict:
 
 
 def test_narrative_uses_scaled_value_as_zscore_once(service, monkeypatch):
-    """A flow whose `rate` is 3 training-stds above the training mean must read "extremely
+    """A flow whose `flow_duration` is 3 training-stds above the training mean must read "extremely
     high". The service used to z-score the already-standardised value against the raw mean/std
     again, so nearly everything read "typical"/"reduced"."""
     scale = service.preprocessor.scaler
-    i = service.preprocessor.numeric_features.index("rate")
+    i = service.preprocessor.numeric_features.index("flow_duration")
     row = service.df.head(1).copy()
-    row["rate"] = scale.mean_[i] + 3 * scale.scale_[i]
+    row["flow_duration"] = scale.mean_[i] + 3 * scale.scale_[i]
 
-    only_rate = pd.DataFrame(0.0, index=[0], columns=service.features)
-    only_rate["rate"] = 1.0
-    monkeypatch.setattr(service.explainer, "local_explanations", lambda X, idx: only_rate)
+    only_duration = pd.DataFrame(0.0, index=[0], columns=service.features)
+    only_duration["flow_duration"] = 1.0
+    monkeypatch.setattr(service.explainer, "local_explanations", lambda X, idx: only_duration)
 
     narrative = service.predict(row)[0]["narrative"]
-    assert "extremely high packet rate" in narrative
+    assert "extremely high flow duration" in narrative
 
 
 def test_predict_endpoint_returns_predictions(client, service):
@@ -82,9 +81,9 @@ def test_predict_endpoint_returns_predictions(client, service):
 
 
 def test_predict_endpoint_names_missing_columns(client, service):
-    res = client.post("/predict", files=_csv(service.df.head(2).drop(columns=["rate", "proto"])))
+    res = client.post("/predict", files=_csv(service.df.head(2).drop(columns=["flow_duration", "protocol"])))
     assert res.status_code == 400
-    assert "rate" in res.json()["detail"] and "proto" in res.json()["detail"]
+    assert "flow_duration" in res.json()["detail"] and "protocol" in res.json()["detail"]
 
 
 def test_predict_endpoint_rejects_oversize_file_and_too_many_rows(client, service, monkeypatch):
@@ -116,7 +115,7 @@ def test_predict_endpoint_requires_base_columns_of_engineered_features(monkeypat
     assert res.status_code == 400 and "spkts" in res.json()["detail"]
 
 
-def test_service_loads_and_explains_a_hierarchical_model(tmp_path):
+def test_service_loads_and_explains_a_hierarchical_model(tmp_path, cic_frame):
     config = load_config()
     config["data"]["label_scheme"] = "hierarchical"
     config["paths"].update(models_dir=str(tmp_path / "models"), feature_ranking=str(tmp_path / "none_{source}.csv"))
@@ -124,7 +123,7 @@ def test_service_loads_and_explains_a_hierarchical_model(tmp_path):
     config["model"]["params"] = {"n_estimators": 10, "max_depth": 3, "random_state": 0}
     features = load_feature_sets()["feature_pool"][:15]
 
-    df = make_synthetic_unsw(n_rows=500, seed=6)
+    df = cic_frame.sample(500, random_state=6).reset_index(drop=True)
     pre = Preprocessor(feature_list=features, target_column="attack_cat").fit(df)
     X, y = pre.transform(df)
     normal_index = list(pre.target_encoder.classes_).index("Normal")

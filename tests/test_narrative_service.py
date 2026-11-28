@@ -10,18 +10,14 @@ from pipelines.run_xai_study import LABEL_COLUMNS, train_and_save
 from src.utils.config_loader import load_config, load_feature_sets
 
 
-def test_service_serves_both_styles_from_the_same_saved_model(tmp_path):
-    cfg = load_config()
-    cfg["paths"].update(unsw_train=str(tmp_path / "m1.csv"), unsw_test=str(tmp_path / "m2.csv"), cic_file=str(tmp_path / "m3.csv"), models_dir=str(tmp_path / "models"),
-                        results_dir=str(tmp_path / "results"), feature_ranking=str(tmp_path / "ranking_{source}.csv"))
-    cfg["data"]["synthetic_fallback_rows"] = 3000
+def test_service_serves_both_styles_from_the_same_saved_model(tmp_path, cic_run_base):
+    cfg = cic_run_base
     cfg["model"]["params"] = {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}
     cfg["tier_study"].update(block_size=100, buffer=20)
-    cfg["feature_selection"]["pool"] = "base"
     cfg, sets, splits = prepare(cfg, load_feature_sets(), "base", "xgboost", 42)
     _, _, service_cfg = train_and_save(cfg, sets, splits, list(sets["feature_pool"]), tmp_path / "scratch")
     model_dir = tmp_path / "scratch" / "xgboost"
-    reference_files, calibration_files = list(model_dir.glob("class_reference_40*.npz")), list(model_dir.glob("calibration_40*.json"))
+    reference_files, calibration_files = list(model_dir.glob("class_reference_83*.npz")), list(model_dir.glob("calibration_83*.json"))
     assert len(reference_files) == 1 and len(calibration_files) == 1                       # named like the model files (the scheme / variant tag is part of the name)
     rows = pd.concat([splits.test, splits.unknown], ignore_index=True).sample(30, random_state=0)
     df = rows.drop(columns=[c for c in LABEL_COLUMNS if c in rows.columns]).reset_index(drop=True)

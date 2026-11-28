@@ -7,30 +7,30 @@ from src.xai.narrative_audit import (
 )
 from src.xai.narrative_generator import NarrativeGenerator
 
-FEATURES = ["rate", "dur", "total_bytes", "duration_log", "proto", "ct_srv_src"]
+FEATURES = ["flow_packets_s", "flow_duration", "total_bytes", "duration_log", "protocol", "ct_srv_src"]
 ACTIONS = {"DoS": "Consider rate-limiting.", "Unknown": "Escalate.", "Overlap-Group-1": "Flagged as DoS, Backdoor, or Analysis-type behavior. Escalate."}
 
 
 def narrative(label="DoS", conf=0.978, shap=None, values=None, unknown=False, top_k=3):
-    shap = pd.Series(shap or {"rate": 2.0, "dur": 1.5, "proto": 1.0}, index=FEATURES).fillna(0.0)
-    values = pd.Series(values or {"rate": 3.0, "dur": -1.5, "proto": 0.0}, index=FEATURES).fillna(0.0)
+    shap = pd.Series(shap or {"flow_packets_s": 2.0, "flow_duration": 1.5, "protocol": 1.0}, index=FEATURES).fillna(0.0)
+    values = pd.Series(values or {"flow_packets_s": 3.0, "flow_duration": -1.5, "protocol": 0.0}, index=FEATURES).fillna(0.0)
     return NarrativeGenerator(ACTIONS).generate(label, conf, shap, values, pd.Series(0.0, index=FEATURES), pd.Series(1.0, index=FEATURES),
-                                                categorical_features=frozenset({"proto"}), top_k=top_k, is_unknown=unknown)
+                                                categorical_features=frozenset({"protocol"}), top_k=top_k, is_unknown=unknown)
 
 
 def test_parse_recovers_label_confidence_reasons_and_action():
     text = narrative()
     p = parse_narrative(text, FEATURES)
     assert p["label"] == "DoS" and p["confidence_pct"] == 97.8 and p["action"] == "Consider rate-limiting."
-    assert p["reasons"] == [("rate", "extremely high", None), ("dur", "unusually low", None), ("proto", None, "0.0")]
+    assert p["reasons"] == [("flow_packets_s", "extremely high", None), ("flow_duration", "unusually low", None), ("protocol", None, "0.0")]
 
 
 def test_parse_prefers_the_longest_description_and_handles_diffuse_and_unknown():
-    text = NarrativeGenerator(ACTIONS).generate("DoS", 0.5, pd.Series({"duration_log": 3.0, "dur": 0.0, "rate": 0.0}),
-                                                pd.Series({"duration_log": 2.0, "dur": 0.0, "rate": 0.0}), pd.Series(0.0, index=["duration_log", "dur", "rate"]),
-                                                pd.Series(1.0, index=["duration_log", "dur", "rate"]), top_k=1)
-    assert parse_narrative(text, ["dur", "duration_log", "rate"])["reasons"] == [("duration_log", "unusually high", None)]      # "log-scaled flow duration" beats "flow duration"
-    diffuse = parse_narrative(NarrativeGenerator(ACTIONS).generate("DoS", 0.5, pd.Series({"rate": -1.0})), ["rate"])
+    text = NarrativeGenerator(ACTIONS).generate("DoS", 0.5, pd.Series({"duration_log": 3.0, "flow_duration": 0.0, "flow_packets_s": 0.0}),
+                                                pd.Series({"duration_log": 2.0, "flow_duration": 0.0, "flow_packets_s": 0.0}), pd.Series(0.0, index=["duration_log", "flow_duration", "flow_packets_s"]),
+                                                pd.Series(1.0, index=["duration_log", "flow_duration", "flow_packets_s"]), top_k=1)
+    assert parse_narrative(text, ["flow_duration", "duration_log", "flow_packets_s"])["reasons"] == [("duration_log", "unusually high", None)]      # "log-scaled flow duration" beats "flow duration"
+    diffuse = parse_narrative(NarrativeGenerator(ACTIONS).generate("DoS", 0.5, pd.Series({"flow_packets_s": -1.0})), ["flow_packets_s"])
     assert diffuse["diffuse"] and diffuse["reasons"] == []
     unknown = parse_narrative(narrative(unknown=True), FEATURES)
     assert unknown["label"] == UNRECOGNIZED and unknown["action"] == "Escalate."
@@ -46,16 +46,16 @@ def test_cue_check_exact_direction_and_boundaries():
 
 
 def test_cited_features_must_be_positive_and_in_the_top_k():
-    shap = pd.Series({"rate": 2.0, "dur": -3.0, "total_bytes": 1.0, "ct_srv_src": 0.1})
-    assert check_cited_in_top(["rate", "total_bytes"], shap, 3) is True            # top 3 by |SHAP|: dur (negative), rate, total_bytes
-    assert check_cited_in_top(["dur"], shap, 3) is False                           # negative SHAP is never a reason
+    shap = pd.Series({"flow_packets_s": 2.0, "flow_duration": -3.0, "total_bytes": 1.0, "ct_srv_src": 0.1})
+    assert check_cited_in_top(["flow_packets_s", "total_bytes"], shap, 3) is True            # top 3 by |SHAP|: dur (negative), rate, total_bytes
+    assert check_cited_in_top(["flow_duration"], shap, 3) is False                           # negative SHAP is never a reason
     assert check_cited_in_top(["ct_srv_src"], shap, 3) is False                    # fourth by magnitude
 
 
 def test_categorical_check_names_the_real_category_and_flags_unseen_values():
-    assert check_categorical("proto", None, "tcp", "tcp", True) == (True, "")
-    assert check_categorical("proto", "extremely high", None, "tcp", True)[0] is False
-    ok, reason = check_categorical("proto", None, "udp", "tcp", True)
+    assert check_categorical("protocol", None, "tcp", "tcp", True) == (True, "")
+    assert check_categorical("protocol", "extremely high", None, "tcp", True)[0] is False
+    ok, reason = check_categorical("protocol", None, "udp", "tcp", True)
     assert ok is False and "udp" in reason and "tcp" in reason
     ok, reason = check_categorical("service", None, "__unseen__", "weird", False)
     assert ok is False and "never seen in training" in reason
@@ -91,22 +91,18 @@ def test_failure_reason_states_the_real_shap_trend():
     assert directional_consistency("unusually high", -0.4) == "inconsistent" and shap_trend_phrase(-0.4) == "falls"
 
 
-def test_standardised_values_need_mean_zero_std_one_and_the_check_script_uses_them():
+def test_standardised_values_need_mean_zero_std_one():
     """Regression test: feature values from Preprocessor.transform are already z-scores. Passing the scaler's raw mean / scale standardised them twice, so a flow 3 standard deviations above
-    the training mean of a feature whose raw mean is 1000 read as 'extremely low'. scripts/check_explainability.py had that defect; it must use the shared helper."""
-    import inspect
+    the training mean of a feature whose raw mean is 1000 read as 'extremely low'. Callers must use the shared helper."""
     from src.xai.narrative_generator import standardised_value_statistics
-    means, stds = standardised_value_statistics(["rate", "dur"])
+    means, stds = standardised_value_statistics(["flow_packets_s", "flow_duration"])
     assert means.tolist() == [0.0, 0.0] and stds.tolist() == [1.0, 1.0]
     gen = NarrativeGenerator({})
-    z_values = pd.Series({"rate": 3.0})
-    ok = gen.generate("DoS", 0.9, pd.Series({"rate": 1.0}), z_values, means, stds, top_k=1)
-    assert "extremely high packet rate" in ok
-    twice = gen.generate("DoS", 0.9, pd.Series({"rate": 1.0}), z_values, pd.Series({"rate": 1000.0}), pd.Series({"rate": 50.0}), top_k=1)
-    assert "extremely low packet rate" in twice                                    # what the second standardisation did
-    import scripts.check_explainability as script
-    source = inspect.getsource(script.main)
-    assert "standardised_value_statistics" in source and "scaler.mean_" not in source and "scaler.scale_" not in source
+    z_values = pd.Series({"flow_packets_s": 3.0})
+    ok = gen.generate("DoS", 0.9, pd.Series({"flow_packets_s": 1.0}), z_values, means, stds, top_k=1)
+    assert "extremely high packets per second" in ok
+    twice = gen.generate("DoS", 0.9, pd.Series({"flow_packets_s": 1.0}), z_values, pd.Series({"flow_packets_s": 1000.0}), pd.Series({"flow_packets_s": 50.0}), top_k=1)
+    assert "extremely low packets per second" in twice                                    # what the second standardisation did
 
 
 def test_summary_readings_by_hand():

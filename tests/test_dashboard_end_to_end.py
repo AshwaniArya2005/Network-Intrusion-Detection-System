@@ -9,14 +9,10 @@ from src.utils.config_loader import load_config, load_feature_sets
 
 
 @pytest.fixture
-def saved(tmp_path):
-    cfg = load_config()
-    cfg["paths"].update(unsw_train=str(tmp_path / "missing_train.csv"), unsw_test=str(tmp_path / "missing_test.csv"), cic_file=str(tmp_path / "missing_cic.csv"),
-                        models_dir=str(tmp_path / "models"), results_dir=str(tmp_path / "results"), feature_ranking=str(tmp_path / "ranking_{source}.csv"))
-    cfg["data"]["synthetic_fallback_rows"] = 3000
+def saved(tmp_path, cic_run_base):
+    cfg = cic_run_base
     cfg["model"]["params"] = {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}
     cfg["tier_study"].update(block_size=100, buffer=20)
-    cfg["feature_selection"]["pool"] = "base"
     cfg, sets, splits = prepare(cfg, load_feature_sets(), "base", "xgboost", 42)
     _, _, service_cfg = train_and_save(cfg, sets, splits, list(sets["feature_pool"]), tmp_path / "scratch")
     rows = pd.concat([splits.test, splits.unknown], ignore_index=True).sample(40, random_state=0)

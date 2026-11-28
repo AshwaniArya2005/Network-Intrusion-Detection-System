@@ -1,104 +1,63 @@
-"""Dataset acquisition helper.
+"""Fetch the corrected CIC-IDS2017 (Liu et al., CNS 2022) and verify it against handoff/data/checksums.sha256.
 
-UNSW-NB15 and CICIDS2017 require a manual download from their official portals
-(no direct-download API exists), so this script:
-  1. Prints the official download links + where to place the files.
-  2. Generates synthetic demo data in their place, so the rest of the pipeline
-     (training, XAI, dashboard) is runnable immediately without waiting on a
-     multi-GB manual download. Replace the generated CSVs with the real
-     datasets for actual research results.
+    python scripts/download_datasets.py            # download (328 MB), extract to data/raw/cic2017_improved/, verify
+    python scripts/download_datasets.py --verify   # only verify what is already there
+    python scripts/download_datasets.py --keep-zip # do not delete the zip after extraction
 
-Run from the project root:
-    python scripts/download_datasets.py
+Source and licence terms: handoff/data/DATASETS.md. The data is never committed (data/raw is git-ignored). The CSE-CIC-IDS2018 data of the cross-dataset
+study is NOT downloaded here: it is streamed by its own pipeline (handoff/HANDOFF.md, Phase 5).
 """
-from __future__ import annotations
-
+import argparse
+import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
-import pandas as pd
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from sklearn.model_selection import train_test_split
-
-from src.data_loader import EXTRA_OFFICIAL_COLUMNS, make_synthetic_cic, make_synthetic_unsw
-from src.utils.config_loader import load_config, resolve_path
-from src.utils.logger import get_logger
-
-logger = get_logger(__name__)
-
-INSTRUCTIONS = """
-=====================================================================
- Manual dataset download (required for real research results)
-=====================================================================
-UNSW-NB15:
-  https://research.unsw.edu.au/projects/unsw-nb15-dataset
-  -> the page links an interactive OneDrive folder ("a part of this dataset is
-     configured as a training set and testing set"); download from it
-       UNSW_NB15_training-set.csv   (175,341 rows)
-       UNSW_NB15_testing-set.csv    (82,332 rows)
-     and save them as:
-       data/raw/unsw_nb15_train.csv
-       data/raw/unsw_nb15_test.csv
-  The official files have all 42 feature columns. Some mirrors (and the copy this
-  project was first developed on) omit 8: sttl, dttl, ct_state_ttl, ct_srv_src,
-  ct_dst_ltm, ct_src_ltm, ct_srv_dst, ct_dst_src_ltm. With all 8 present the loader
-  switches to the 48-feature pool automatically. This script reports which are missing.
-
-CICIDS2017:
-  https://www.unb.ca/cic/datasets/ids-2017.html
-  -> download the 8 day CSVs (MachineLearningCSV.zip) and concatenate them
-     (matching header, e.g. `pd.concat` or `csvstack`) into a single file:
-       data/raw/cicids2017_combined.csv
-
-Until those files are in place, this script writes small SYNTHETIC
-stand-ins to the same paths so the pipeline is runnable end-to-end.
-=====================================================================
-"""
+ROOT = Path(__file__).resolve().parents[1]
+URL = "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip"
+TARGET = ROOT / "data" / "raw" / "cic2017_improved"
+ZIP_NAME = "CICIDS2017_improved.zip"
 
 
-def missing_extra_columns(raw_dir: Path | str, files: tuple[str, ...] = ("unsw_nb15_train.csv", "unsw_nb15_test.csv")) -> dict[str, list[str]]:
-    """For each UNSW CSV under `raw_dir`, which of the 8 extra official columns its header lacks
-    ({} for files that don't exist). Reads only the header row."""
-    out = {}
-    for name in files:
-        path = Path(raw_dir) / name
-        if path.exists():
-            header = {c.strip().lower() for c in pd.read_csv(path, nrows=0).columns}
-            out[name] = [c for c in EXTRA_OFFICIAL_COLUMNS if c not in header]
-    return out
+def download(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(url) as resp, open(dest, "wb") as out:
+        total, done = int(resp.headers.get("Content-Length", 0)), 0
+        while block := resp.read(1 << 20):
+            out.write(block)
+            done += len(block)
+            if total:
+                print(f"\r{done / 1e6:7.1f} / {total / 1e6:.1f} MB", end="", flush=True)
+    print()
 
 
-def main() -> None:
-    print(INSTRUCTIONS)
-    config = load_config()
-    raw_dir = resolve_path(config["paths"]["raw_dir"])
-    raw_dir.mkdir(parents=True, exist_ok=True)
+def verify() -> int:
+    return subprocess.run([sys.executable, str(ROOT / "handoff" / "verify_data.py"), "--dir", str(TARGET)]).returncode
 
-    for name, missing in missing_extra_columns(raw_dir).items():
-        logger.info(f"{name}: " + (f"missing official columns {missing}" if missing else "has all 8 extra official columns"))
 
-    unsw_train_path = resolve_path(config["paths"]["unsw_train"])
-    unsw_test_path = resolve_path(config["paths"]["unsw_test"])
-    cic_path = resolve_path(config["paths"]["cic_file"])
-
-    if unsw_train_path.exists() and unsw_test_path.exists():
-        logger.info("UNSW-NB15 files already present, skipping synthetic generation.")
-    else:
-        df = make_synthetic_unsw(n_rows=config["data"]["synthetic_fallback_rows"], seed=config["project"]["seed"])
-        train_df, test_df = train_test_split(df, test_size=0.3, random_state=config["project"]["seed"])
-        train_df.to_csv(unsw_train_path, index=False)
-        test_df.to_csv(unsw_test_path, index=False)
-        logger.info(f"Wrote synthetic UNSW-NB15 stand-in data to {unsw_train_path} / {unsw_test_path}")
-
-    if cic_path.exists():
-        logger.info("CICIDS2017 file already present, skipping synthetic generation.")
-    else:
-        cic_df = make_synthetic_cic(n_rows=config["data"]["synthetic_fallback_rows"], seed=config["project"]["seed"])
-        cic_df.to_csv(cic_path, index=False)
-        logger.info(f"Wrote synthetic CICIDS2017 stand-in data to {cic_path}")
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--verify", action="store_true", help="only check the files that are already present")
+    ap.add_argument("--keep-zip", action="store_true")
+    args = ap.parse_args()
+    if args.verify:
+        return verify()
+    needed = [TARGET / f"{d}.csv" for d in ("monday", "tuesday", "wednesday", "thursday", "friday")]
+    if all(p.exists() for p in needed):
+        print("All five day files are already present; verifying.")
+        return verify()
+    zip_path = TARGET / ZIP_NAME
+    if not zip_path.exists():
+        print(f"Downloading {URL}")
+        download(URL, zip_path)
+    with zipfile.ZipFile(zip_path) as z:
+        z.extractall(TARGET)
+    code = verify()
+    if code == 0 and not args.keep_zip:
+        zip_path.unlink()
+    return code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

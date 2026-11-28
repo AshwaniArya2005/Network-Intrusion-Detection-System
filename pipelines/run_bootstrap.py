@@ -29,7 +29,7 @@ from src.utils.logger import add_file_logging, get_logger
 logger = get_logger(__name__)
 
 
-def run_bootstrap(config: dict, feature_sets: dict, pools=("full",), n_boot: int = 1000, seed: int = 42):
+def run_bootstrap(config: dict, feature_sets: dict, pools=("base",), n_boot: int = 1000, seed: int = 42):
     models, labels, classes = {}, [], None
     for pool in pools:
         cfg = apply_pool_variant(config, pool)
@@ -58,7 +58,7 @@ def run_bootstrap(config: dict, feature_sets: dict, pools=("full",), n_boot: int
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--pools", nargs="*", default=["full"], help="default: the primary pool 48 (full); the paired differences need two or more pools, e.g. --pools base full")
+    parser.add_argument("--pools", nargs="*", default=["base"], help="default: the 83-feature pool (base); the paired differences need two or more pools, e.g. --pools base full")
     parser.add_argument("--resamples", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

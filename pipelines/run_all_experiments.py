@@ -13,8 +13,7 @@
 - Computes SHAP global importance per feature-set model and runs the explanation-
   stability study (nested sets + a same-set/different-seed reference)
   -> results/metrics/<model.type>/explanation_stability.csv.
-- Runs the cross-dataset (UNSW <-> CICIDS2017) generalization study ->
-  results/metrics/<model.type>/cross_dataset_results.csv.
+(The cross-dataset study is a separate pipeline, rebuilt for CIC-IDS2017 <-> CSE-CIC-IDS2018: see handoff/HANDOFF.md, Phase 5.)
 """
 from __future__ import annotations
 
@@ -29,8 +28,6 @@ import pandas as pd
 from pipelines.train_pipeline import (
     Splits, generate_feature_ranking, load_split_data, train_and_evaluate, write_tier_diagnostics,
 )
-from src.data_loader import load_cic, load_unsw, stratified_subsample
-from src.evaluation.cross_dataset import feature_shift_table, run_cross_dataset_study
 from src.evaluation.metrics import build_overlap_diagnostics
 from src.evaluation.plots import generate_all_plots, write_tier_plots
 from src.models.model_factory import create_model
@@ -44,14 +41,6 @@ from src.xai.explanation_stability import compare_importances, run_stability_stu
 from src.xai.shap_explainer import SHAPExplainer
 
 logger = get_logger(__name__)
-
-# Common feature namespace shared by UNSW-NB15 and CICIDS2017 after src.data_loader's
-# column remapping (see CIC_TO_COMMON) — used only by the cross-dataset study.
-CROSS_DATASET_COMMON_FEATURES = [
-    "dur", "spkts", "dpkts", "sbytes", "dbytes", "rate", "smean", "dmean",
-    "total_bytes", "total_pkts", "byte_ratio", "pkt_ratio", "avg_pkt_size", "duration_log",
-]
-
 
 def run_experiment_grid(config: dict, feature_sets: dict, splits: Splits) -> pd.DataFrame:
     metrics_dir = get_metrics_dir(config)
@@ -233,31 +222,6 @@ def run_explanation_stability(config: dict, feature_sets: dict, splits: Splits) 
     return stability_df
 
 
-def run_cross_dataset(config: dict) -> pd.DataFrame:
-    unsw_df = load_unsw(
-        resolve_path(config["paths"]["unsw_train"]), resolve_path(config["paths"]["unsw_test"]),
-        seed=config["project"]["seed"], synthetic_rows=config["data"]["synthetic_fallback_rows"],
-    )
-    cic_df = load_cic(
-        resolve_path(config["paths"]["cic_file"]),
-        seed=config["project"]["seed"], synthetic_rows=config["data"]["synthetic_fallback_rows"],
-    )
-    cic_df = stratified_subsample(cic_df, config["data"]["cic_max_rows"], seed=config["project"]["seed"])
-    cross_df = run_cross_dataset_study(
-        unsw_df, cic_df, CROSS_DATASET_COMMON_FEATURES,
-        config["model"]["type"], config["model"]["params"], importance_samples=config["xai"]["importance_samples"],
-        seed=config["project"]["seed"],
-    )
-    metrics_dir = get_metrics_dir(config)
-    metrics_dir.mkdir(parents=True, exist_ok=True)
-    out_path = metrics_dir / config["experiments"]["cross_dataset_csv"]
-    cross_df.to_csv(out_path, index=False)
-    feature_shift_table(unsw_df, cic_df, CROSS_DATASET_COMMON_FEATURES, seed=config["project"]["seed"]).to_csv(
-        metrics_dir / "cross_dataset_feature_shift.csv", index=False)
-    logger.info(f"Saved cross-dataset results to {out_path} (+ cross_dataset_feature_shift.csv)")
-    return cross_df
-
-
 def run_all(config: dict, feature_sets: dict) -> dict[str, pd.DataFrame]:
     splits = load_split_data(config)
     config, feature_sets = choose_pool(config, feature_sets, splits.train.columns)
@@ -267,19 +231,16 @@ def run_all(config: dict, feature_sets: dict) -> dict[str, pd.DataFrame]:
     if splits.summary is not None:
         splits.summary.to_csv(metrics_dir / tagged(config, config["experiments"]["split_summary_csv"]))
 
-    logger.info("Step 1/4: training the experiment grid (feature sets x closed/open-set)")
+    logger.info("Step 1/3: training the experiment grid (feature sets x closed/open-set)")
     experiment_df = run_experiment_grid(config, feature_sets, splits)
 
-    logger.info("Step 2/4: random-feature-set baseline")
+    logger.info("Step 2/3: random-feature-set baseline")
     baseline_df = run_random_baseline(config, feature_sets, splits, experiment_df)
 
-    logger.info("Step 3/4: explanation stability study")
+    logger.info("Step 3/3: explanation stability study")
     stability_df = run_explanation_stability(config, feature_sets, splits)
 
-    logger.info("Step 4/4: cross-dataset generalization study")
-    cross_dataset_df = run_cross_dataset(config)
-    results = {"experiments": experiment_df, "baselines": baseline_df,
-               "stability": stability_df, "cross_dataset": cross_dataset_df}
+    results = {"experiments": experiment_df, "baselines": baseline_df, "stability": stability_df}
     if config["experiments"]["run_nonredundant"]:
         logger.info("Extra: experiment grid with the redundancy-aware ranking")
         results["nonredundant"] = run_nonredundant_grid(config, feature_sets, splits)
@@ -303,7 +264,6 @@ def main() -> None:
     plots_dir = generate_all_plots(
         model_folder(config), resolve_path(config["paths"]["results_dir"]), scheme=get_label_scheme(config)[0],
         experiment_df=results["experiments"], stability_df=results["stability"],
-        cross_dataset_df=results["cross_dataset"],
     )
 
     logger.info(f"All experiments complete. See {get_metrics_dir(config)} for CSV outputs, "

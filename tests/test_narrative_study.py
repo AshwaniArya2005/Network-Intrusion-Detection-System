@@ -5,17 +5,16 @@ import pytest
 
 from pipelines import run_narrative_study as rns
 from src.utils.config_loader import load_config, load_feature_sets
+from tests.cic_fixture import write_raw_cic
 
 
 @pytest.fixture
-def config(tmp_path):
-    cfg = load_config()
-    cfg["paths"].update(unsw_train=str(tmp_path / "m1.csv"), unsw_test=str(tmp_path / "m2.csv"), cic_file=str(tmp_path / "m3.csv"), models_dir=str(tmp_path / "models"),
-                        results_dir=str(tmp_path / "results"), feature_ranking=str(tmp_path / "ranking_{source}.csv"))
-    cfg["data"]["synthetic_fallback_rows"] = 4000
+def config(cic_run_base, tmp_path):
+    cfg = cic_run_base
+    # a 4x larger synthetic set: the class reference interpolates a quantile grid, so classes of ~50 flows differ from the strict percentile the audit recomputes by up to 2.5 points (the real classes have 600+)
+    cfg["paths"]["cic_improved_dir"] = str(write_raw_cic(tmp_path / "big", scale=4))
     cfg["model"]["params"] = {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}
     cfg["tier_study"].update(block_size=100, buffer=20)
-    cfg["feature_selection"]["pool"] = "base"
     return cfg
 
 
@@ -29,11 +28,11 @@ def test_allocation_sample_uses_the_named_sizes_and_the_class_default():
 
 def test_group_masks_by_hand():
     true = np.array(["Normal", "Normal", "Normal", "Normal", "Attack", "Attack"])
-    fine = np.array(["Normal", "Normal", "Normal", "Normal", "Fuzzers", "Exploits"])
-    pred = np.array(["Normal", "Fuzzers", "Exploits", "Normal", "Fuzzers", "Fuzzers"])
+    fine = np.array(["Normal", "Normal", "Normal", "Normal", "Portscan", "DDoS"])
+    pred = np.array(["Normal", "Portscan", "Portscan", "Normal", "Portscan", "Portscan"])     # the sink (most common wrong call of a Normal flow) is Portscan
     m = rns.group_masks(true, fine, pred, "Normal")
     assert m["TN"].tolist() == [True, False, False, True, False, False] and m["FP-attack"].tolist() == [False, True, True, False, False, False]
-    assert m["FP-Fuzzers"].tolist() == [False, True, False, False, False, False] and m["TP-Fuzzers"].tolist() == [False, False, False, False, True, False]
+    assert m["FP-Portscan"].tolist() == [False, True, True, False, False, False] and m["TP-Portscan"].tolist() == [False, False, False, False, True, False]
 
 
 def test_atypicality_and_auroc_by_hand():

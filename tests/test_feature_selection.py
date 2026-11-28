@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src.data_loader import make_synthetic_unsw
+from tests.legacy_frame import legacy_frame
 from src.feature_selection import compute_feature_ranking, redundancy_reorder
 
 
@@ -10,7 +10,7 @@ def test_categorical_feature_that_determines_the_target_ranks_first():
     """proto/service/state are label-encoded integers; estimated as continuous their MI is
     meaninglessly low (they ranked 26th-28th on real data). They must be treated as discrete."""
     rng = np.random.default_rng(0)
-    df = make_synthetic_unsw(n_rows=3000, seed=4)
+    df = legacy_frame(3000, seed=4)
     codes = rng.permutation(12)  # codes whose integer order carries no information
     df["service"] = [f"svc{c}" for c in rng.integers(0, 12, len(df))]
     df["attack_cat"] = [f"c{codes[int(s[3:])] % 4}" for s in df["service"]]
@@ -38,6 +38,6 @@ def test_mutual_info_is_told_which_features_are_discrete(monkeypatch):
         return real(X, y, discrete_features=discrete_features, random_state=random_state)
 
     monkeypatch.setattr(fs, "mutual_info_classif", spy)
-    df = make_synthetic_unsw(n_rows=500, seed=1)
+    df = legacy_frame(500, seed=1)
     compute_feature_ranking(df, ["rate", "proto", "service", "dur", "state"], "attack_cat")
     assert list(seen["mask"]) == [False, True, True, False, True]

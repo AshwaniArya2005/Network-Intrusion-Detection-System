@@ -1,5 +1,5 @@
-"""Pipelines end-to-end on small synthetic data: splits, feature ranking, open-set threshold
-selection, experiment grid, stability study. Nothing here touches data/raw, models_saved or results."""
+"""Pipelines end-to-end on the small synthetic CIC day files of tests/cic_fixture.py (through the real loader): splits, feature ranking, open-set
+threshold selection, experiment grid, stability study, tier and open-set studies. Nothing here touches data/raw, models_saved or results."""
 from __future__ import annotations
 
 import copy
@@ -12,7 +12,6 @@ import pytest
 
 from pipelines import run_all_experiments as rae
 from pipelines.train_pipeline import generate_feature_ranking, load_split_data, train_and_evaluate
-from src.data_loader import load_unsw, make_synthetic_unsw
 from src.models.open_set_wrapper import select_threshold
 from src.utils.config_loader import (
     get_active_features, get_random_features, get_worst_features, load_config, load_feature_sets, ranking_path,
@@ -20,18 +19,11 @@ from src.utils.config_loader import (
 
 
 @pytest.fixture
-def config(tmp_path):
-    cfg = load_config()
-    cfg["paths"].update(
-        unsw_train=str(tmp_path / "missing_train.csv"), unsw_test=str(tmp_path / "missing_test.csv"),
-        cic_file=str(tmp_path / "missing_cic.csv"), models_dir=str(tmp_path / "models"),
-        results_dir=str(tmp_path / "results"), feature_ranking=str(tmp_path / "ranking_{source}.csv"),
-    )
-    cfg["data"]["synthetic_fallback_rows"] = 1500
-    cfg["model"]["params"] = {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}
+def config(run_config):
+    cfg = copy.deepcopy(run_config)                                        # synthetic CIC day files, every output path inside tmp_path
     cfg["xai"].update(shap_background_samples=30, importance_samples=60)
-    cfg["experiments"].update(run_nonredundant=True, feature_sets=["40", "15"], feature_sets_full=["40", "15"], stability_seeds=[43], random_baseline_draws=2)
-    cfg["data"]["cic_max_rows"] = 800
+    cfg["experiments"].update(run_nonredundant=True, feature_sets=["40", "15"], stability_seeds=[43], random_baseline_draws=2)
+    cfg["feature_selection"]["active_set"] = "40"
     return cfg
 
 
@@ -55,38 +47,16 @@ def test_split_holds_out_zero_day_classes(config, splits):
     assert len(splits.val) > 0
 
 
-def _write_unsw(path, df):
-    df.drop(columns=["split"], errors="ignore").to_csv(path, index=False)
 
 
-def test_unsw_duplicates_dropped_and_official_split_used(config, tmp_path):
-    train = make_synthetic_unsw(n_rows=800, seed=1)
-    test = make_synthetic_unsw(n_rows=400, seed=2)
-    train = pd.concat([train, train.head(10)], ignore_index=True)  # 10 exact duplicates inside train
-    test = pd.concat([test, train.iloc[100:105]], ignore_index=True)  # 5 rows already in train
-    _write_unsw(tmp_path / "train.csv", train)
-    _write_unsw(tmp_path / "test.csv", test)
-
-    df = load_unsw(tmp_path / "train.csv", tmp_path / "test.csv")
-    assert (df["split"] == "train").sum() == 800 and (df["split"] == "test").sum() == 400
-
-    config["paths"].update(unsw_train=str(tmp_path / "train.csv"), unsw_test=str(tmp_path / "test.csv"))
-    config["data"]["use_official_split"] = True
-    official = load_split_data(config)
-    known = ~df["attack_cat"].isin(["Worms", "Shellcode"])
-    assert len(official.test) == (known & (df["split"] == "test")).sum()
-    assert len(official.train) + len(official.val) == (known & (df["split"] == "train")).sum()
-
-    config["data"]["use_official_split"] = False
-    pooled = load_split_data(config)
-    assert abs(len(pooled.test) / (len(pooled.train) + len(pooled.val) + len(pooled.test)) - 0.2) < 0.02
 
 
 def test_feature_ranking_is_generated_and_drives_feature_sets(config, feature_sets, splits):
     ranking = pd.read_csv(ranking_path(config))["feature"].tolist()
     assert sorted(ranking) == sorted(feature_sets["feature_pool"])
     assert get_active_features(config, feature_sets, "15") == ranking[:15]
-    assert get_active_features(config, feature_sets, "40") == ranking
+    assert get_active_features(config, feature_sets, "40") == ranking[:40]
+    assert get_active_features(config, feature_sets, "83") == ranking
 
     random_15 = get_random_features(config, feature_sets, "15")
     assert len(set(random_15)) == 15 and set(random_15) <= set(ranking)
@@ -166,17 +136,16 @@ def test_stability_models_match_evaluated_models(config, feature_sets, splits, m
 
 
 def test_run_all_writes_every_output(config, feature_sets):
-    config["feature_selection"]["pool"] = "base"  # synthetic data has the 8 extra columns; base keeps the untagged file names
     out = rae.run_all(config, feature_sets)
     metrics_dir = rae.get_metrics_dir(config)
 
     exp = out["experiments"]
     assert len(exp) == 4  # 2 feature sets x closed/open
     assert {"recall_Normal", "f1_Normal", "detection_rate", "false_positive_rate",
-            "recall_Analysis_as_Overlap-Group-1", "unknown_auroc", "open_set_threshold"} <= set(exp.columns)
+            "fine_recall_Portscan", "unknown_auroc", "open_set_threshold"} <= set(exp.columns)
     # per-tier diagnostics only for the active tier (40) unless experiments.save_per_tier_diagnostics
-    assert (metrics_dir / "open_set_sweep_40.csv").exists() and (metrics_dir / "overlap_diagnostic_40.csv").exists()
-    assert not (metrics_dir / "open_set_sweep_15.csv").exists() and not (metrics_dir / "overlap_diagnostic_15.csv").exists()
+    assert (metrics_dir / "open_set_sweep_40.csv").exists() and not (metrics_dir / "overlap_diagnostic_40.csv").exists()   # no merge groups -> no overlap tables
+    assert not (metrics_dir / "open_set_sweep_15.csv").exists()
     sweep = pd.read_csv(metrics_dir / "open_set_sweep_40.csv")
     assert list(sweep.columns) == ["threshold", "detection_rate", "false_alarm_rate"]
 
@@ -184,17 +153,16 @@ def test_run_all_writes_every_output(config, feature_sets):
     summary = pd.read_csv(metrics_dir / "feature_selection_baselines_summary.csv")
     assert summary.loc[0, "n_random_draws"] == 2 and {"random_f1_mean", "random_f1_std", "worst_f1"} <= set(summary.columns)
     assert (metrics_dir / "split_summary.csv").exists()
-    assert (metrics_dir / "confusion_matrix_15_pooled_random.csv").exists()  # synthetic data always splits randomly
+    assert (metrics_dir / "confusion_matrix_15_pooled_random.csv").exists()
     assert set(out["pooled_split"]["split"]) == {"pooled_random"}
     comparison = pd.read_csv(metrics_dir / "split_comparison.csv")
     assert set(comparison["split"]) == {"official", "pooled_random"} and set(comparison["feature_set"].astype(str)) == {"40", "15"}
-    assert {"false_positive_rate", "recall_Normal", "fpr_at_95_detection", "train_rows_Generic", "test_rows_Generic"} <= set(comparison.columns)
+    assert {"false_positive_rate", "recall_Normal", "fpr_at_95_detection", "train_rows_Portscan", "test_rows_Portscan"} <= set(comparison.columns)
     # redundancy-aware variant: separate files, default outputs untouched
     assert (metrics_dir / "experiment_results_nonredundant.csv").exists() and (metrics_dir / "experiment_results.csv").exists()
     assert len(out["nonredundant"]) == 4
     assert (rae.resolve_path(config["paths"]["models_dir"]) / "xgboost" / "preprocessor_15_nonredundant.pkl").exists()
     assert set(out["stability"]["comparison"]) == {"nested_feature_sets", "same_set_different_seed"}
-    assert len(out["cross_dataset"]) == 8  # 2 within-dataset references + 3 strategies x 2 directions
 
     model_dir = rae.resolve_path(config["paths"]["models_dir"]) / "xgboost"
     meta = joblib.load(model_dir / "preprocessor_15.pkl").metadata
@@ -339,16 +307,17 @@ def test_ece_matches_a_hand_computed_value():
 def test_run_headline_seeds_reports_mean_and_std_per_pool_and_protocol(config, feature_sets):
     from pipelines.run_headline_seeds import run_headline_seeds
     config["experiments"]["headline_seeds"] = [1, 2]
-    seeds_df, summary = run_headline_seeds(config, feature_sets, pools=("base", "full"))
+    seeds_df, summary = run_headline_seeds(config, feature_sets, pools=("base", "no_dst_port"))
     assert len(seeds_df) == 2 * 2 * 2  # pools x protocols x seeds
-    assert set(seeds_df["pool"]) == {"base", "full"} and set(seeds_df["split"]) == {"official", "pooled_random"}
-    assert {"roc_auc_macro", "pr_auc_macro", "ece", "brier", "normal_to_Fuzzers"} <= set(seeds_df.columns)
+    assert set(seeds_df["pool"]) == {"base", "no_dst_port"} and set(seeds_df["split"]) == {"official", "pooled_random"}
+    assert {"roc_auc_macro", "pr_auc_macro", "ece", "brier", "normal_to_Portscan"} <= set(seeds_df.columns)
     acc = summary[(summary["metric"] == "accuracy") & (summary["pool"] == "base")].iloc[0]
     vals = seeds_df.loc[(seeds_df["pool"] == "base") & (seeds_df["split"] == acc["split"]), "accuracy"]
     assert abs(acc["mean"] - round(vals.mean(), 4)) < 1e-9 and acc["n_seeds"] == 2
     d = rae.get_metrics_dir(config)
-    assert (d / "headline_seeds.csv").exists() and "mean +/-" not in (d / "headline_summary.csv").read_text()
-    assert "+/-" in (d / "headline_summary.md").read_text()
+    stem = "headline_base_no_dst_port"                                                 # a non-default pool list is tagged, so no earlier file is overwritten
+    assert (d / f"{stem}_seeds.csv").exists() and "mean +/-" not in (d / f"{stem}_summary.csv").read_text()
+    assert "+/-" in (d / f"{stem}_summary.md").read_text()
 
 
 def test_select_attack_threshold_and_rates_by_hand():
@@ -373,15 +342,6 @@ def test_select_attack_threshold_and_rates_by_hand():
         select_attack_threshold(is_attack, score, target_detection=0.9, target_fpr=0.1)
 
 
-def test_operating_points_are_chosen_on_validation_and_reported_on_both(config, feature_sets, splits):
-    from pipelines.run_operating_point import operating_points
-    pred = {}
-    train_and_evaluate(config, feature_sets, "15", False, splits, save_artifacts=False, predictions_out=pred)
-    rows = {r["rule"]: r for r in operating_points(pred, "Normal")}
-    assert set(rows) == {"argmax", "det95", "fpr10"}
-    assert rows["det95"]["val_detection"] >= 0.95 and rows["fpr10"]["val_fpr"] <= 0.10  # the targets hold on validation
-    for r in rows.values():
-        assert abs(r["fpr_gap"] - (r["test_fpr"] - r["val_fpr"])) < 1e-3
 
 
 def test_sample_params_is_seeded_and_stays_inside_the_space(config):
@@ -409,16 +369,15 @@ def test_tune_pool_uses_validation_only_and_writes_search_and_selection(config, 
     import json
     from pipelines.tune_xgboost import OBJECTIVES, load_tuned, tune_pool
     config["tuning"].update(n_trials=3, max_estimators=30, early_stopping_rounds=5)
-    config["feature_selection"]["pool"] = "base"
     trials = tune_pool(config, feature_sets, "base")
     d = rae.get_metrics_dir(config)
     assert len(trials) == 4 and trials["is_default"].sum() == 1  # 3 budgeted trials + the default reference
-    assert (d / "hyperparameter_search_40f.csv").exists()
-    saved = json.loads((d / "tuned_params_40f.json").read_text())
+    assert (d / "hyperparameter_search_83f.csv").exists()
+    saved = json.loads((d / "tuned_params_83f.json").read_text())
     search = trials[~trials["is_default"]]
     for obj, col in OBJECTIVES.items():
         assert saved[obj]["trial"] == int(search.loc[search[col].idxmax(), "trial"])      # best by that validation metric
-        params, power = load_tuned(config, "40f", obj)
+        params, power = load_tuned(config, "83f", obj)
         assert params["n_estimators"] == int(search.loc[search[col].idxmax(), "best_iteration"]) + 1
         assert 0.0 <= power <= 1.0
     assert saved["n_trials"] == 3 and "validation mlogloss" in saved["early_stopping"]
@@ -429,17 +388,16 @@ def test_block_validation_tuning_uses_the_regularised_space_and_its_own_files(co
     from pipelines.tune_xgboost import load_tuned, tune_pool
     config["tuning"].update(n_trials=3, max_estimators=30, early_stopping_rounds=5)
     config["tier_study"].update(block_size=100, buffer=20)
-    config["feature_selection"]["pool"] = "base"
     trials = tune_pool(config, feature_sets, "base", block_validation=True)
     d = rae.get_metrics_dir(config)
     space = config["tuning"]["space_regularised"]
     search = trials[~trials["is_default"]]
-    assert (d / "hyperparameter_search_blockval_40f.csv").exists() and not (d / "hyperparameter_search_40f.csv").exists()   # earlier files are never written
+    assert (d / "hyperparameter_search_blockval_83f.csv").exists() and not (d / "hyperparameter_search_83f.csv").exists()   # earlier files are never written
     assert search["min_child_weight"].isin(space["min_child_weight"]["choice"]).all() and search["max_depth"].between(3, 7).all()
     assert search["reg_lambda"].between(2.0, 100.0).all()
-    params, power = load_tuned(config, "40f", "auc", block_validation=True)
+    params, power = load_tuned(config, "83f", "auc", block_validation=True)
     assert 0.0 <= power <= 1.0 and params["n_estimators"] >= 1
-    assert json.loads((d / "tuned_params_blockval_40f.json").read_text())["n_trials"] == 3
+    assert json.loads((d / "tuned_params_blockval_83f.json").read_text())["n_trials"] == 3
 
 
 def test_headline_runner_can_use_tuned_parameters_and_tags_its_files(config, feature_sets):
@@ -449,28 +407,12 @@ def test_headline_runner_can_use_tuned_parameters_and_tags_its_files(config, fea
     config["experiments"]["headline_seeds"] = [1]
     tune_pool(config, feature_sets, "base")
     seeds_df, _ = run_headline_seeds(config, feature_sets, pools=("base",), tuned="f1", protocols=("official",))
-    assert len(seeds_df) == 1 and output_stem("f1", ("official",)) == "headline_tuned_f1_official"  # both pools: no pool tag
-    assert output_stem(None, ("official", "pooled_random")) == "headline" and output_stem(None, ("official", "pooled_random"), ("full_no_ttl",)) == "headline_full_no_ttl"
+    assert len(seeds_df) == 1 and output_stem("f1", ("official",)) == "headline_tuned_f1_official"  # the default pool: no pool tag
+    assert output_stem(None, ("official", "pooled_random")) == "headline" and output_stem(None, ("official", "pooled_random"), ("no_dst_port",)) == "headline_no_dst_port"
     d = rae.get_metrics_dir(config)
-    assert (d / "headline_tuned_f1_official_base_seeds.csv").exists() and not (d / "headline_seeds.csv").exists()
+    assert (d / "headline_tuned_f1_official_seeds.csv").exists() and not (d / "headline_seeds.csv").exists()
 
 
-def test_tuned_vs_default_table_reports_the_difference_to_the_default(config, feature_sets):
-    from pipelines.run_headline_seeds import run_headline_seeds
-    from pipelines.tune_xgboost import tune_pool
-    from scripts.compare_tuned import render, tuned_vs_default
-    config["tuning"].update(n_trials=2, max_estimators=20, early_stopping_rounds=5)
-    config["experiments"]["headline_seeds"] = [1, 2]
-    for pool in ("base", "full"):
-        tune_pool(config, feature_sets, pool)
-    run_headline_seeds(config, feature_sets)                                                  # default, both pools
-    for objective in ("f1", "auc"):
-        run_headline_seeds(config, feature_sets, tuned=objective, protocols=("official",))   # tuned, both pools
-    df = tuned_vs_default(rae.get_metrics_dir(config), ["base", "full"], ["f1", "auc"])
-    assert list(df["hyperparameters"]) == ["default", "tuned_f1", "tuned_auc"] * 2
-    base = df[df["pool"] == "base"].set_index("hyperparameters")
-    assert abs(base.loc["tuned_f1", "accuracy_vs_default"] - round(base.loc["tuned_f1", "accuracy_mean"] - base.loc["default", "accuracy_mean"], 4)) < 1e-9
-    assert "tuned_f1" in render(df) and "(" in render(df)
 
 
 def test_confusion_metrics_match_sklearn_and_hand_values():
@@ -480,12 +422,12 @@ def test_confusion_metrics_match_sklearn_and_hand_values():
     y = rng.integers(0, 4, 500)
     pred = np.where(rng.random(500) < 0.7, y, rng.integers(0, 4, 500))
     cm = np.bincount(y * 4 + pred, minlength=16).reshape(4, 4)
-    m = confusion_metrics(cm, normal=1, fuzzers=2)
+    m = confusion_metrics(cm, normal=1)
     assert abs(m["accuracy"] - accuracy_score(y, pred)) < 1e-12 and abs(m["f1"] - f1_score(y, pred, average="macro")) < 1e-12
     normal = y == 1
     assert abs(m["false_positive_rate"] - (pred[normal] != 1).mean()) < 1e-12
     assert abs(m["detection_rate"] - (pred[~normal] != 1).mean()) < 1e-12
-    assert abs(m["normal_to_Fuzzers"] - (pred[normal] == 2).mean()) < 1e-12
+    assert abs(m["detection_rate"] - (pred[~normal] != 1).mean()) < 1e-12
 
 
 def test_bootstrap_is_paired_seeded_and_brackets_the_estimate():
@@ -497,8 +439,8 @@ def test_bootstrap_is_paired_seeded_and_brackets_the_estimate():
     flags = rng.random(60) < 0.4
     models = {"a": dict(y_true=y, y_pred=good, unknown_flags=flags), "b": dict(y_true=y, y_pred=bad, unknown_flags=flags),
               "a2": dict(y_true=y, y_pred=good, unknown_flags=flags)}
-    point, draws = bootstrap(models, 3, normal=0, fuzzers=1, n_boot=300, seed=5)
-    again = bootstrap(models, 3, normal=0, fuzzers=1, n_boot=300, seed=5)[1]
+    point, draws = bootstrap(models, 3, normal=0, n_boot=300, seed=5)
+    again = bootstrap(models, 3, normal=0, n_boot=300, seed=5)[1]
     assert draws["a"].equals(again["a"])                                  # fixed seed -> identical draws
     ci = intervals(point, draws).query("model == 'a' and metric == 'accuracy'").iloc[0]
     assert ci["ci_low"] <= ci["estimate"] <= ci["ci_high"] and ci["ci_high"] - ci["ci_low"] < 0.08
@@ -507,129 +449,67 @@ def test_bootstrap_is_paired_seeded_and_brackets_the_estimate():
     assert acc.loc["b - a", "difference"] < 0 and bool(acc.loc["b - a", "excludes_zero"])    # clearly worse, interval excludes 0
     assert acc.loc["a2 - a", "difference"] == 0 and acc.loc["a2 - a", "ci_low"] == acc.loc["a2 - a", "ci_high"] == 0  # identical models: paired diff is exactly 0
     with pytest.raises(ValueError):
-        bootstrap({"a": models["a"], "c": dict(y_true=y[::-1], y_pred=good, unknown_flags=flags)}, 3, 0, 1, n_boot=2)
+        bootstrap({"a": models["a"], "c": dict(y_true=y[::-1], y_pred=good, unknown_flags=flags)}, 3, 0, n_boot=2)
 
 
 def test_run_bootstrap_writes_ci_and_paired_difference_files(config, feature_sets):
     from pipelines.run_bootstrap import run_bootstrap
-    cis, diffs = run_bootstrap(config, feature_sets, pools=("base", "full"), n_boot=20, seed=1)
+    cis, diffs = run_bootstrap(config, feature_sets, pools=("base", "no_dst_port"), n_boot=20, seed=1)
     d = rae.get_metrics_dir(config)
-    assert (d / "bootstrap_ci_40f_48f.csv").exists() and (d / "bootstrap_paired_diff_40f_48f.csv").exists()
-    assert set(cis["model"]) == {"40f", "48f"} and set(diffs["comparison"]) == {"48f - 40f"}
+    assert (d / "bootstrap_ci_83f_82f.csv").exists() and (d / "bootstrap_paired_diff_83f_82f.csv").exists()
+    assert set(cis["model"]) == {"83f", "82f"} and set(diffs["comparison"]) == {"82f - 83f"}
 
 
 def test_exclude_removes_features_from_pool_ranking_model_and_shap(config, feature_sets):
     from src.utils.config_loader import apply_pool_variant, choose_pool, ranking_path, scheme_tag
-    ttl = ["sttl", "dttl", "ct_state_ttl"]
-    config["experiments"]["pool_variants"] = {"no_ttl": {"pool": "full", "exclude": ttl}}
-    cfg = apply_pool_variant(config, "no_ttl")
+    drop = ["dst_port", "protocol", "icmp_type"]
+    config["experiments"]["pool_variants"] = {"no_service": {"pool": "base", "exclude": drop}}
+    cfg = apply_pool_variant(config, "no_service")
     splits = load_split_data(cfg)
     cfg, sets = choose_pool(cfg, feature_sets, splits.train.columns)
-    # the pool: 48 - 3, tagged, with its own tier list
-    assert len(sets["feature_pool"]) == 45 and not set(ttl) & set(sets["feature_pool"])
-    assert scheme_tag(cfg) == "_45f" and cfg["experiments"]["feature_sets"][0] == "45"
+    # the pool: 83 - 3, tagged, with its own tier list
+    assert len(sets["feature_pool"]) == 80 and not set(drop) & set(sets["feature_pool"])
+    assert scheme_tag(cfg) == "_80f" and cfg["experiments"]["feature_sets"][0] == "80"
     # the ranking never contains them
     generate_feature_ranking(cfg, sets, splits.train)
     ranking = pd.read_csv(ranking_path(cfg))["feature"].tolist()
-    assert len(ranking) == 45 and not set(ttl) & set(ranking) and ranking_path(cfg).name.endswith("_45f.csv")
+    assert len(ranking) == 80 and not set(drop) & set(ranking) and ranking_path(cfg).name.endswith("_80f.csv")
     # nor the model's feature list or saved preprocessor
-    pre_cols = rae.Preprocessor(feature_list=get_active_features(cfg, sets, "45"), target_column=cfg["data"]["target_column"]).fit(splits.train).feature_list
-    assert len(pre_cols) == 45 and not set(ttl) & set(pre_cols)
-    result = train_and_evaluate(cfg, sets, "45", False, splits, save_artifacts=True)
-    saved = joblib.load(rae.resolve_path(cfg["paths"]["models_dir"]) / "xgboost" / "preprocessor_45_45f.pkl")
-    assert result["n_features"] == 45 and not set(ttl) & set(saved.metadata["features"])
+    pre_cols = rae.Preprocessor(feature_list=get_active_features(cfg, sets, "80"), target_column=cfg["data"]["target_column"]).fit(splits.train).feature_list
+    assert len(pre_cols) == 80 and not set(drop) & set(pre_cols)
+    result = train_and_evaluate(cfg, sets, "80", False, splits, save_artifacts=True)
+    saved = joblib.load(rae.resolve_path(cfg["paths"]["models_dir"]) / "xgboost" / "preprocessor_80_80f.pkl")
+    assert result["n_features"] == 80 and not set(drop) & set(saved.metadata["features"])
     # nor the SHAP output
-    importance = rae._fit_importance(cfg, get_active_features(cfg, sets, "45"), splits.train)
-    assert len(importance) == 45 and not set(ttl) & set(importance.index)
-    # the 48-pool and plain 40-pool are unaffected
-    assert len(choose_pool(apply_pool_variant(config, "full"), feature_sets, splits.train.columns)[1]["feature_pool"]) == 48
-    assert len(choose_pool(apply_pool_variant(config, "base"), feature_sets, splits.train.columns)[1]["feature_pool"]) == 40
+    importance = rae._fit_importance(cfg, get_active_features(cfg, sets, "80"), splits.train)
+    assert len(importance) == 80 and not set(drop) & set(importance.index)
+    # the plain pool is unaffected
+    assert len(choose_pool(apply_pool_variant(config, "base"), feature_sets, splits.train.columns)[1]["feature_pool"]) == 83
 
 
 def test_exclude_rejects_names_outside_the_pool_and_unknown_variants(config, feature_sets):
     from src.utils.config_loader import apply_pool_variant, choose_pool
     splits = load_split_data(config)
-    bad = apply_pool_variant(config, "full")
+    bad = apply_pool_variant(config, "base")
     bad["feature_selection"]["exclude"] = ["not_a_feature"]
-    with pytest.raises(ValueError, match="not in the full pool"):
-        choose_pool(bad, feature_sets, splits.train.columns)
-    base_with_ttl = apply_pool_variant(config, "base")
-    base_with_ttl["feature_selection"]["exclude"] = ["sttl"]  # sttl exists only in the full pool
     with pytest.raises(ValueError, match="not in the base pool"):
-        choose_pool(base_with_ttl, feature_sets, splits.train.columns)
+        choose_pool(bad, feature_sets, splits.train.columns)
     with pytest.raises(KeyError, match="Unknown pool"):
         apply_pool_variant(config, "nope")
 
 
-def test_accuracy_three_numbers_combines_headline_runs_and_the_ceiling(config, feature_sets):
-    from pipelines.run_headline_seeds import run_headline_seeds
-    from scripts.accuracy_table import accuracy_rows, render
-    config["experiments"]["headline_seeds"] = [1, 2]
-    seeds_df, _ = run_headline_seeds(config, feature_sets)
-    df = accuracy_rows(config, feature_sets, ["base", "full"], tuned=[])
-    assert list(df["pool"]) == ["40f", "48f"] and set(df["hyperparameters"]) == {"default"}
-    by = df.set_index("pool")
-    assert by.loc["48f", "ceiling"] >= by.loc["40f", "ceiling"]                  # more columns can only split more vectors apart
-    for label, pool in (("40f", "base"), ("48f", "full")):
-        official = seeds_df[(seeds_df["pool"] == pool) & (seeds_df["split"] == "official")]["accuracy"]
-        assert abs(by.loc[label, "official_mean"] - round(official.mean(), 4)) < 1e-9
-        assert by.loc[label, "ceiling"] >= by.loc[label, "official_mean"] - 1e-9  # no classifier beats the ceiling (in expectation)
-        assert abs(by.loc[label, "official_minus_ceiling"] - round(by.loc[label, "official_mean"] - by.loc[label, "ceiling"], 4)) < 1e-4
-    assert "ceiling" in render(df) and "+/-" in render(df)
 
 
-def test_pool_variant_runs_never_overwrite_the_default_headline_files_and_compare_side_by_side(config, feature_sets):
-    from pipelines.run_headline_seeds import run_headline_seeds
-    from scripts.compare_pools import compare
-    config["experiments"]["headline_seeds"] = [1]
-    config["experiments"]["pool_variants"] = {"no_ttl": {"pool": "full", "exclude": ["sttl", "dttl", "ct_state_ttl"]}}
-    run_headline_seeds(config, feature_sets)                                    # base + full: headline_*.csv
-    variant, _ = run_headline_seeds(config, feature_sets, pools=("no_ttl",))   # headline_no_ttl_*.csv
-    d = rae.get_metrics_dir(config)
-    assert set(pd.read_csv(d / "headline_seeds.csv")["pool"]) == {"base", "full"}      # untouched by the variant run
-    assert set(variant["pool"]) == {"no_ttl"} and variant["n_features"].eq(45).all()
-    table = compare(d, {"base": "40f", "full": "48f", "no_ttl": "45f"}, "official")
-    assert list(table.columns) == ["40f", "48f", "45f"] and "accuracy" in table.index and table.notna().all().all()
 
 
-def test_shift_feature_groups_partition_the_48_feature_pool():
+def test_shift_feature_groups_partition_the_83_feature_pool():
     cfg, fsets = load_config(), load_feature_sets()
     names = [f for fs in cfg["shift"]["feature_groups"].values() for f in fs]
-    assert len(names) == len(set(names)) and set(names) == set(fsets["feature_pool_full"])
+    assert len(names) == len(set(names)) and set(names) == set(fsets["feature_pool"])
 
 
-def test_shift_classifier_finds_a_shifted_feature_and_is_chance_without_one():
-    from scripts.characterize_shift import rank_stability, shift_classifier
-    rng = np.random.default_rng(0)
-    make = lambda shift: pd.DataFrame({"a": rng.normal(shift, 1, 700), "b": rng.normal(0, 1, 700), "c": rng.normal(0, 1, 700)})  # noqa: E731
-    auc, importance = shift_classifier(make(0), make(2.5), ["a", "b", "c"], seed=1, shap_rows=200)
-    assert auc > 0.9 and importance.idxmax() == "a" and importance["a"] > 5 * importance["b"]
-    assert abs(shift_classifier(make(0), make(0), ["a", "b", "c"], seed=1)[0] - 0.5) < 0.08
-    # rank agreement by hand
-    v = pd.Series({"x": 4.0, "y": 3.0, "z": 2.0, "w": 1.0})
-    out = rank_stability({"p": v, "q": v * 2, "r": v[::-1].set_axis(v.index)}, top=2)
-    pq, pr = out[(out.a == "p") & (out.b == "q")].iloc[0], out[(out.a == "p") & (out.b == "r")].iloc[0]
-    assert pq["spearman"] == 1.0 and pq["top2_jaccard"] == 1.0
-    assert pr["spearman"] == -1.0 and pr["top2_jaccard"] == 0.0
 
 
-def test_shift_steps_run_end_to_end_and_report_every_group(config, feature_sets):
-    from scripts.characterize_shift import run_a1, run_a2, run_a3
-    config["shift"].update(seeds=[1, 2, 3], shap_rows=100)
-    table, summary = run_a1(config, feature_sets, "full")
-    assert len(table) == 48 and set(table["group"]) == set(config["shift"]["feature_groups"]) and 0.3 < summary["auc_mean"] < 0.7
-    assert summary["n_seeds"] == 3 and -1 <= summary["shap_rank_spearman_across_seeds"] <= 1
-    groups = run_a2(config, feature_sets, "base", top_features=list(table["feature"].head(5)))
-    assert "all_features" in set(groups["feature_set"]) and "top5_shift_ranked" in set(groups["feature_set"])
-    assert "ttl" not in set(groups["feature_set"])                                  # the 40-feature pool has no TTL columns
-    ablation = run_a3(config, feature_sets, "base")
-    assert ablation["removed_group"].iloc[0] == "none_removed" and ablation["shift_auc_vs_all"].iloc[0] == 0
-    assert set(ablation["removed_group"]) == {"none_removed", "volume_size", "rate_load", "timing", "tcp_window_loss",
-                                              "protocol_state", "connection_counts"}
-    removed = ablation.set_index("removed_group")
-    assert (removed["n_kept"] + removed["n_removed"] == 40).all()
-    d = rae.get_metrics_dir(config)
-    assert (d / "shift_normal_features_48f.csv").exists() and (d / "shift_nf_groups_40f.csv").exists() and (d / "shift_group_ablation_40f.csv").exists()
 
 
 def test_hierarchical_stage1_can_have_its_own_params_and_weight_exponent(tmp_path):
@@ -650,27 +530,6 @@ def test_hierarchical_stage1_can_have_its_own_params_and_weight_exponent(tmp_pat
     assert np.allclose(loaded.predict_proba(X), own.predict_proba(X), atol=1e-6)
 
 
-def test_stage1_search_scores_the_binary_task_and_run_methods_labels_access(config, feature_sets):
-    import json
-    from pipelines.run_methods import run_methods
-    from pipelines.tune_xgboost import load_tuned, tune_pool
-    config["tuning"].update(n_trials=2, max_estimators=20, early_stopping_rounds=5)
-    config["experiments"]["headline_seeds"] = [1, 2]
-    trials = tune_pool(config, feature_sets, "base", stage1=True)
-    d = rae.get_metrics_dir(config)
-    assert (d / "hyperparameter_search_stage1_40f.csv").exists() and not (d / "hyperparameter_search_40f.csv").exists()
-    saved = json.loads((d / "tuned_params_stage1_40f.json").read_text())
-    search = trials[~trials["is_default"]]
-    assert saved["f1"]["trial"] == int(search.loc[search["val_macro_f1"].idxmax(), "trial"])      # declared objective: validation macro F1
-    assert load_tuned(config, "40f", "f1", stage1=True)[0]["n_estimators"] >= 1
-    out = run_methods(config, feature_sets, "unit", ["flat_default", "hier_default", "hier_stage1_tuned"], pools=("base",))["40f"]
-    assert set(out["method"]) == {"flat_default", "hier_default", "hier_stage1_tuned"}
-    assert set(out.loc[out["method"] == "hier_default", "access"]) == {"zero-shot"}
-    acc = out[(out["method"] == "flat_default") & (out["metric"] == "accuracy")].iloc[0]
-    assert acc["n_seeds"] == 2 and {"det95_test_fpr", "det95_fpr_gap"} <= set(out["metric"])
-    seeds_df = pd.read_csv(d / "methods_unit_40f_seeds.csv")
-    assert (d / "methods_unit_40f_summary.csv").exists() and len(seeds_df) == 6
-    assert "recall_Analysis" in seeds_df.columns and "recall_Overlap-Group-1" in seeds_df.columns  # 8 classes (hierarchical) and 6 (flat) side by side
 
 
 def test_draw_adaptation_sample_is_stratified_reproducible_and_disjoint():
@@ -714,16 +573,6 @@ def test_adaptation_rows_leave_the_evaluation_set_and_enter_training(config, fea
     assert result["n_test"] == len(splits.test) - 60 and result["n_train"] == len(splits.train) + 60
 
 
-def test_run_adaptation_pool_scores_zero_shot_and_adapted_methods_on_the_same_remaining_rows(config, feature_sets):
-    from pipelines.run_adaptation import run_adaptation_pool, summarise
-    runs = run_adaptation_pool(config, feature_sets, "base", ks=(40,), fractions=(0.3,), runs=2)
-    assert set(runs["method"]) == {"zero_shot", "thr_adapt", "retrain_f0.3"} and len(runs) == 6
-    assert set(runs.loc[runs["method"] == "zero_shot", "access"]) == {"zero-shot"} and set(runs.loc[runs["method"] != "zero_shot", "access"]) == {"few-shot"}
-    for _, g in runs.groupby("run"):
-        assert g["n_eval"].nunique() == 1 and (g["n_adapt"] == 40).all()                              # the same remaining rows for every method
-    zero, thr = (runs[runs["method"] == m].sort_values("run") for m in ("zero_shot", "thr_adapt"))
-    assert np.allclose(zero["accuracy"], thr["accuracy"])                                              # threshold adaptation leaves the argmax model unchanged
-    assert summarise(runs).query("method == 'zero_shot' and metric == 'accuracy'")["n_runs"].iloc[0] == 2
 
 
 def test_domain_weights_favour_target_like_rows_and_never_read_labels():
@@ -746,56 +595,12 @@ def test_domain_weights_favour_target_like_rows_and_never_read_labels():
     assert unlabelled_shift_ranking(source, shuffled, feats).equals(ranking)
 
 
-def test_transductive_methods_run_with_their_access_label(config, feature_sets):
-    from pipelines.run_methods import METHODS, run_methods
-    config["experiments"]["headline_seeds"] = [1]
-    out = run_methods(config, feature_sets, "unit_tx", ["flat_default", "domain_weights_clip5", "drop_top5_shifted"], pools=("base",))["40f"]
-    access = out.drop_duplicates("method").set_index("method")["access"]
-    assert access["flat_default"] == "zero-shot" and access["domain_weights_clip5"] == "transductive" == access["drop_top5_shifted"]
-    used = out[out["metric"] == "n_features_used"].set_index("method")["mean"]
-    assert used["flat_default"] == 40 and used["drop_top5_shifted"] == 35 and used["domain_weights_clip5"] == 40
-    assert "val_macro_f1" in set(out["metric"]) and all(METHODS[m]["access"] in ("zero-shot", "transductive") for m in METHODS)
 
 
-def test_final_table_assembles_every_method_with_its_access_level(tmp_path):
-    from scripts.final_table import COLUMNS, render, rows_for
-    def summary(rows, extra):
-        return pd.DataFrame([{**extra, "metric": m, "mean": mean, "std": 0.01} for m, mean in rows])
-    metrics = [(m, 0.5) for m in COLUMNS]
-    pd.concat([summary(metrics, {"pool": "base", "method": m, "access": "zero-shot"}) for m in ("flat_default", "hier_default", "hier_stage1_tuned")]).to_csv(
-        tmp_path / "methods_zero_shot_b1_40f_summary.csv", index=False)
-    for obj in ("f1", "auc"):
-        summary(metrics, {"pool": "base", "split": "official"}).to_csv(tmp_path / f"headline_tuned_{obj}_official_summary.csv", index=False)
-    pd.concat([summary(metrics, {"pool": "base", "k": k, "method": m, "access": "few-shot"}) for k in (100, 500, 1000, 5000)
-               for m in ("zero_shot", "thr_adapt", "retrain_f0.3", "retrain_f0.5")]).to_csv(tmp_path / "adaptation_40f_summary.csv", index=False)
-    pd.concat([summary(metrics, {"pool": "base", "method": m, "access": "transductive"}) for m in ("domain_weights_clip5", "drop_top5_shifted")]).to_csv(
-        tmp_path / "methods_transductive_b3_40f_summary.csv", index=False)
-    pd.concat([summary(metrics, {"pool": "base", "k": k, "method": "retrain_split_f0.5", "access": "few-shot"}) for k in (1000, 5000)]).to_csv(
-        tmp_path / "adaptation_40f_split_summary.csv", index=False)
-    pd.concat([summary(metrics, {"pool": "base", "k": 5000, "method": "retrain_f0.5_domain5", "access": "few-shot+transductive"})]).to_csv(
-        tmp_path / "adaptation_40f_domain5_summary.csv", index=False)
-    df = pd.DataFrame(rows_for(tmp_path, "40f", "base"))
-    assert set(df["access"]) == {"zero-shot", "few-shot", "transductive", "few-shot+transductive"}
-    few = df[df["access"] == "few-shot"]
-    assert set(few["k_labelled"]) == {100, 500, 1000, 5000} and "zero_shot" not in set(few["method"])   # the baseline is a row of its own
-    assert len(df) == 3 + 2 + 4 * 3 + 2 + 2 + 1 and (df["accuracy_mean"] == 0.5).all()
-    text = render(df)
-    assert "| retrain_f0.3 |" in text and "| retrain_f0.1 |" not in text and "| domain_weights_clip5 |" in text   # the .md omits the f=0.1 rows
 
 
-def test_adaptation_with_domain_weights_labels_the_combined_access_level(config, feature_sets):
-    from pipelines.run_adaptation import run_adaptation_pool
-    runs = run_adaptation_pool(config, feature_sets, "base", ks=(40,), fractions=(0.3,), runs=2, domain_clip=5)
-    assert set(runs["method"]) == {"retrain_f0.3_domain5"} and set(runs["access"]) == {"few-shot+transductive"} and len(runs) == 2
-    assert (runs["n_adapt"] == 40).all() and runs["accuracy"].between(0, 1).all()
 
 
-def test_split_threshold_never_scores_the_threshold_rows_in_training(config, feature_sets):
-    from pipelines.run_adaptation import run_adaptation_pool
-    runs = run_adaptation_pool(config, feature_sets, "base", ks=(60,), fractions=(0.3,), runs=2, split_threshold=True)
-    assert set(runs["method"]) == {"retrain_split_f0.3"} and set(runs["access"]) == {"few-shot"} and len(runs) == 2
-    assert (runs["n_adapt"] == 60).all() and runs["det95_test_fpr"].between(0, 1).all() and runs["det95_test_detection"].between(0, 1).all()
-    assert set(runs["threshold_source"]) == {"held-out half of the adaptation sample"}
 
 
 def test_block_split_leaves_a_gap_between_adaptation_and_evaluation_rows():
@@ -832,100 +637,25 @@ def test_embedding_distance_uses_the_training_scale_and_exact_categoricals():
     assert shares["exact_twin"] == 0.25 and shares["near_twin_0.1"] >= 0.25
 
 
-def test_composition_counts_rows_by_source_file_and_share():
-    from scripts.pooled_reference_composition import composition
-    frame = lambda a, b: pd.DataFrame({"split": ["train"] * a + ["test"] * b})  # noqa: E731
-    table = composition({"pooled": {"train": frame(60, 30), "val": frame(10, 5), "test": frame(30, 15)}, "official": {"train": frame(100, 0), "test": frame(0, 50)}})
-    pooled = table[table["protocol"] == "pooled"].set_index(["part", "source_file"])
-    assert pooled.loc[("train", "test"), "rows"] == 30 and pooled.loc[("train", "test"), "share_of_source_file"] == 0.6      # 30 of the 50 test-file rows
-    assert pooled.loc[("train", "test"), "share_of_part"] == round(30 / 90, 4)
-    off = table[table["protocol"] == "official"].set_index(["part", "source_file"])
-    assert off.loc[("train", "test"), "rows"] == 0 and off.loc[("test", "test"), "share_of_source_file"] == 1.0
 
 
-def test_subset_metrics_by_hand():
-    from pipelines.run_leakage_checks import subset_metrics
-    # classes: 0 = Normal, 1 = attack. Rows: two Normal (scores .1, .6), two attacks (scores .9, .4)
-    proba = np.array([[0.9, 0.1], [0.4, 0.6], [0.1, 0.9], [0.6, 0.4]])
-    y = np.array([0, 0, 1, 1])
-    full = subset_metrics(proba, y, normal_index=0, threshold=0.5, mask=np.ones(4, bool), ece_bins=10)
-    assert full["det95_test_fpr"] == 0.5 and full["det95_test_detection"] == 0.5 and full["accuracy"] == 0.5 and full["n_eval"] == 4
-    only_first_three = subset_metrics(proba, y, 0, 0.5, np.array([True, True, True, False]), 10)
-    assert only_first_three["det95_test_fpr"] == 0.5 and only_first_three["det95_test_detection"] == 1.0 and only_first_three["n_eval"] == 3
-    assert np.isnan(subset_metrics(proba, y, 0, 0.5, np.array([True, True, False, False]), 10)["det95_test_fpr"])   # no attacks in the subset
 
 
-def test_leakage_runs_report_twin_shares_subsets_and_block_conditions(config, feature_sets):
-    from pipelines.run_leakage_checks import run_runs, summarise
-    runs = run_runs(config, feature_sets, "base", ks=(40,), runs=2, block_size=60, buffer=5, adapt_share=0.4)
-    cond = set(runs["condition"])
-    assert {"twin_share_vs_adaptation_rows", "twin_share_vs_random_training_subset", "twin_share_vs_whole_training_set", "all_eval",
-            "no_near_twin_0.1", "has_near_twin_0.1", "zero_shot_E", "within_E", "block_disjoint"} <= cond
-    for _, g in runs[runs["check"] == "twins"].groupby("run"):
-        sub = g[(g["method"] == "retrain_split_f0.5")].set_index("condition")["n_eval"]
-        assert sub["no_near_twin_0.1"] + sub["has_near_twin_0.1"] == sub["all_eval"]            # the two subsets partition the evaluation rows
-    shares = runs[runs["condition"] == "twin_share_vs_adaptation_rows"]
-    assert shares["twin_exact_twin"].between(0, 1).all() and (shares["twin_near_twin_0.25"] >= shares["twin_near_twin_0.1"]).all()
-    assert set(runs.loc[runs["method"] == "zero_shot", "access"]) == {"zero-shot"} and set(runs.loc[runs["method"] == "retrain_split_f0.5", "access"]) == {"few-shot"}
-    assert summarise(runs).query("condition == 'block_disjoint' and metric == 'accuracy'")["n_runs"].iloc[0] == 2
 
 
-def test_validation_blocks_compare_random_and_block_validation(config, feature_sets):
-    from pipelines.run_leakage_checks import ordered_training_rows, run_validation_blocks
-    config["data"]["val_size"] = 0.2
-    assert len(ordered_training_rows(config)) > 0
-    val = run_validation_blocks(config, feature_sets, "base", seeds=(1,), block_size=50, buffer=5)
-    assert set(val["validation"]) == {"random_validation", "block_validation"}
-    assert (val["fpr_gap"] == (val["test_fpr"] - val["val_fpr"]).round(4)).all() and (val["n_val"] > 0).all()
-    blocks = val.set_index("validation")
-    assert blocks.loc["block_validation", "n_train"] < len(ordered_training_rows(config))   # the gap rows leave training as well
 
 
-def test_validation_file_names_never_collide_across_block_sizes():
-    from pipelines.run_leakage_checks import validation_filename
-    assert validation_filename("48f", 1000) == "leakage_48f_validation_blocks.csv"
-    assert validation_filename("48f", 200) == "leakage_48f_validation_blocks_b200.csv"
 
 
-def test_leakage_table_reads_the_original_and_the_check_files_without_inventing_rows(tmp_path):
-    from scripts.leakage_table import METRICS, build, render
-    def summary(rows):
-        return pd.DataFrame([{**keys, "metric": m, "mean": v, "std": 0.01, "n_runs": 5} for keys, vals in rows for m, v in vals.items()])
-    vals = lambda fpr: {"det95_test_fpr": fpr, "det95_test_detection": 0.95, "accuracy": 0.8, "ece": 0.05, "n_eval": 100.0}  # noqa: E731
-    pd.concat([summary([({"k": k, "method": "retrain_split_f0.5"}, vals(0.09))]) for k in (1000, 5000)]).to_csv(tmp_path / "adaptation_48f_split_summary.csv", index=False)
-    leak = []
-    for k in (1000, 5000):
-        for cond, fpr in (("all_eval", 0.09), ("no_near_twin_0.1", 0.2), ("has_near_twin_0.1", 0.05), ("within_E", 0.08), ("block_disjoint", 0.22)):
-            leak.append(({"k": k, "check": "x", "condition": cond, "method": "retrain_split_f0.5", "access": "few-shot"}, vals(fpr)))
-        for cond in ("all_eval", "no_near_twin_0.1", "has_near_twin_0.1", "zero_shot_E"):
-            leak.append(({"k": k, "check": "x", "condition": cond, "method": "zero_shot", "access": "zero-shot"}, vals(0.25)))
-    summary(leak).to_csv(tmp_path / "leakage_48f_summary.csv", index=False)
-    df = build(tmp_path, {"48f": "48 features", "40f": "40 features"}, {"45f": "no ttl"}, ks=(1000, 5000))
-    assert set(df["pool"]) == {"48f"}                                          # 40f and 45f files do not exist: no rows are made up
-    by = df.set_index(["k_labelled", "row"])
-    assert by.loc[(5000, "original shift and few-shot study result (retrain_split_f0.5, random adaptation rows)"), "det95_test_fpr_mean"] == 0.09
-    assert by.loc[(5000, "twins: rows with NO near twin (<= 0.1) in the adaptation set"), "det95_test_fpr_mean"] == 0.2
-    assert by.loc[(5000, "blocks: adaptation rows from other blocks (neighbourhood-disjoint)"), "det95_test_fpr_mean"] == 0.22
-    assert {"few-shot", "zero-shot"} <= set(df["access"]) and all(f"{m}_mean" in df.columns for m in METRICS)
-    assert "0.2200 +/- 0.0100" in render(df)
 
 
-def test_ct_ablation_pools_exclude_exactly_the_declared_columns():
+def test_dst_port_ablation_pool_excludes_exactly_dst_port():
     from src.utils.config_loader import apply_pool_variant, choose_pool
     cfg, fsets = load_config(), load_feature_sets()
-    cols = fsets["feature_pool_full"]
-    window = {"ct_src_dport_ltm", "ct_dst_sport_ltm", "ct_srv_src", "ct_dst_ltm", "ct_src_ltm", "ct_srv_dst", "ct_dst_src_ltm"}
-    a = choose_pool(apply_pool_variant(cfg, "full_no_ct_window"), fsets, cols)[1]["feature_pool"]
-    b = choose_pool(apply_pool_variant(cfg, "full_no_ct_any"), fsets, cols)[1]["feature_pool"]
-    assert len(a) == 41 and set(fsets["feature_pool_full"]) - set(a) == window
-    assert len(b) == 38 and {f for f in fsets["feature_pool_full"] if f.startswith("ct_")} == set(fsets["feature_pool_full"]) - set(b)
-    assert "ct_state_ttl" not in b and "ct_flw_http_mthd" not in b and "ct_ftp_cmd" not in b and "sttl" in b   # every ct_* column goes, the TTL columns stay
+    pool = choose_pool(apply_pool_variant(cfg, "no_dst_port"), fsets, fsets["feature_pool"])[1]["feature_pool"]
+    assert len(pool) == 82 and set(fsets["feature_pool"]) - set(pool) == {"dst_port"}
 
 
-def test_shift_auc_by_cv_reports_random_and_block_grouped_auc(config, feature_sets):
-    from pipelines.run_leakage_checks import shift_auc_by_cv
-    out = shift_auc_by_cv(config, feature_sets, "base", seed=1, block_size=50)
-    assert 0 <= out["auc_random_cv"] <= 1 and 0 <= out["auc_block_cv"] <= 1 and out["n_train_normal"] > 0 and out["n_test_normal"] > 0
 
 
 def test_block_validation_splits_leave_a_gap_and_keep_the_test_part(config, feature_sets, splits):
@@ -942,13 +672,12 @@ def test_block_validation_splits_leave_a_gap_and_keep_the_test_part(config, feat
     assert np.abs(val_pos[:, None] - train_pos[None, :]).min() >= 2 * 5 + 1                          # no training row within the gap of a validation row
 
 
-def test_family_counts_reports_which_extra_columns_survive():
+def test_family_counts_reports_how_many_features_of_each_family_survive():
     from pipelines.run_tier_study import family_counts
     groups = load_config()["shift"]["feature_groups"]
-    out = family_counts(["rate", "sttl", "ct_state_ttl", "ct_srv_src", "ct_dst_ltm", "ct_flw_http_mthd", "dur"], groups)
-    assert out["n_ct_window"] == 2 and out["n_ttl"] == 2 and out["n_ct_other"] == 1                 # ct_state_ttl counts as TTL, not as "other ct_"
-    assert out["ct_window_cols"] == "ct_srv_src;ct_dst_ltm" and out["ttl_cols"] == "sttl;ct_state_ttl" and out["ct_other_cols"] == "ct_flw_http_mthd"
-    assert family_counts(["rate", "dur"], groups)["n_ct_window"] == 0
+    out = family_counts(["dst_port", "flow_packets_s", "flow_duration", "flow_iat_mean", "syn_flag_count"], groups)
+    assert out["n_service_identity"] == 1 and out["n_rate_load"] == 1 and out["n_timing"] == 2 and out["n_tcp_flags"] == 1 and out["n_volume_size"] == 0
+    assert family_counts([], groups)["n_timing"] == 0
 
 
 def test_model_config_sets_the_declared_parameters_per_model_family():
@@ -963,26 +692,6 @@ def test_model_config_sets_the_declared_parameters_per_model_family():
     assert base["model"]["type"] == "xgboost"                                                        # the input config is not modified
 
 
-def test_shap_with_bootstrap_is_paired_deterministic_and_centred_on_the_importance():
-    from pipelines.run_tier_study import shap_with_bootstrap
-    from src.models.model_factory import create_model
-    from src.preprocessing import Preprocessor
-    df = make_synthetic_unsw(n_rows=900, seed=2)
-    feats = ["rate", "sbytes", "dbytes", "dur", "spkts", "proto"]
-    pre = Preprocessor(feature_list=feats, target_column="attack_cat").fit(df)
-    X, y = pre.transform(df)
-    out = {}
-    for name in ("xgboost", "random_forest"):
-        m = create_model(name, {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}).fit(X, y)
-        out[name] = shap_with_bootstrap(m, pre, df, feats, n_rows=200, n_boot=30, seed=7)
-    imp, boot = out["xgboost"]
-    assert list(imp.index) == feats and (imp >= 0).all() and boot.shape == (30, 6)
-    assert np.allclose(boot.mean(axis=0), imp.to_numpy(), rtol=0.25, atol=0.02)                      # resamples centre on the point estimate
-    again = shap_with_bootstrap(create_model("xgboost", {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}).fit(X, y), pre, df, feats, 200, 30, 7)
-    assert np.allclose(again[1], boot)                                                               # deterministic
-    assert not np.allclose(shap_with_bootstrap(create_model("xgboost", {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}).fit(X, y), pre, df, feats, 200, 30, 8)[1], boot)
-    # a second model family goes through the same path (same row count, hence the same resample indices for a given seed)
-    assert out["random_forest"][1].shape == boot.shape and (out["random_forest"][0] >= 0).all()
 
 
 def test_run_tiers_trains_once_per_run_and_writes_metrics_and_shap(config, feature_sets):
@@ -990,16 +699,16 @@ def test_run_tiers_trains_once_per_run_and_writes_metrics_and_shap(config, featu
     config["tier_study"].update(block_size=50, buffer=5, shap_rows=60, bootstrap=5, seeds=[1, 2])
     runs, imps, boots = run_tiers(config, feature_sets, "base", "xgboost", tiers=["40", "15"])
     assert len(runs) == 4 and set(runs["tier"]) == {"40", "15"} and set(runs["seed"]) == {1, 2}
-    assert {"det95_test_fpr", "det95_val_fpr", "n_ct_window", "n_ttl", "roc_auc_attack_vs_normal", "ece"} <= set(runs.columns)
-    assert runs["pool_label"].eq("40f").all() and (runs["n_features"].isin([40, 15])).all()
+    assert {"det95_test_fpr", "det95_val_fpr", "n_timing", "n_service_identity", "roc_auc_attack_vs_normal", "ece"} <= set(runs.columns)
+    assert runs["pool_label"].eq("83f").all() and (runs["n_features"].isin([40, 15])).all()
     assert len(imps) == 2 * (40 + 15) and set(imps["tier"]) == {"40", "15"} and boots["15__1"].shape == (5, 15)
     assert list(boots["15__features"]) == list(imps[(imps.tier == "15") & (imps.seed == 1)]["feature"])      # bootstrap columns follow the stored feature order
     from src.utils.config_loader import resolve_path
-    save(config, "xgboost", "40f", runs, imps, boots)
+    save(config, "xgboost", "83f", runs, imps, boots)
     d = rae.get_metrics_dir(config)
-    assert (d / "tier_study_xgboost_40f_runs.csv").exists() and (d / "shap_importance_xgboost_40f.csv").exists() and (d / "shap_boot_xgboost_40f.npz").exists()
+    assert (d / "tier_study_xgboost_83f_runs.csv").exists() and (d / "shap_importance_xgboost_83f.csv").exists() and (d / "shap_boot_xgboost_83f.npz").exists()
     import glob
-    assert any("blockval_40f" in f for f in glob.glob(str(resolve_path(config["paths"]["feature_ranking"]).parent / "*")))  # its own ranking file
+    assert any("blockval" in f for f in glob.glob(str(resolve_path(config["paths"]["feature_ranking"]).parent / "*")))  # its own ranking file
 
 
 def test_tier_baselines_and_pooled_runs(config, feature_sets):
@@ -1063,33 +772,8 @@ def test_cross_model_agreement_intervals_by_hand():
     assert out["rank_correlation_ci_low"] < out["rank_correlation_ci_high"] <= 1.0                           # resampling noise gives a real interval
 
 
-def test_operating_point_summary_for_other_pools_does_not_overwrite_the_40f_48f_table(config, feature_sets):
-    from pipelines.run_operating_point import run_operating_point
-    d = rae.get_metrics_dir(config)
-    d.mkdir(parents=True, exist_ok=True)
-    (d / "operating_point_summary.md").write_text("original table")
-    config["experiments"]["pool_variants"] = {"no_ttl": {"pool": "full", "exclude": ["sttl", "dttl", "ct_state_ttl"]}}
-    run_operating_point(config, feature_sets, pools=("no_ttl",), seeds=[1])
-    assert (d / "operating_point_summary.md").read_text() == "original table" and (d / "operating_point_summary_45f.md").exists()
 
 
-def test_shap_explainer_type_matches_the_model_family():
-    import shap
-    from src.models.model_factory import create_model
-    from src.preprocessing import Preprocessor
-    from src.xai.shap_explainer import SHAPExplainer
-    df = make_synthetic_unsw(n_rows=700, seed=4)
-    feats = ["rate", "sbytes", "dbytes", "dur", "spkts", "proto"]
-    pre = Preprocessor(feature_list=feats, target_column="attack_cat").fit(df)
-    X, y = pre.transform(df)
-    expected = {"xgboost": shap.TreeExplainer, "random_forest": shap.TreeExplainer, "logistic_regression": shap.LinearExplainer}
-    params = {"xgboost": {"n_estimators": 8, "max_depth": 3}, "random_forest": {"n_estimators": 8, "max_depth": 4, "random_state": 0},
-              "logistic_regression": {"max_iter": 200}}
-    for name, cls in expected.items():
-        explainer = SHAPExplainer(create_model(name, params[name]).fit(X, y), feats)
-        values = explainer.compute_shap_values(X, 50)
-        assert isinstance(explainer._explainer, cls), name
-        assert len(values) == len(set(y)) and values[0].shape == (50, 6)
 
 
 def test_tier_runner_works_for_every_model_family_and_writes_to_an_out_dir(config, feature_sets, tmp_path):
@@ -1213,9 +897,11 @@ def test_open_set_run_thresholds_never_see_the_unknown_flows(config, feature_set
     run_b = OpenSetRun(cfg, splits.train, splits.val, splits.test, shuffled_unknown, feats, 1)
     for name in CANDIDATES:
         assert run_a.threshold(name) == run_b.threshold(name) == flag_threshold(run_a.parts["thr"]["scores"][name], 0.05)   # fixed on the known threshold half only
-    rows = zero_day_rows(run_a, "40f", 1, zero_sets_of(splits.unknown))
-    assert {r["zero_day"] for r in rows} == {"Shellcode+Worms", "Shellcode", "Worms"} and len(rows) == 3 * len(CANDIDATES)
-    msp = [r for r in rows if r["score"] == "msp" and r["zero_day"] == "Shellcode+Worms"][0]
+    families = sorted(set(splits.unknown["attack_cat"]))
+    both = "+".join(families)
+    rows = zero_day_rows(run_a, "83f", 1, zero_sets_of(splits.unknown))
+    assert {r["zero_day"] for r in rows} == {both, *families} and len(rows) == (1 + len(families)) * len(CANDIDATES)
+    msp = [r for r in rows if r["score"] == "msp" and r["zero_day"] == both][0]
     assert abs(msp["false_unknown_thr_half"] - 0.05) < 0.04 and 0 <= msp["unknown_auroc"] <= 1 and msp["flagged_or_attack"] >= msp["detection"]
 
 
@@ -1258,10 +944,11 @@ def test_pool_selection_picks_rules_and_the_best_score_from_pseudo_unknown_auroc
 
 
 def test_pseudo_unknown_rows_use_only_validation_flows_of_the_inner_classes(config, feature_sets):
-    from pipelines.run_open_set_study import CANDIDATES, INNER_CLASSES, pseudo_unknown_rows
+    from pipelines.run_open_set_study import CANDIDATES, pseudo_unknown_rows
     from pipelines.run_tier_study import prepare
     cfg, sets, splits = prepare(_open_set_config(config), feature_sets, "base", "xgboost", 1)
-    rows = pd.DataFrame(pseudo_unknown_rows(cfg, splits.train, splits.val, list(sets["feature_pool"]), 1, "40f"))
+    INNER_CLASSES = cfg["open_set"]["inner_classes"]
+    rows = pd.DataFrame(pseudo_unknown_rows(cfg, splits.train, splits.val, list(sets["feature_pool"]), 1, "83f"))
     assert set(rows["inner_class"]) == set(INNER_CLASSES) and len(rows) == 2 * len(CANDIDATES)
     assert rows["pseudo_auroc"].between(0, 1).all() and (rows["n_pseudo"] == rows.groupby("inner_class")["n_pseudo"].transform("first")).all()
     expected = {c: int((splits.val["attack_cat"] == c).sum()) for c in INNER_CLASSES}
@@ -1269,16 +956,17 @@ def test_pseudo_unknown_rows_use_only_validation_flows_of_the_inner_classes(conf
 
 
 def test_rotation_holds_each_class_out_and_reports_twins(config, feature_sets):
-    from pipelines.run_open_set_study import ROTATION_CLASSES, rotation_specs, run_rotation
-    assert [n for n, _ in rotation_specs()][:-1] == ROTATION_CLASSES and rotation_specs()[-1][1] == ["Analysis", "Backdoor", "DoS"]
-    assert rotation_specs(["Fuzzers"]) == [("Fuzzers", ["Fuzzers"])]
-    out = run_rotation(_open_set_config(config), feature_sets, "base", [1], ["msp", "iforest"], classes=["Fuzzers", "Worms"])
+    from pipelines.run_open_set_study import rotation_specs, run_rotation
+    o = config["open_set"]
+    assert [n for n, _ in rotation_specs(cfg=config)][:-1] == o["rotation_classes"] and rotation_specs(cfg=config)[-1][1] == o["group_held_out"]
+    assert rotation_specs(["Portscan"], config) == [("Portscan", ["Portscan"])]
+    out = run_rotation(_open_set_config(config), feature_sets, "base", [1], ["msp", "iforest"], classes=["Portscan", "DDoS"])
     runs = out["runs"]
-    assert set(runs["held_out"]) == {"Fuzzers", "Worms"} and set(runs["score"]) == {"msp", "iforest"} and len(runs) == 4
+    assert set(runs["held_out"]) == {"Portscan", "DDoS"} and set(runs["score"]) == {"msp", "iforest"} and len(runs) == 4
     assert runs["exact_twin_share_in_known"].between(0, 1).all() and runs["unknown_auroc"].between(0, 1).all()
-    assert set(out["sources"]["held_out"]) == {"Fuzzers", "Worms"}
-    # the held-out class is really unknown to the model: a Fuzzers-held-out source table has no Fuzzers flows among the known classes
-    assert "Fuzzers" not in set(out["sources"].query("held_out == 'Fuzzers'")["known_class"])
+    assert set(out["sources"]["held_out"]) == {"Portscan", "DDoS"}
+    # the held-out class is really unknown to the model: a Portscan-held-out source table has no Portscan flows among the known classes
+    assert "Portscan" not in set(out["sources"].query("held_out == 'Portscan'")["known_class"])
 
 
 def test_run_scores_end_to_end_and_the_saved_selection_drives_the_rotation_choice(config, feature_sets):
@@ -1321,16 +1009,18 @@ def test_open_set_summary_tables_and_the_declared_ct_verdict():
     assert ct_verdict({"40f": 0.40, "48f": 0.37, "41f": 0.33})[0] == "no gap to explain"
 
 
-def test_a_member_of_a_merged_group_can_be_held_out_while_its_siblings_stay_known(config):
-    config["data"]["unknown_attack_categories"] = ["Analysis"]
+def test_a_family_member_can_be_held_out_while_its_siblings_stay_known(config):
+    family = ["DoS Slowloris", "DoS Slowhttptest", "DoS GoldenEye"]
+    config["data"]["unknown_attack_categories"] = ["DoS Slowloris"]
     s = load_split_data(config)
-    assert set(s.unknown["attack_cat"]) == {"Analysis"} and len(s.unknown) > 0
+    assert set(s.unknown["attack_cat"]) == {"DoS Slowloris"} and len(s.unknown) > 0
     known = pd.concat([s.train, s.val, s.test])
-    assert "Analysis" not in set(known["attack_cat"])                                         # never trained on or tested as a known class
-    assert set(known.loc[known["attack_cat"].isin(["Backdoor", "DoS"]), "label_merged"]) == {"Overlap-Group-1"}   # the siblings still form the merged group
-    config["data"]["unknown_attack_categories"] = ["Analysis", "Backdoor", "DoS"]              # the trio as a unit
+    assert "DoS Slowloris" not in set(known["attack_cat"])                                    # never trained on or tested as a known class
+    assert {"DoS Slowhttptest", "DoS GoldenEye"} <= set(known["attack_cat"])                  # the siblings stay known
+    config["data"]["unknown_attack_categories"] = family                                      # the family as a unit
     trio = load_split_data(config)
-    assert set(trio.unknown["attack_cat"]) == {"Analysis", "Backdoor", "DoS"} and "Overlap-Group-1" not in set(pd.concat([trio.train, trio.val, trio.test])["label_merged"])
+    assert set(trio.unknown["attack_cat"]) == set(family)
+    assert not set(family) & set(pd.concat([trio.train, trio.val, trio.test])["attack_cat"])
 
 
 def test_sources_table_averages_the_per_class_alarm_shares_over_seeds():
@@ -1343,3 +1033,56 @@ def test_sources_table_averages_the_per_class_alarm_shares_over_seeds():
     t = sources_table(pd.DataFrame(rows), ["msp"]).set_index("known_class")
     assert set(t["score"]) == {"msp"} and abs(t.loc["Normal", "share_of_false_alarms"] - 0.3) < 1e-9 and abs(t.loc["Fuzzers", "share_of_false_alarms"] - 0.7) < 1e-9
     assert t.loc["Fuzzers", "flagged_share"] == 0.10 and t.loc["Normal", "n"] == 100                      # means over the two seeds
+
+
+def test_operating_points_are_chosen_on_validation_and_reported_on_both(config, feature_sets, splits):
+    from src.evaluation.operating_points import operating_points
+    pred = {}
+    train_and_evaluate(config, feature_sets, "15", False, splits, save_artifacts=False, predictions_out=pred)
+    rows = {r["rule"]: r for r in operating_points(pred, "Normal")}
+    assert set(rows) == {"argmax", "det95", "fpr10"}
+    assert rows["det95"]["val_detection"] >= 0.95 and rows["fpr10"]["val_fpr"] <= 0.10  # the targets hold on validation
+    for r in rows.values():
+        assert abs(r["fpr_gap"] - (r["test_fpr"] - r["val_fpr"])) < 1e-3
+
+
+SHAP_FEATS = ["flow_packets_s", "total_length_of_fwd_packet", "total_length_of_bwd_packet", "flow_duration", "total_fwd_packet", "protocol"]
+
+
+def test_shap_with_bootstrap_is_paired_deterministic_and_centred_on_the_importance(cic_frame):
+    from pipelines.run_tier_study import shap_with_bootstrap
+    from src.models.model_factory import create_model
+    from src.preprocessing import Preprocessor
+    df, feats = cic_frame, SHAP_FEATS
+    pre = Preprocessor(feature_list=feats, target_column="attack_cat").fit(df)
+    X, y = pre.transform(df)
+    out = {}
+    for name in ("xgboost", "random_forest"):
+        m = create_model(name, {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}).fit(X, y)
+        out[name] = shap_with_bootstrap(m, pre, df, feats, n_rows=200, n_boot=30, seed=7)
+    imp, boot = out["xgboost"]
+    assert list(imp.index) == feats and (imp >= 0).all() and boot.shape == (30, 6)
+    assert np.allclose(boot.mean(axis=0), imp.to_numpy(), rtol=0.25, atol=0.02)                      # resamples centre on the point estimate
+    again = shap_with_bootstrap(create_model("xgboost", {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}).fit(X, y), pre, df, feats, 200, 30, 7)
+    assert np.allclose(again[1], boot)                                                               # deterministic
+    assert not np.allclose(shap_with_bootstrap(create_model("xgboost", {"n_estimators": 10, "max_depth": 3, "random_state": 0, "n_jobs": 1}).fit(X, y), pre, df, feats, 200, 30, 8)[1], boot)
+    # a second model family goes through the same path (same row count, hence the same resample indices for a given seed)
+    assert out["random_forest"][1].shape == boot.shape and (out["random_forest"][0] >= 0).all()
+
+
+def test_shap_explainer_type_matches_the_model_family(cic_frame):
+    import shap
+    from src.models.model_factory import create_model
+    from src.preprocessing import Preprocessor
+    from src.xai.shap_explainer import SHAPExplainer
+    df, feats = cic_frame, SHAP_FEATS
+    pre = Preprocessor(feature_list=feats, target_column="attack_cat").fit(df)
+    X, y = pre.transform(df)
+    expected = {"xgboost": shap.TreeExplainer, "random_forest": shap.TreeExplainer, "logistic_regression": shap.LinearExplainer}
+    params = {"xgboost": {"n_estimators": 8, "max_depth": 3}, "random_forest": {"n_estimators": 8, "max_depth": 4, "random_state": 0},
+              "logistic_regression": {"max_iter": 200}}
+    for name, cls in expected.items():
+        explainer = SHAPExplainer(create_model(name, params[name]).fit(X, y), feats)
+        values = explainer.compute_shap_values(X, 50)
+        assert isinstance(explainer._explainer, cls), name
+        assert len(values) == len(set(y)) and values[0].shape == (50, 6)

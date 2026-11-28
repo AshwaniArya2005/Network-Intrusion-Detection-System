@@ -53,7 +53,7 @@ src/          data loading, preprocessing, models, feature selection, XAI, evalu
 pipelines/    one script per experiment (train, feature-reduction study, error analysis, ...)
 scripts/      reports, verification and bookkeeping tools
 dashboard/    FastAPI backend and React frontend (not yet verified on the new model)
-tests/        pytest suite (being migrated to the new dataset; not green yet)
+tests/        pytest suite on a small synthetic CIC fixture (290 tests, ~1.5 min)
 results/      metrics and figures; the frozen baseline is protected by a SHA-256 manifest
 handoff/      teammate handoff package (documents, environment lock, checksums, feature lists)
 data/raw/     datasets (git-ignored; see handoff/data/DATASETS.md)

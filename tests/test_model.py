@@ -1,17 +1,16 @@
 import numpy as np
 import pytest
 
-from src.data_loader import make_synthetic_unsw
 from src.models.model_factory import create_model
 from src.models.open_set_wrapper import OpenSetWrapper
 from src.preprocessing import Preprocessor
 
-FEATURES = ["sttl", "dttl", "rate", "sbytes", "dbytes", "proto", "service", "state"]
+FEATURES = ["dst_port", "protocol", "flow_duration", "total_fwd_packet", "flow_packets_s", "packet_length_std", "syn_flag_count", "down_up_ratio"]
 
 
 @pytest.fixture
-def xy():
-    df = make_synthetic_unsw(n_rows=200, seed=2)
+def xy(cic_frame):
+    df = cic_frame.sample(300, random_state=2)
     pre = Preprocessor(feature_list=FEATURES).fit(df)
     return pre.transform(df)
 

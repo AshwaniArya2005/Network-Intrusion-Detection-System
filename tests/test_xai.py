@@ -1,19 +1,20 @@
 import pandas as pd
 import pytest
 
-from src.data_loader import make_synthetic_unsw
 from src.models.model_factory import create_model
 from src.preprocessing import Preprocessor
 from src.xai.explanation_stability import compare_importances, run_stability_study
 from src.xai.narrative_generator import NarrativeGenerator
 from src.xai.shap_explainer import SHAPExplainer
+from tests.legacy_frame import legacy_frame
 
-FEATURES = ["sttl", "dttl", "rate", "sbytes", "dbytes", "proto", "service", "state"]
+FEATURES = ["dst_port", "protocol", "flow_duration", "total_fwd_packet", "flow_packets_s", "packet_length_std", "syn_flag_count", "down_up_ratio"]
+LEGACY_FEATURES = ["sttl", "dttl", "rate", "sbytes", "dbytes", "proto", "service", "state"]   # categorical proto / service / state (UNSW format)
 
 
 @pytest.fixture
-def fitted():
-    df = make_synthetic_unsw(n_rows=150, seed=3)
+def fitted(cic_frame):
+    df = cic_frame.sample(300, random_state=3)
     pre = Preprocessor(feature_list=FEATURES).fit(df)
     X, y = pre.transform(df)
     model = create_model("xgboost", {"random_state": 42, "n_estimators": 30})
@@ -87,10 +88,12 @@ def test_narrative_generator_categorical_feature_uses_category_not_magnitude(fit
     Before the fix, a categorical top-SHAP-feature always produced 'extremely high X'
     because feature_means/feature_stds only cover numeric_features, so the categorical
     z-score silently divided by a 1e-9 fallback. This must name the category instead."""
-    model, pre, X, y = fitted
-    shap_row = pd.Series(0.0, index=FEATURES)
+    df = legacy_frame(150, seed=3)                                    # categorical features exist only in the legacy (UNSW) column format
+    pre = Preprocessor(feature_list=LEGACY_FEATURES).fit(df)
+    X, _ = pre.transform(df)
+    shap_row = pd.Series(0.0, index=LEGACY_FEATURES)
     shap_row["proto"] = 5.0  # sole dominant contributor (top_k=1 below)
-    feature_values = pd.Series(X[0], index=FEATURES)  # real encoded row from the fixture
+    feature_values = pd.Series(X[0], index=LEGACY_FEATURES)
 
     generator = NarrativeGenerator({})
     text = generator.generate(
@@ -104,7 +107,7 @@ def test_narrative_generator_categorical_feature_uses_category_not_magnitude(fit
     assert not any(w in text for w in magnitude_words), f"magnitude language leaked into: {text}"
 
     decoded_proto = pre.label_encoders["proto"].inverse_transform([int(round(feature_values["proto"]))])[0]
-    assert f"network protocol={decoded_proto}" in text
+    assert f"proto={decoded_proto}" in text
 
 
 def test_narrative_generator_unknown_case(fitted):

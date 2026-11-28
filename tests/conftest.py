@@ -6,6 +6,7 @@ import pytest
 from sklearn.datasets import make_classification
 
 from src.models.model_factory import create_model
+from tests.cic_fixture import cic_test_config, write_raw_cic
 
 MODEL_TYPES = ["xgboost", "random_forest", "logistic_regression"]
 N_FEATURES = 8
@@ -40,3 +41,43 @@ def model_type(request):
 def fitted_model(model_type, data):
     X, y = data
     return create_model(model_type, params_for(model_type)).fit(X, y)
+
+
+@pytest.fixture(scope="session")
+def cic_raw_dir(tmp_path_factory):
+    """Five synthetic day CSVs in the real raw format (tests/cic_fixture.py), written once per session."""
+    return write_raw_cic(tmp_path_factory.mktemp("cic_raw"))
+
+
+@pytest.fixture(scope="session")
+def cic_config(cic_raw_dir):
+    """The project config pointing at the synthetic day files (outputs are NOT redirected: tests that write must set their own paths)."""
+    return cic_test_config(cic_raw_dir)
+
+
+@pytest.fixture(scope="session")
+def cic_frame(cic_config):
+    """The loaded frame: 83 features + attack_cat + label + split, produced by the real loader."""
+    from src.data_loader import load_dataset
+    return load_dataset(cic_config)
+
+
+@pytest.fixture
+def cic_run_base(cic_config, tmp_path):
+    """The project config on the synthetic CIC day files with every OUTPUT path inside tmp_path (nothing is written to the repository); settings otherwise as in configs/config.yaml."""
+    import copy
+    cfg = copy.deepcopy(cic_config)
+    cfg["paths"].update(models_dir=str(tmp_path / "models"), results_dir=str(tmp_path / "results"), feature_ranking=str(tmp_path / "ranking_{source}.csv"),
+                        rating_dir=str(tmp_path / "rating"), processed_dir=str(tmp_path / "processed"))
+    cfg["logging"]["log_file"] = str(tmp_path / "pipeline.log")
+    return cfg
+
+
+@pytest.fixture
+def run_config(cic_run_base):
+    """`cic_run_base` with a tiny model and the single tier "15" (the fast default of the pipeline tests)."""
+    cfg = cic_run_base
+    cfg["model"]["params"] = {"n_estimators": 8, "max_depth": 3, "random_state": 0, "n_jobs": 1}
+    cfg["experiments"].update(feature_sets=["15"])
+    cfg["feature_selection"]["active_set"] = "15"
+    return cfg

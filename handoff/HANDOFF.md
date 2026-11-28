@@ -13,7 +13,7 @@ Read after `README.md`. This is the live status page: update it in the same pull
 | Phase | Content | Status |
 |---|---|---|
 | 1 | Handoff folder, documentation, environment lock, dataset checksums, feature lists | **Done** (this folder). Open: nothing known; see section 4 for the documentation checker |
-| 2 | Dataset-independent pipeline; delete the UNSW code; dependency cleanup; migrate the test suite to small CIC fixtures; a `--model` option for the studies; rewrite `download_datasets.py` and `run_model.py` | Pending |
+| 2 | Dataset-independent pipeline; delete the UNSW code; dependency cleanup; migrate the test suite to small CIC fixtures; a `--model` option for the studies; rewrite `download_datasets.py` and `run_model.py` | **Done** (section 3; the test suite is green: 290 passed) |
 | 3 | Dashboard compatibility (regenerate `data/samples`, verify `/predict` end to end), reference checkpoint with preprocessor and threshold, reproducibility check | Pending |
 | 4 | Novelty 2 evidence on the new data (narrative study, SHAP faithfulness, false-positive explanations); re-run of the open-set rotation study | Pending |
 | 5 | Cross-dataset experiment corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 | Pending; designed and approved (section 3) |
@@ -21,12 +21,15 @@ Read after `README.md`. This is the live status page: update it in the same pull
 
 After each phase: a summary of changes, tests passed, outstanding issues and the Git commit. The frozen baseline and existing results are never overwritten.
 
-## 3. Details of the pending phases
+## 3. Details of the phases
 
-### Phase 2: code and tests
-- Delete UNSW-only code (it stays in tag `pre-cic-switch`): `load_unsw` and the synthetic generators in `src/data_loader.py`, `pipelines/run_cross_dataset_study.py`, `run_adaptation.py`, `run_fpr_study.py`, `run_leakage_checks.py`, `run_label_scheme_comparison.py`, `run_methods.py`, `run_operating_point.py` and the UNSW parts of `scripts/`. **Dependencies first:** `run_tier_study.py` imports a helper `operating_points` from `run_operating_point.py`; `src/adaptation.py`, `src/fpr_methods.py` and `src/evaluation/overlap.py` are imported by code that stays. Move or remove those imports before deleting.
-- Rewrite `scripts/download_datasets.py` (CIC-IDS2017 corrected; prints and checks the URL and the checksums of `handoff/data/checksums.sha256`) and `pipelines/run_model.py` (the shared "run my model" workflow on the temporal split). Add a `--model` option to `run_feature_reduction_study.py` (an MLP needs a branch in `model_factory`).
-- Tests: 352 are collected; a partial run (77 tests) gave 67 passed and 10 failed or errored, then was stopped. Classify every test as **active pipeline**, **dataset-specific** (rewrite on a small CIC fixture), **historical UNSW** (keep only if still meaningful) or **obsolete / redundant**; do not retire them blindly. Goal: a green active suite that writes nothing outside a temp folder.
+### Phase 2: code and tests (done)
+- **Removed** (recoverable from tag `pre-cic-switch`): the UNSW loaders and synthetic generators of `src/data_loader.py`; `src/evaluation/cross_dataset.py`; the pipelines `run_cross_dataset_study`, `run_adaptation`, `run_fpr_study`, `run_leakage_checks`, `run_label_scheme_comparison`, `run_methods`, `run_operating_point`, `tune_logistic_regression` and its config copy; 14 UNSW-only scripts (accuracy / overlap / shift / leakage / FPR tables, `check_explainability`, `fill_model_template`, ...); and the UNSW-only config keys. Kept because kept code imports them: `src/adaptation.py`, `src/fpr_methods.py`, `src/neighbours.py`, `src/evaluation/overlap.py`, `src/openset_*.py`, `src/evaluation/cross_dataset_protocol.py` (the helper `operating_points` moved to `src/evaluation/operating_points.py`).
+- **New / rewritten:** `scripts/download_datasets.py` (download, extract, SHA-256 verify), `pipelines/run_model.py` (one model through the controlled study; `--model` option added to `run_feature_reduction_study.py`; output `results/experiments/feature_reduction_v1_<model>/`, never the XGBoost pilot's folder), `tests/cic_fixture.py` (synthetic day files in the real raw format).
+- **Verified on the real data:** `python pipelines/run_model.py --model random_forest --smoke` ran 2 fits in 1.2 min (accuracy 0.992, same test-set hash as the XGBoost pilot). The full five-seed runs of Random Forest, Logistic Regression, LightGBM and the MLP are the teammates' task (ONBOARDING.md); LightGBM and the MLP are untested (the MLP is not implemented).
+- **Tests:** 352 collected before, **290 passing now in about 90 s** (all fast: the six files that used to load the real 1.8M-row dataset by accident now use the fixture). Classification: *active pipeline* (the pipeline, loader, label scheme, feature pool, tier, open-set, narrative, XAI and dashboard-service tests, ported to the fixture); *dataset-specific* (rewritten for CIC class names, pools 83/82, `Portscan` instead of `Fuzzers`); *historical UNSW format kept on purpose* (categorical and engineered-feature support in `src/preprocessing.py`, tested on `tests/legacy_frame.py`; the by-hand tests of `scripts/open_set_boost_summary.py`, which still hard-codes UNSW class names); *obsolete, deleted with their code*: cross-dataset (UNSW), FPR study, shift diagnostics, the old `run_model`. No test was dropped without its code.
+- **Left for later phases (known):** `scripts/open_set_summary.py` and `open_set_boost_summary.py` hard-code UNSW class names (migrate when the open-set studies are re-run, Phase 4); `run_headline_seeds`, `run_bootstrap` and `tune_xgboost` were written for the old two-pool design (pools `base` = 83 and `no_dst_port` = 82 now) and are tested but not re-run on CIC; `src/preprocessing.py` keeps the UNSW categorical / engineered-feature support because `src/adaptation.py` and `overlap.py` use it; `notebooks/` are UNSW-era.
+- A tie-break note: `group_masks` in `pipelines/run_narrative_study.py` takes the most frequent wrong class of Normal flows as the "sink"; with a tie the alphabetically first class wins (the test now uses an unambiguous case).
 
 ### Phase 3: dashboard and checkpoint
 - `data/samples/` still has UNSW columns. Regenerate a small sample from the CIC test split, train and save a reference model (XGBoost, 58 features, seed 42) with its `Preprocessor`, `open_set_*.json` threshold and class reference, and check `POST /predict` end to end. Record the checkpoint's SHA-256 and the metrics it reproduces in `handoff/checkpoints/README.md`. Do not commit weights above a few MB: publish them as a release asset or document the command that recreates them.
@@ -42,7 +45,7 @@ After each phase: a summary of changes, tests passed, outstanding issues and the
 2. *Label harmonisation.* FTP-Patator <-> FTP-BruteForce and SSH-Patator <-> SSH-Bruteforce merged; LOIC-HTTP, LOIC-UDP and HOIC -> DDoS; Portscan retained as 2017-only (not mapped to Infiltration); Heartbleed <-> Heartleech merged only after verifying they are semantically the same attack; "Attempted" -> Normal in both datasets, with metrics also reported excluding Attempted-marked flows.
 3. *Isolation.* The target dataset's test data is kept completely apart from feature selection, feature alignment, calibration and few-shot training. Access levels are reported separately: zero-shot, transductive (unlabelled target data), few-shot (a few labelled target flows).
 4. *Reporting.* Five paired seeds (42-46) first. Report three things separately: shared-class classification, target-exclusive attack detection, zero-day detection.
-5. *Code.* Rewrite `pipelines/run_cross_dataset_study.py` and `src/evaluation/cross_dataset*.py` (UNSW-era, 14 shared features) for the 83 shared features. The first-version results (UNSW <-> CIC: no transfer) are in the legacy documents and tag `pre-cic-switch`.
+5. *Code.* Write a new cross-dataset pipeline (the UNSW-era `run_cross_dataset_study.py` and `cross_dataset.py` were removed in Phase 2; `src/evaluation/cross_dataset_protocol.py` with the access levels can be reused) for the 83 shared features. The first-version results (UNSW <-> CIC: no transfer) are in the legacy documents and tag `pre-cic-switch`.
 
 ### Phase 6: acceptance test
 A clean clone on another machine (or a fresh directory), the setup from `README.md`, `verify_data.py`, `baseline_manifest.py verify`, the quick reproductions, the test suite and the dashboard smoke test, by someone who did not write the code. Fix every documentation gap found.
@@ -66,7 +69,7 @@ A clean clone on another machine (or a fresh directory), the setup from `README.
 
 ## 6. Risks and open issues
 - **No model checkpoint is committed**: reproducing anything needs about 3 minutes of training (one model) up to 16 minutes per seed (the pilot).
-- **Tests are not green** until Phase 2; `pytest` currently mixes UNSW fixtures with the new code.
+- **Tests run on a synthetic fixture**, not on the real data: they check the code paths (290 pass), not the research results; real-data checks are the baseline manifest and the reproduction commands.
 - **XGBoost depends on the row order of the training data**: reordering the frame produces a different model. New code paths must reproduce the stored probabilities (gap 0.0) before being used for comparisons.
 - Python 3.14.6 with very recent library versions is the only tested environment; other versions may change results in the last digits or fail to install.
 - Thin zero-day evidence (879 flows, 83% Botnet) and only five seeds.
@@ -79,7 +82,7 @@ A clean clone on another machine (or a fresh directory), the setup from `README.
 python handoff/verify_data.py                                   # dataset checksums
 python scripts/baseline_manifest.py verify                      # frozen baseline intact
 python handoff/check_docs.py                                    # documentation links and paths
-python -m pytest tests -q                                       # not green until Phase 2
+python -m pytest tests -q                                       # 290 passed, ~90 s
 python pipelines/run_feature_reduction_study.py --step rank     # feature ranking (training data only)
 python pipelines/run_feature_reduction_study.py --step run --seeds 42 --out-dir results/experiments/repro   # one seed, ~16 min
 ```

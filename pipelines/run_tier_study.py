@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 from pipelines.run_all_experiments import summarize_baselines
-from pipelines.run_operating_point import operating_points
+from src.evaluation.operating_points import operating_points
 from pipelines.train_pipeline import block_validation_splits, ensure_feature_ranking, evaluate_model, load_split_data, train_and_evaluate
 from src.evaluation.plots import plot_tier_study, write_tier_plots
 from src.models.model_factory import create_scheme_model

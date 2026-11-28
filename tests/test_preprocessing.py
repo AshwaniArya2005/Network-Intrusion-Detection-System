@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data_loader import make_synthetic_unsw
+from tests.legacy_frame import legacy_frame
 from src.preprocessing import UNDEFINED_RATIO, Preprocessor, engineer_features, split_known_unknown
 
 FEATURES = ["sttl", "dttl", "rate", "sbytes", "dbytes", "proto", "service", "state", "total_bytes", "byte_ratio"]
@@ -10,7 +10,7 @@ FEATURES = ["sttl", "dttl", "rate", "sbytes", "dbytes", "proto", "service", "sta
 
 @pytest.fixture
 def df():
-    return make_synthetic_unsw(n_rows=200, seed=1)
+    return legacy_frame(200, seed=1)
 
 
 def test_engineer_features_adds_derived_columns(df):

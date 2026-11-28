@@ -51,7 +51,7 @@ All commands run from the repository root. Times are measured on a 16-thread lap
 | Reproduce the 5-seed feature-reduction pilot into a scratch folder | `python pipelines/run_feature_reduction_study.py --step run --seeds 42 43 44 45 46 --out-dir results/experiments/repro` | ~16 min per seed, resumable | compare `repro/fits.csv` with the committed `feature_reduction_v1/fits.csv`: the metrics are identical |
 | Tables and figures of a study | `python scripts/feature_reduction_report.py --out-dir results/experiments/repro` | ~2 min | `repro/RESULTS.md`, `repro/figures/` |
 | Error analysis: refit, diagnosis, ROC/AUC verification | see `ERROR_ANALYSIS.md` | ~10 min + 40 min for the fix experiments | `results/experiments/error_analysis_v1/` |
-| Tests | `python -m pytest tests -q` | | **not green yet** (Phase 2 migrates them from the old UNSW fixtures; see HANDOFF.md) |
+| Tests | `python -m pytest tests -q` | ~1.5 min | `290 passed` (synthetic fixture; nothing is written outside a temp folder) |
 
 Run one heavy job at a time: every XGBoost fit already uses all CPU cores, and two jobs only make both slower (and previously strained the author's laptop).
 
