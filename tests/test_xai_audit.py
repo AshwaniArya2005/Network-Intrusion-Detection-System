@@ -139,3 +139,43 @@ def test_audit_shift_table_compares_the_two_sources_by_hand():
                               "f_consistent_of_determined": f, "f_share_typical_cue": 0.4, "f_share_no_monotone_relation": 0.05} for s in (42, 43)])
     text = render_audit_shift(frame(0.70), frame(0.80))
     assert "| (f) directional consistency | 40f | 0.700 +/- 0.000 | 0.800 +/- 0.000 | -0.100 |" in text
+
+
+def test_probability_format_keeps_enough_digits_to_tell_a_rejected_flow_from_a_certain_one():
+    from src.xai.narrative_generator import format_probability
+    assert [format_probability(p) for p in (0.5, 0.978, 0.9899)] == ["50.0%", "97.8%", "99.0%"]
+    assert format_probability(0.99991) == "99.991%" and format_probability(0.99995) == "99.995%" and format_probability(1.0) == "100.000%"
+    assert format_probability(0.99991) != format_probability(0.99995)                          # the old one-decimal format showed both as 100.0%
+
+
+def test_rejected_flow_narrative_names_the_closest_class_the_probability_and_the_threshold_and_round_trips_through_the_audit():
+    from src.xai.narrative_audit import check_label_statement, parse_narrative
+    gen = NarrativeGenerator(ACTIONS)
+    shap, values = pd.Series({"flow_packets_s": 2.0}), pd.Series({"flow_packets_s": 3.0})
+    kwargs = dict(shap_row=shap, feature_values=values, feature_means=pd.Series(0.0, index=["flow_packets_s"]), feature_stds=pd.Series(1.0, index=["flow_packets_s"]), top_k=1)
+    text = gen.generate("DoS", 0.99991, is_unknown=True, open_set_threshold=0.99995, **kwargs)
+    assert text.startswith("This flow was flagged as an unrecognized (potential zero-day) pattern: the closest known class is DoS (probability 99.991%), below the rejection threshold of 99.995%.")
+    assert "confidence" not in text.split(" Main reasons")[0]                                  # no "100% confidence" for a flow that was rejected
+    parsed = parse_narrative(text, ["flow_packets_s"])
+    assert parsed["confidence_pct"] == 99.991 and parsed["rejection"] == {"closest_class": "DoS", "threshold_pct": 99.995}
+    assert parsed["label"] == "an unrecognized (potential zero-day) pattern" and check_label_statement(parsed, "DoS", True, text)[0] is True
+    # an accepted flow keeps the confidence wording (with the same number format); a rejected flow of an older caller (no threshold) keeps the old wording
+    accepted = gen.generate("DoS", 0.99997, **kwargs)
+    assert accepted.startswith("This flow was flagged as DoS with 99.997% confidence.") and parse_narrative(accepted, ["flow_packets_s"])["rejection"] is None
+    legacy = gen.generate("DoS", 0.4, is_unknown=True, **kwargs)
+    assert legacy.startswith("This flow was flagged as an unrecognized (potential zero-day) pattern with 40.0% confidence.")
+
+
+def test_remediation_consistency_by_hand():
+    from math import comb
+    from scripts.remediation_consistency import JUSTIFYING, chance_hit, consistency
+    assert chance_hit(10, 3, 2) == pytest.approx(1 - comb(7, 2) / comb(10, 2)) and chance_hit(10, 3, 0) == 0.0 and chance_hit(10, 10, 1) == 1.0
+    features = ["flow_duration", "flow_iat_mean", "dst_port", "total_fwd_packet", "flow_packets_s"]
+    groups = {"timing": ["flow_duration", "flow_iat_mean"], "rate_load": ["flow_packets_s"], "volume_size": ["total_fwd_packet"], "service_identity": ["dst_port"], "tcp_flags": []}
+    text_slow = "This flow was flagged as DoS Slowloris with 90.0% confidence. Main reasons: extremely high flow duration, elevated mean gap between packets. Suggested action: x"
+    text_wrong = "This flow was flagged as DoS Slowloris with 90.0% confidence. Main reasons: elevated destination port. Suggested action: x"
+    n = pd.DataFrame({"predicted": ["DoS Slowloris"] * 2 + ["DoS Hulk"], "is_unknown": [False, False, True], "narrative": [text_slow, text_wrong, text_slow]})
+    t = consistency(n, features, groups).set_index("class")
+    assert list(t.index) == ["DoS Slowloris"] and JUSTIFYING["DoS Slowloris"] == ["timing"]       # the Unknown flow is not counted; Hulk has no narrative left
+    assert t.loc["DoS Slowloris", "narratives"] == 2 and t.loc["DoS Slowloris", "supported"] == 0.5                  # one of the two cites a timing feature
+    assert t.loc["DoS Slowloris", "chance"] == pytest.approx((chance_hit(5, 2, 2) + chance_hit(5, 2, 1)) / 2)
