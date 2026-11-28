@@ -53,6 +53,8 @@ SPECS: dict[str, dict] = {
     "rule_portscan": {"kind": "rule", "rule": "portscan", "base": "base"},
     "rule_slow_bias": {"kind": "rule", "rule": "slow_bias", "base": "base"},
     "rule_both": {"kind": "rule", "rule": "both", "base": "base"},
+    # declared in PREREGISTRATION.md as the afterwards-run combination of the candidates that qualified (feat_stable on Track S, rule_portscan on Track P)
+    "stable_plus_rule_portscan": {"kind": "rule", "rule": "portscan", "base": "feat_stable"},
 }
 
 
@@ -101,7 +103,7 @@ def train_candidate(cfg: dict, fit_df: pd.DataFrame, ranking: list[str], spec: d
         if c in spec.get("oversample", {}) and len(g) < spec["oversample"][c]:
             g = pd.concat([g, g.sample(spec["oversample"][c] - len(g), replace=True, random_state=seed)])
         parts.append(g)
-    frame = pd.concat(parts, ignore_index=True)
+    frame = pd.concat(parts).sort_index(kind="stable").reset_index(drop=True)   # original row order: XGBoost's row subsampling depends on it, so a candidate that changes no rows must see the baseline's order
     target = cfg["data"]["target_column"]
     pre = Preprocessor(feature_list=features, target_column=target).fit(frame)
     X, y = pre.transform(frame)
@@ -253,6 +255,29 @@ def append(path: Path, rows: list[dict]) -> None:
         df.to_csv(path, index=False)
 
 
+def final_step(config, feature_sets, seeds, out, with_rule: bool = False) -> None:
+    """Like-for-like comparison with the frozen pilot: the drift-stable feature set (chosen from the baseline's own TRAINING part only) trained on the baseline's training part, the open-set threshold from the
+    baseline's own validation part, evaluated on the test split and the zero-day flows exactly as the pilot's arm A / 58 features. Compared with the pilot's recorded results of the same seed."""
+    fr = config["feature_reduction"]
+    rk = load_rankings(resolve_path(fr["out_dir"]))["A_decorr"]
+    path = out / ("final_rule_results.csv" if with_rule else "final_results.csv")
+    done = set(pd.read_csv(path).seed) if path.exists() else set()
+    taus = pd.read_csv(out / "rule_parameters.csv").query("candidate == 'stable_plus_rule_portscan'").set_index("seed").tau_portscan if with_rule else None
+    for seed in seeds:
+        if seed in done:
+            continue
+        cfg, sets, splits = seed_data_meta(config, feature_sets, seed)
+        model, pre, features = train_candidate(cfg, splits.train, rk, SPECS["feat_stable"], seed)
+        p_val, p_test, p_unk = (probs_of(model, pre, d) for d in (splits.val, splits.test, splits.unknown))
+        classes = [str(c) for c in pre.target_encoder.classes_]
+        y_test = pre.target_encoder.transform(splits.test[cfg["data"]["target_column"]].astype(str))
+        pred = decide(p_test, classes, float(taus.loc[seed]), None) if with_rule else p_test.argmax(axis=1)   # the rule's threshold: tuned on the temporal validation part of the fit-part protocol (same seed), not on test
+        row = {"seed": seed, "candidate": "feat_stable_rule_final" if with_rule else "feat_stable_final", "n_features": len(features), "features": ";".join(features), **known_metrics(y_test, p_test, classes, "test_", pred),
+               **open_metrics(p_val, p_test, p_unk, cfg["open_set"]["target_false_unknown_rate"]), **clean_normal_views(y_test, pred, splits.test.meta_attempted.to_numpy(), classes, "test_")}
+        append(path, [row])
+        logger.info(f"[final feat_stable] seed={seed}: test macro F1 {row['test_macro_f1']:.4f} | slow F1 {row['test_slow_f1_mean']:.3f} | N->P {row['test_normal_to_portscan']:.4f} | zero-day {row['zero_day_detection']:.3f}")
+
+
 def check_step(config, feature_sets, out) -> None:
     """The training path used here must reproduce the baseline: train on the baseline's own training part and compare the test probabilities with the saved refit predictions."""
     fr = config["feature_reduction"]
@@ -272,7 +297,7 @@ def check_step(config, feature_sets, out) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--step", choices=["check", "run"], required=True)
+    ap.add_argument("--step", choices=["check", "run", "final", "final-rule"], required=True)
     ap.add_argument("--candidates", nargs="*", choices=list(SPECS), default=None)
     ap.add_argument("--seeds", nargs="*", type=int, default=None)
     a = ap.parse_args()
@@ -283,8 +308,11 @@ def main() -> None:
     if a.step == "check":
         check_step(config, feature_sets, out)
         return
+    if a.step in ("final", "final-rule"):
+        final_step(config, feature_sets, a.seeds or config["feature_reduction"]["pilot_seeds"], out, with_rule=a.step == "final-rule")
+        return
     rk = load_rankings(resolve_path(config["feature_reduction"]["out_dir"]))["A_decorr"]
-    names = a.candidates or list(SPECS)
+    names = a.candidates or [n for n in SPECS if n != "stable_plus_rule_portscan"]
     for seed in a.seeds or config["feature_reduction"]["pilot_seeds"]:
         run_seed(config, feature_sets, seed, names, rk, out)
 

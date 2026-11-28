@@ -37,11 +37,39 @@ OPEN = ["zero_day_detection", "zero_day_auroc", "false_unknown_test"]
 
 def paired(a: np.ndarray, b: np.ndarray) -> dict:
     d, n = a - b, len(a)
-    out = {"n": n, "mean_candidate": a.mean(), "mean_base": b.mean(), "mean_diff": d.mean(), "seeds_improved": int((d > 0).sum()), "seeds_worsened": int((d < 0).sum())}
+    out = {"n": n, "mean_candidate": a.mean(), "mean_base": b.mean(), "mean_diff": d.mean(), "seeds_higher": int((d > 0).sum()), "seeds_lower": int((d < 0).sum())}
     if n >= 2:
         sd = d.std(ddof=1)
         half = stats.t.ppf(0.975, n - 1) * sd / np.sqrt(n)
         out.update(ci95_low=d.mean() - half, ci95_high=d.mean() + half, cohens_dz=d.mean() / sd if sd > 0 else (0.0 if d.mean() == 0 else np.inf * np.sign(d.mean())))
+    return out
+
+
+def final_vs_pilot(file: str = "final_results.csv", label: str = "drift_stable", out_name: str = "final_vs_pilot.csv") -> pd.DataFrame | None:
+    """The drift-stable feature set trained exactly like the pilot (same training part, same block-validation threshold) against the pilot's recorded arm A / 58-feature results of the same seeds."""
+    path = OUT / file
+    if not path.exists():
+        return None
+    fin = pd.read_csv(path).set_index("seed")
+    pilot_dir = resolve_path("results/experiments/feature_reduction_v1")
+    pil = pd.read_csv(pilot_dir / "fits.csv", keep_default_na=False, na_values=[""])
+    pil = pil[(pil.arm == "A_decorr") & (pil.method == "ranked") & (pil.tier == 58)].set_index("seed").loc[fin.index]
+    conf = pd.read_csv(pilot_dir / "confusion_long.csv", keep_default_na=False, na_values=[""])
+    conf = conf[(conf.arm == "A_decorr") & (conf.method == "ranked") & (conf.tier == 58)]
+    n2p = conf[conf.true == "Normal"].pivot_table(index="seed", columns="pred", values="count", aggfunc="sum", fill_value=0)
+    pil["normal_to_portscan"] = (n2p["Portscan"] / n2p.sum(axis=1)).loc[fin.index]
+    classes = sorted(c[len("recall_"):] for c in pil.columns if c.startswith("recall_"))
+    pairs = [("accuracy", "accuracy", "test_accuracy"), ("macro F1", "f1", "test_macro_f1"), ("Normal false-positive rate", "false_positive_rate", "test_normal_fpr"), ("Normal -> Portscan", "normal_to_portscan", "test_normal_to_portscan")]
+    for c in classes:
+        pairs += [(f"recall {c}", f"recall_{c}", f"test_recall_{c}"), (f"precision {c}", f"precision_{c}", f"test_precision_{c}"), (f"F1 {c}", f"f1_{c}", f"test_f1_{c}")]
+    pairs += [("zero-day detection", "unknown_detection_rate", "zero_day_detection"), ("zero-day AUROC", "unknown_auroc", "zero_day_auroc"), ("false-Unknown on known test flows", "false_unknown_alarm_rate", "false_unknown_test")]
+    rows = []
+    for metric_label, pc, fc in pairs:
+        d = paired(fin[fc].to_numpy(), pil[pc].to_numpy())
+        rows.append({"metric": metric_label, "pilot_A58_mean": d["mean_base"], "pilot_std": pil[pc].std(ddof=1), f"{label}_mean": d["mean_candidate"], f"{label}_std": fin[fc].std(ddof=1), "mean_diff": d["mean_diff"],
+                     "ci95_low": d.get("ci95_low"), "ci95_high": d.get("ci95_high"), "cohens_dz": d.get("cohens_dz"), "seeds_higher": d["seeds_higher"], "seeds_lower": d["seeds_lower"]})
+    out = pd.DataFrame(rows)
+    out.to_csv(OUT / out_name, index=False)
     return out
 
 
@@ -78,12 +106,12 @@ def main() -> None:
     for c in cands:
         g = pv[pv.candidate == c].set_index("metric")
         z = pt[(pt.candidate == c) & (pt.metric == "zero_day_detection")].iloc[0]
-        s_ok = g.loc["slow_f1_mean", "mean_diff"] >= 0.02 and g.loc["slow_f1_mean", "seeds_improved"] >= 4 and g.loc["normal_fpr", "mean_diff"] <= 0.001 and g.loc["others_macro_f1", "mean_diff"] >= -0.005
+        s_ok = g.loc["slow_f1_mean", "mean_diff"] >= 0.02 and g.loc["slow_f1_mean", "seeds_higher"] >= 4 and g.loc["normal_fpr", "mean_diff"] <= 0.001 and g.loc["others_macro_f1", "mean_diff"] >= -0.005
         rel = -g.loc["normal_to_portscan", "mean_diff"] / max(g.loc["normal_to_portscan", "mean_base"], 1e-12)
-        p_ok = rel >= 0.20 and g.loc["normal_to_portscan", "seeds_worsened"] <= 1 and g.loc["recall_Portscan", "mean_diff"] >= -0.005 and g.loc["others_macro_f1", "mean_diff"] >= -0.005
+        p_ok = rel >= 0.20 and g.loc["normal_to_portscan", "seeds_lower"] >= 4 and g.loc["recall_Portscan", "mean_diff"] >= -0.005 and g.loc["others_macro_f1", "mean_diff"] >= -0.005
         guard = z["mean_diff"] >= -0.05
-        q.append({"candidate": c, "val_slow_f1_change": g.loc["slow_f1_mean", "mean_diff"], "val_slow_f1_seeds_improved": int(g.loc["slow_f1_mean", "seeds_improved"]), "val_normal_fpr_change": g.loc["normal_fpr", "mean_diff"],
-                  "val_others_macro_f1_change": g.loc["others_macro_f1", "mean_diff"], "val_normal_to_portscan_relative_reduction": rel, "val_normal_to_portscan_seeds_lower": int(g.loc["normal_to_portscan", "seeds_improved"]),
+        q.append({"candidate": c, "val_slow_f1_change": g.loc["slow_f1_mean", "mean_diff"], "val_slow_f1_seeds_higher": int(g.loc["slow_f1_mean", "seeds_higher"]), "val_normal_fpr_change": g.loc["normal_fpr", "mean_diff"],
+                  "val_others_macro_f1_change": g.loc["others_macro_f1", "mean_diff"], "val_normal_to_portscan_relative_reduction": rel, "val_normal_to_portscan_seeds_lower": int(g.loc["normal_to_portscan", "seeds_lower"]), "val_portscan_recall_change": g.loc["recall_Portscan", "mean_diff"],
                   "test_zero_day_detection_change": z["mean_diff"], "qualifies_track_S": bool(s_ok and guard), "qualifies_track_P": bool(p_ok and guard), "guard_zero_day_ok": bool(guard)})
     qual = pd.DataFrame(q)
     qual.to_csv(OUT / "qualification.csv", index=False)
@@ -128,10 +156,15 @@ def main() -> None:
     md = ["# Error-fix experiments: results", "", "Candidates are compared with `base` (the baseline trained on the same fit part), paired by seed. Mean ± std over seeds. The selection uses the temporal validation tables only; "
           "the test tables are reported afterwards.", "", "## 1. Does the temporal validation part show the baseline's errors?", "", fmt(real, list(real.columns)), "",
           "## 2. Temporal validation results (selection)", "", fmt(wide("val_", show, "val"), ["candidate", "seeds", *show]), "", "### Paired changes against base (validation)", "",
-          fmt(pv[pv.metric.isin(["slow_f1_mean", "normal_to_portscan", "normal_fpr", "others_macro_f1"])], ["candidate", "metric", "mean_base", "mean_candidate", "mean_diff", "ci95_low", "ci95_high", "cohens_dz", "seeds_improved", "seeds_worsened"]), "",
+          fmt(pv[pv.metric.isin(["slow_f1_mean", "normal_to_portscan", "normal_fpr", "others_macro_f1"])], ["candidate", "metric", "mean_base", "mean_candidate", "mean_diff", "ci95_low", "ci95_high", "cohens_dz", "seeds_higher", "seeds_lower"]), "",
           "## 3. Pre-registered qualification (validation metrics + zero-day guard)", "", fmt(qual, list(qual.columns)), "",
           "## 4. Test-split results of every candidate (reported, not used for selection)", "", fmt(wide("test_", show + OPEN, "test"), ["candidate", "seeds", *show, *OPEN]), "", "### Paired changes against base (test)", "",
-          fmt(pt[pt.metric.isin(["slow_f1_mean", "normal_to_portscan", "normal_fpr", "others_macro_f1", "zero_day_detection", "false_unknown_test"])], ["candidate", "metric", "mean_base", "mean_candidate", "mean_diff", "ci95_low", "ci95_high", "cohens_dz", "seeds_improved", "seeds_worsened"]), ""]
+          fmt(pt[pt.metric.isin(["slow_f1_mean", "normal_to_portscan", "normal_fpr", "others_macro_f1", "zero_day_detection", "false_unknown_test"])], ["candidate", "metric", "mean_base", "mean_candidate", "mean_diff", "ci95_low", "ci95_high", "cohens_dz", "seeds_higher", "seeds_lower"]), ""]
+    for file, label, out_name, title in (("final_results.csv", "drift_stable", "final_vs_pilot.csv", "5. Like-for-like against the frozen pilot (arm A, 58 features): drift-stable features, same training part, same block-validation threshold"),
+                                         ("final_rule_results.csv", "stable_plus_rule", "final_rule_vs_pilot.csv", "6. As 5, plus the Portscan threshold rule (threshold tuned per seed on the temporal validation part of the fit-part protocol, transferred unchanged)")):
+        fv = final_vs_pilot(file, label, out_name)
+        if fv is not None:
+            md += [f"## {title}", "", fmt(fv, ["metric", "pilot_A58_mean", "pilot_std", f"{label}_mean", f"{label}_std", "mean_diff", "ci95_low", "ci95_high", "cohens_dz", "seeds_higher", "seeds_lower"]), ""]
     (OUT / "RESULTS_FIXES.md").write_text("\n".join(md), encoding="utf-8")
     print(qual[["candidate", "qualifies_track_S", "qualifies_track_P", "guard_zero_day_ok"]].to_string(index=False))
 
