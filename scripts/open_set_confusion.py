@@ -25,10 +25,10 @@ from pipelines.run_feature_reduction_study import seed_data
 from scripts.make_reference_checkpoint import SEED, TIER, artifact_paths, record_path, sha256
 from scripts.open_set_thresholds_report import md
 from src.evaluation.metrics import confusion_matrix_tables, open_set_confusion_tables
-from src.evaluation.plots import plot_confusion_matrix, plot_open_set_confusion
+from src.evaluation.plots import PRIMARY_POOL, plot_confusion_matrix, plot_confusion_matrix_for_scheme, plot_open_set_confusion, plot_roc_curve, tier_plot_paths
 from src.models.model_factory import create_model
 from src.preprocessing import Preprocessor
-from src.utils.config_loader import load_config, load_feature_sets, resolve_path, scheme_tag
+from src.utils.config_loader import get_label_scheme, load_config, load_feature_sets, load_yaml, resolve_path, scheme_tag
 
 EXP = resolve_path("results/experiments")
 OUT = EXP / f"open_set_confusion_v1{scheme_tag(load_config())}"       # a non-default label scheme (XAI_IDS_CONFIG=configs/slow_dos.yaml) writes next to it, never over it
@@ -157,6 +157,12 @@ def main() -> int:
     dest.mkdir(parents=True, exist_ok=True)
     for src, name in (("confusion_closed_set.png", "closed_set.png"), ("open_set_confusion.png", "open_set.png")):
         shutil.copy(OUT / "figures" / src, dest / name)
+    if tag == scheme_tag(load_yaml("configs/config.yaml")):           # the default model also is the 58f entry of the main tier plots (results/plots/<model>/, next to the 83/40/30/20-feature tier-study models)
+        scheme_name, merge_groups = get_label_scheme(cfg)[:2]
+        cm_path, roc_path = tier_plot_paths(resolve_path("results/plots") / cfg["model"]["type"], PRIMARY_POOL, str(TIER), scheme_name)
+        prefix = f"{cfg['model']['type']}, default model ({TIER} decorrelated features, seed {SEED}): "
+        plot_confusion_matrix_for_scheme(y, proba.argmax(1), classes, cm_path, scheme_name, merge_groups, cfg["data"]["normal_category"], title_prefix=prefix)
+        plot_roc_curve(y, proba, classes, roc_path, cfg["data"]["normal_category"], title_prefix=prefix)
     write_results(per_class, zsum, known, zero, checks, threshold, classes, float((proba.argmax(1) == y).mean()), float(f1_score(y, proba.argmax(1), average="macro")))
     failed = [c for c, ok, _ in checks if not ok]
     print(f"{len(checks) - len(failed)} of {len(checks)} checks pass" + (f"; FAILED: {failed}" if failed else ""))
