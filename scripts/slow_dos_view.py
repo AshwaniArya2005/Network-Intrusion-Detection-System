@@ -5,7 +5,7 @@
 The two classes are confused with each other (92% of their flows are called one of the two, ERROR_ANALYSIS.md), so as an alert they are one class. Labels are merged AFTER the fact on the
 stored test predictions of the reference configuration (58 features, seeds 42-46, results/experiments/error_analysis_v1/_predictions/): this is a reporting view, not a retrained model.
 Accuracy moves by about 0.001: the macro-F1 gain comes from removing the hard distinction, not from detecting more. Attack -> Normal misses are listed because they do not change.
-Writes results/experiments/slow_dos_view_v1/{per_seed.csv, summary.csv}.
+Writes results/experiments/slow_dos_view_v1/{per_seed.csv, summary.csv, figures/confusion_9_classes_seed42.png, figures/confusion_slow_dos_merged_seed42.png}.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, precision_recall_fscore_support
 
+from src.evaluation.plots import plot_confusion_matrix
 from src.utils.config_loader import resolve_path
 
 CLASSES = ["DDoS", "DoS GoldenEye", "DoS Hulk", "DoS Slowhttptest", "DoS Slowloris", "FTP-Patator", "Normal", "Portscan", "SSH-Patator"]
@@ -44,10 +45,17 @@ def main() -> int:
     for seed in SEEDS:
         f = pd.read_parquet(src / f"pred_A58_seed{seed}.parquet", columns=["true", "pred"])
         true, pred = np.array(CLASSES)[f["true"].to_numpy()], np.array(CLASSES)[f["pred"].to_numpy()]
+        if seed == SEEDS[0]:
+            seed0 = (true, pred)
         rows += [{"seed": seed, "view": "9 classes (main result)", **view_metrics(true, pred)}, {"seed": seed, "view": "slow DoS merged (8 classes)", **view_metrics(true, pred, SLOW)}]
     per_seed = pd.DataFrame(rows)
     out = resolve_path("results/experiments/slow_dos_view_v1")
     out.mkdir(parents=True, exist_ok=True)
+    merged_names = sorted({SLOW.get(c, c) for c in CLASSES})
+    for name, names, merge, title in (("confusion_9_classes_seed42", CLASSES, {}, "Reference model, seed 42, 9 classes (main result)"),
+                                      ("confusion_slow_dos_merged_seed42", merged_names, SLOW, "Reference model, seed 42, Slowhttptest + Slowloris counted as one 'Slow DoS' alert class (reporting view: labels merged after the fact, not retrained)")):
+        t, p = (np.array([names.index(merge.get(c, c)) for c in seed0[i]]) for i in (0, 1))
+        plot_confusion_matrix(t, p, names, out / "figures" / f"{name}.png", title=title)
     per_seed.round(4).to_csv(out / "per_seed.csv", index=False)
     metrics = [c for c in per_seed.columns if c not in ("seed", "view", "n_classes")]
     summary = per_seed.groupby("view", sort=False)[metrics].agg(["mean", "std"])
