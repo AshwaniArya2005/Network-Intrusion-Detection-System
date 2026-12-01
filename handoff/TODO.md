@@ -19,6 +19,7 @@ State of the project: the corrected CIC-IDS2017 system is finished as a baseline
 | T3 | **Explanations of Normal and Unknown flows are weak.** | Deletion drop 0.047 (Normal) and 0.275 (Unknown) against 0.753 overall. A design change (explain rejection by confidence or distance instead of the top class's SHAP). |
 | T4 | **Human evaluation of the explanations and the remediation text.** | Needs analysts or groupmates, not code. Portscan remediation support is 55% against 47% by chance. Until done, claim only automated faithfulness and narrative consistency, not analyst usefulness. |
 | T5 | **Report seed-sensitive results with intervals** (SSH-Patator rejection, Infiltration detection on 36 flows, rotation Portscan 0.51 +- 0.27). | Data-limited; documentation only. |
+| T6 | **Figures index for the results section (later).** | Removed for now. A candidate list of 14 existing plots was drafted (closed-set and deployed confusion matrices, slow-DoS merged view, ROC vs recall, open-set trade-off, false-Unknown per class, pseudo-unknown threshold selection, held-out-class rotation, SHAP faithfulness, narrative audit, remediation coherence, dashboard screenshot); it is in the git history (`git log --all --oneline -- handoff/MODEL_CARD.md`, the commit before its revert). Re-add when the group decides which plots go in. |
 
 ## 3. On hold: cross-dataset generalisation on CIC-IDS2018
 **Status: completely on hold by the owner's decision. Do not download, process or run any cross-dataset experiment until the owner says go.**
