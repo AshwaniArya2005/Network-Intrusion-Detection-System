@@ -10,6 +10,7 @@ State of the project: the corrected CIC-IDS2017 system is finished as a baseline
 | D3 | **Pickle:** switch the dashboard to JSON-only and delete `preprocessor_58.pkl`; implement the scaler without scikit-learn internals. | JSON preprocessor is committed and verified identical. | `PICKLE_REVIEW.md` |
 | D4 | **Disk cleanup:** approve a specific list from the inventory. | Nothing is deleted until approved. | `DISK_CLEANUP_INVENTORY.md` |
 | D5 | **Keep or remove the dormant 2018 streaming code** (`src/data_streaming.py`, `src/label_harmonisation.py`, `scripts/stream_cic2018.py` and their tests). | Unused while item 5 is on hold. | `data/DATASETS.md` section 2 |
+| D6 | **Which checkpoint is the dashboard default:** the seed-42 reference (committed, the weakest of the 5 seeds, fixed in advance) or the seed-44 variant (owner-chosen after seeing the 5-seed table). | Both are committed and verified; switching the default changes the documented reference numbers in `MODEL_CARD.md`. | `MODEL_CARD.md` (seed-44 section) |
 
 ## 2. Work to do on the existing CIC-IDS2017 system
 | # | Task | Notes |

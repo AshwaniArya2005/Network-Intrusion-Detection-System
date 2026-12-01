@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -42,7 +43,7 @@ from src.models.model_factory import create_model
 from src.preprocessing import Preprocessor
 from src.utils.config_loader import get_dashboard_paths, get_label_scheme, get_models_dir, load_config, load_feature_sets, resolve_path, scheme_tag
 
-SEED, TIER = 42, 58
+SEED, TIER = int(os.environ.get("XAI_REFERENCE_SEED", "42")), 58          # another seed (XAI_REFERENCE_SEED=44) is a tagged variant: files and record get the suffix _seed44, the seed-42 checkpoint is never touched
 RECORD = Path("handoff/checkpoints/reference_model.json")          # the 9-class reference model; other schemes: record_path(cfg)
 SAMPLES = Path("data/samples")
 PER_KNOWN, PER_ZERO_DAY = 5, {"Botnet": 8, "Web Attack": 4, "Infiltration": 3}
@@ -99,9 +100,9 @@ def verify(cfg: dict, splits, paths: dict[str, Path], kind: str = "pickle", want
     unknown_proba = model.predict_proba(pre.transform_features(splits.unknown))
     got = {"accuracy": float((pred == y).mean()), "f1": float(f1_score(y, pred, average="macro")),
            "false_positive_rate": float((pred[y == normal] != normal).mean()), "unknown_detection_rate": float((unknown_proba.max(axis=1) < threshold).mean())}
-    if want is None and scheme_tag(cfg) == "":
+    if want is None and get_label_scheme(cfg)[0] == "current":          # the default 9-class scheme has a pilot fit of this seed to compare with
         want = pilot_row()
-    out = {k: ({"checkpoint": round(v, 4)} if want is None else {"checkpoint": round(v, 4), "pilot" if scheme_tag(cfg) == "" else "record": round(float(want[k]), 4),
+    out = {k: ({"checkpoint": round(v, 4)} if want is None else {"checkpoint": round(v, 4), "pilot" if get_label_scheme(cfg)[0] == "current" and want is not None and not isinstance(want, dict) else "record": round(float(want[k]), 4),
                                                                    "match": bool(abs(round(v, 4) - round(float(want[k]), 4)) <= TOL)}) for k, v in got.items()}
     out["n_test"], out["n_zero_day"], out["open_set_threshold"] = int(len(y)), int(len(unknown_proba)), float(threshold)
     # the false-Unknown rate is not the same for every class: the overall 5-8% is dominated by the three large classes
@@ -149,6 +150,8 @@ def main() -> int:
 
     config, feature_sets = load_config(), load_feature_sets()
     config["dashboard"]["feature_set"] = str(TIER)
+    if SEED != 42 and not config["feature_selection"].get("variant_tag"):
+        config["feature_selection"]["variant_tag"] = f"_seed{SEED}"      # artifacts, record and results of another seed never overwrite the seed-42 ones
     cfg, sets, splits = seed_data(config, feature_sets, SEED)
     cfg["dashboard"]["feature_set"] = str(TIER)
     tag, rec_path = scheme_tag(cfg), record_path(cfg)
@@ -169,7 +172,7 @@ def main() -> int:
             return 2
     kinds = [k for k, key in (("pickle", "preprocessor"), ("json", "preprocessor_json")) if key in paths]
     want = None                                                                           # a non-default scheme has no pilot: --check compares with the numbers of its own record
-    if tag and args.check:
+    if get_label_scheme(cfg)[0] != "current" and args.check:
         stored = json.loads(rec_path.read_text())["reproduces_this_scheme"]
         want = {k: v["checkpoint"] for k, v in stored.items() if isinstance(v, dict) and "checkpoint" in v}
     results = {k: verify(cfg, splits, paths, k, want) for k in kinds}                     # every available preprocessor format must reproduce the pilot (or the record)
@@ -181,17 +184,17 @@ def main() -> int:
         print("pickle and json give identical results:", same)
     print(json.dumps({k: {m: v for m, v in r.items() if m != "false_unknown_by_class"} for k, r in results.items()}, indent=1))
     if not args.check:
-        record = {"description": "Reference model of the handoff: XGBoost, seed 42, the 58 decorrelated features (arm A of the feature-reduction study), temporal split."
+        record = {"description": f"Reference model of the handoff: XGBoost, seed {SEED}, the 58 decorrelated features (arm A of the feature-reduction study), temporal split."
                   + (f" Label scheme '{get_label_scheme(cfg)[0]}': {get_label_scheme(cfg)[1]} (a new model, not the pilot's)." if tag else ""),
                   "git_commit": git_commit(), "seed": SEED, "n_features": TIER, "features": features, "label_scheme": get_label_scheme(cfg)[0], "classes": [str(c) for c in sorted(set(splits.train[cfg["data"]["target_column"]]))],
                   "versions": {"xgboost": xgboost.__version__, "scikit-learn": sklearn.__version__, "pandas": pd.__version__, "numpy": np.__version__},
                   "artifacts": {k: {"file": p.name, "bytes": p.stat().st_size, "sha256": sha256(p)} for k, p in paths.items()},
-                  ("reproduces_this_scheme" if tag else "reproduces_pilot_seed_42"): result, "preprocessor_formats_verified": kinds, "dashboard_config": {"model.type": cfg["model"]["type"], "dashboard.feature_set": str(TIER)},
+                  ("reproduces_this_scheme" if get_label_scheme(cfg)[0] != "current" else f"reproduces_pilot_seed_{SEED}"): result, "preprocessor_formats_verified": kinds, "dashboard_config": {"model.type": cfg["model"]["type"], "dashboard.feature_set": str(TIER)},
                   "note": "SHA-256 of a freshly trained model can differ on another CPU / library version even when the metrics match to 4 decimals; the metrics above are the portable check."}
         rec_path.parent.mkdir(parents=True, exist_ok=True)
         rec_path.write_text(json.dumps(record, indent=1))
         print(f"wrote {rec_path}")
-    print(("RECORD AND CHECKPOINT AGREE" if args.check else "TRAINED AND SAVED (pickle and json agree; a non-default scheme has no pilot to compare with)") if tag and ok
+    print(("RECORD AND CHECKPOINT AGREE" if args.check else "TRAINED AND SAVED (pickle and json agree; a non-default scheme has no pilot to compare with)") if get_label_scheme(cfg)[0] != "current" and ok
           else "REPRODUCES THE PILOT" if ok else "MISMATCH WITH THE PILOT")
     return 0 if ok else 1
 
