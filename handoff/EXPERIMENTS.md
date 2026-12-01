@@ -205,6 +205,8 @@ XAI_IDS_CONFIG=configs/slow_dos.yaml uvicorn dashboard.backend.main:app --port 8
 ```
 The committed checkpoint is `handoff/checkpoints/reference_slow_dos/` with its record `reference_model_slow_dos.json` (SHA-256 of every file; `make_reference_checkpoint.py --check` verifies it against that record, there is no pilot for a new model). `tests/test_slow_dos_checkpoint.py` checks the config, the file names, the hashes and that the dashboard service serves it. The dashboard API vs an independent computation on the 60 sample flows: all five checks 1.0 (`results/experiments/slow_dos_model_v1/dashboard_end_to_end_58f.csv`).
 
+The main-pipeline plots of the merged scheme (confusion matrix and ROC of the 83/40/30/20/15-feature tier models, seed 42, new renderer, grouped layout Normal | Slow DoS | other attacks) are in `results/experiments/slow_dos_model_v1/plots/xgboost/`; those tier models are a different design from the 58-feature reference model (block-grouped validation, mutual-information ranking), so their numbers differ (83 features: Slow DoS recall 0.736, 333 of 1,345 flows called Normal; reference model: 0.867). The frozen 9-class plots in `results/plots/` are not regenerated.
+
 **Result (reference model, seed 42, retrained; one seed, not the 5-seed mean):**
 
 | | 9 classes (reference) | `slow_dos` (retrained) |
