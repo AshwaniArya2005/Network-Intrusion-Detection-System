@@ -117,7 +117,7 @@ Verified on the reference model (Phase 3, repeated after the Phase 4 correction)
 ## 9. Results layout
 ```
 results/metrics/xgboost/        frozen baseline tables (tier study, open-set scores, split tables)
-results/plots/xgboost/          frozen baseline figures
+results/plots/xgboost/          tier plots of the default scheme (*_slow_dos.png) + the four 9-class study plots
 results/rankings/               feature rankings of the baseline
 results/cic_improved/           the first corrected-CIC experiment (temporal / day / random splits)
 results/experiments/feature_reduction_v1/   controlled feature-reduction pilot (fits, report, figures, rankings, manifest)

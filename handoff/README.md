@@ -15,7 +15,7 @@ An explainable network intrusion detection research project on the corrected CIC
 - Repository: `https://github.com/AshwaniArya2005/Network-Intrusion-Detection-System`
 - **Integration branch: `dataset/corrected-cicids2017`.** Create your own feature branch from it and open pull requests **into it**. Nothing goes to `main` without the owner's review (do not push or merge to `main`).
 - Tags: `baseline-tiers-83f` (frozen baseline results), `pre-cic-switch` (last UNSW-based state).
-- Frozen baseline: `results/metrics/`, `results/plots/`, `results/rankings/`, `results/cic_improved/` are protected by a SHA-256 manifest (`python scripts/baseline_manifest.py verify` must print "0 changed, 0 missing, 0 new"). Do not edit or regenerate them in place; write new experiments to a new folder under `results/experiments/`.
+- Frozen baseline: `results/metrics/`, `results/plots/`, `results/rankings/`, `results/cic_improved/` are protected by a SHA-256 manifest (`python scripts/baseline_manifest.py verify` must print "0 changed, 0 missing, 0 new"). The tier plots in `results/plots/xgboost/` were replaced on 2026-12-01 by the merged-scheme ones (the 9-class originals: `results/experiments/baseline_9class_plots/`); the manifest was re-written for exactly those 10 files. Do not edit or regenerate them in place; write new experiments to a new folder under `results/experiments/`.
 
 ## 3. Setup (about 10 minutes plus the data download)
 
