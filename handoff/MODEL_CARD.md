@@ -44,6 +44,24 @@ The tables above are **closed-set**: each known test flow is forced into one of 
 ## 3. Explanations
 SHAP values (TreeExplainer, exact for trees) are turned into a short narrative with a suggested action by `src/xai/narrative_generator.py` (classic or class-relative style). Measured on this model (EXPERIMENTS.md section 12; automated, **no human rating**): SHAP additivity exact to 1.8e-5; removing the top-5 SHAP features lowers the predicted-class probability by 0.75 more than removing random ones (5 of 5 seeds, also on shifted flows), but only 0.047 for Normal predictions and 0.28 for Unknown flags; narrative checks (quoted probability, cited features in the SHAP top 5, cue wording, remediation text, label statement) pass at 1.000, **but the cue direction agrees with the SHAP-vs-value relation in only 82% of cases (GoldenEye 48%, FTP-Patator 43%)**; the remediation advice is backed by the model's top reason for all DoS, DDoS and Patator classes and only weakly for Portscan; explanations of the Normal-to-Portscan false positives are faithful and the model is not confidently wrong on them (AUROC 0.994 against true Portscan, 97% already flagged Unknown). For rejected flows the narrative names the closest known class, its probability and the rejection threshold instead of a confidence.
 
+### Figures for the results section (all committed; paths relative to the repository root)
+| What it shows | File |
+|---|---|
+| Closed-set confusion matrix of the reference model (counts and row shares, class sizes) | `results/experiments/open_set_confusion_v1/figures/confusion_closed_set.png` |
+| **Deployed** confusion matrix with the Unknown column, plus the zero-day families in their own panel | `results/experiments/open_set_confusion_v1/figures/open_set_confusion.png` |
+| Slow DoS counted as one class (post-hoc view, seed 42) | `results/experiments/slow_dos_view_v1/figures/confusion_slow_dos_merged_seed42.png` |
+| Deployed confusion matrix of the retrained `slow_dos` model | `results/experiments/open_set_confusion_v1_slow_dos/figures/open_set_confusion.png` |
+| Why ROC-AUC is near 1 while a rare class has recall 0.5 | `results/experiments/error_analysis_v1/roc_auc_verification/roc_vs_recall.png` |
+| Open-set threshold trade-off (zero-day detection against false Unknown) | `results/experiments/open_set_thresholds_v1/figures/tradeoff_curves.png` |
+| False-Unknown rate per class | `results/experiments/open_set_thresholds_v1/figures/false_unknown_per_class.png` |
+| Choosing the threshold with pseudo-unknown validation | `results/experiments/open_set_pseudo_unknown_v1/figures/selection_and_tradeoff.png` |
+| Each known attack held out in turn (open-set rotation) | `results/experiments/phase4/figures/open_set_rotation.png` |
+| SHAP faithfulness: deletion curves and per class | `results/experiments/phase4/figures/faithfulness_deletion_curves.png`, `results/experiments/phase4/figures/faithfulness_per_class.png` |
+| Narrative audit and remediation coherence | `results/experiments/phase4/figures/narrative_audit.png`, `results/experiments/phase4/figures/remediation_coherence.png` |
+| The dashboard serving the reference model | `results/experiments/reference_checkpoint/dashboard_screenshot.png` |
+
+The figures of the frozen baseline (`results/plots/xgboost/`) keep their original style; the feature-reduction pilot figures are in `results/experiments/feature_reduction_v1/figures/`.
+
 ## 4. Known limits
 - **One lab, one week.** The data is a single synthetic testbed; results say nothing about other networks until the cross-dataset study is done. Cross-dataset results from the previous dataset are not transferable to this model.
 - **Slow DoS is weak**: Slowhttptest F1 0.56 and Slowloris F1 0.78, because the late phase of each attack is missing from training; see `ERROR_ANALYSIS.md`. Counted as one "slow DoS" alert class the two reach recall 0.92 and precision 0.99 (5-seed means; `EXPERIMENTS.md` section 16, a reporting view; attack -> Normal misses are unchanged). A retrained model with this merged class is available as the label scheme `slow_dos` (`EXPERIMENTS.md` section 16b, checkpoint `handoff/checkpoints/reference_slow_dos/`, seed 42: accuracy 0.9926, macro F1 0.9804), but deployed, 70.8% of slow-DoS flows are still called Unknown.
