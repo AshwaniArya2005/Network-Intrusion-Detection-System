@@ -1,4 +1,5 @@
 
-# the reference checkpoint is hashed (handoff/checkpoints/reference_model.json): never rewrite line endings
+# the reference checkpoints (and the tagged variants reference_*) are hashed (handoff/checkpoints/reference_model*.json): never rewrite line endings
 handoff/checkpoints/reference/* binary
+handoff/checkpoints/reference_*/* binary
 data/samples/*.csv -text
