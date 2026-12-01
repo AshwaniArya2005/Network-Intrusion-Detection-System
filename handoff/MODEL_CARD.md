@@ -75,7 +75,7 @@ python scripts/make_reference_checkpoint.py --check                # SHA-256 fir
 |---|---|---|---|---|
 | Normal flows flagged Unknown | 10.3% | **6.2%** | 7.5% | **5.7%** |
 | all known flows flagged Unknown | 9.25% | **5.2%** | 6.8% | **5.0%** |
-| known flows flagged (count) | 40,752 | 23,086 | 29,944 | 22,161 |
+| known flows flagged (count) | 40,752 | 23,094 | 29,944 | 22,161 |
 | zero-day flows detected (879) | 1.000 | 0.998 (877; Botnet 727/729) | 1.000 | 0.989 (Infiltration 27/36) |
 | precision of Unknown | 0.021 | 0.037 | 0.029 | 0.038 |
 | seed 42 deployed recall, rare classes (SSH / Slowloris / GoldenEye / FTP) | 0.00 / 0.14 / 0.60 / 0.80 | **0.95 / 0.49 / 0.80 / 0.99** | | |
