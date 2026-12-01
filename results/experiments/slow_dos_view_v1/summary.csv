@@ -1,0 +1,3 @@
+view,accuracy_mean,accuracy_std,macro_f1_mean,macro_f1_std,lowest_class_recall_mean,lowest_class_recall_std,attack_to_normal_misses_mean,attack_to_normal_misses_std,Slow DoS_recall_mean,Slow DoS_recall_std,Slow DoS_precision_mean,Slow DoS_precision_std
+9 classes (main result),0.9943,0.0016,0.9208,0.0105,0.6059,0.0907,205.6,51.0225,,,,
+slow DoS merged (8 classes),0.995,0.0016,0.9866,0.0035,0.9184,0.0404,205.6,51.0225,0.9222,0.0451,0.9871,0.0026

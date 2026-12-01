@@ -1,0 +1,11 @@
+seed,view,n_classes,accuracy,macro_f1,lowest_class_recall,attack_to_normal_misses,Slow DoS_recall,Slow DoS_precision
+42,9 classes (main result),9,0.9921,0.9089,0.5,264,,
+42,slow DoS merged (8 classes),8,0.9929,0.9819,0.8736,264,0.8736,0.9891
+43,9 classes (main result),9,0.9933,0.9183,0.6172,208,,
+43,slow DoS merged (8 classes),8,0.994,0.9858,0.9219,208,0.9219,0.9888
+44,9 classes (main result),9,0.9946,0.9308,0.6936,160,,
+44,slow DoS merged (8 classes),8,0.9954,0.9893,0.9564,160,0.9651,0.9878
+45,9 classes (main result),9,0.9954,0.9325,0.6926,149,,
+45,slow DoS merged (8 classes),8,0.9961,0.9906,0.9592,149,0.9695,0.9871
+46,9 classes (main result),9,0.9961,0.9135,0.5263,247,,
+46,slow DoS merged (8 classes),8,0.9968,0.9853,0.881,247,0.881,0.9826
