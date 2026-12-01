@@ -39,6 +39,8 @@ for doc in DOCS:
     if not doc.exists():
         bad.append((doc.relative_to(ROOT), "document itself is missing", ""))
         continue
+    if doc.name == "DISK_CLEANUP_INVENTORY.md":      # a snapshot of local-only files taken before the cleanup: paths in it may no longer exist
+        continue
     text = doc.read_text(encoding="utf-8")
     for m in LINK.finditer(text):
         t = m.group(1)

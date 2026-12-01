@@ -11,6 +11,7 @@ Writes results/experiments/open_set_confusion_v1/: confusion_open_{known,zero_da
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -152,6 +153,10 @@ def main() -> int:
                             f"Deployed (open-set) confusion matrix, reference model{tag} (seed {SEED}, {TIER} features), frozen threshold {threshold:.6f}. Known: {k.sum():,} test flows. Zero-day: {z.sum()} flows")
     plot_confusion_matrix(y, proba.argmax(1), classes, OUT / "figures" / "confusion_closed_set.png",
                           f"Closed-set confusion matrix (no Unknown), reference model{tag} (seed {SEED}, {TIER} features). Known: {k.sum():,} test flows")
+    dest = resolve_path("results/confusion_matrices") / (tag.lstrip("_") or "default") / cfg["model"]["type"]      # the main results folder: <variant>/<model.type>/{closed_set,open_set}.png
+    dest.mkdir(parents=True, exist_ok=True)
+    for src, name in (("confusion_closed_set.png", "closed_set.png"), ("open_set_confusion.png", "open_set.png")):
+        shutil.copy(OUT / "figures" / src, dest / name)
     write_results(per_class, zsum, known, zero, checks, threshold, classes, float((proba.argmax(1) == y).mean()), float(f1_score(y, proba.argmax(1), average="macro")))
     failed = [c for c, ok, _ in checks if not ok]
     print(f"{len(checks) - len(failed)} of {len(checks)} checks pass" + (f"; FAILED: {failed}" if failed else ""))
