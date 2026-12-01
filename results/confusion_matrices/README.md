@@ -6,10 +6,10 @@ Test split of the corrected CIC-IDS2017 (440,580 known flows, 879 zero-day flows
 
 | variant | what differs | folder |
 |---|---|---|
-| `default` | 9 classes, original threshold (5% of all validation flows); the frozen reference | `default/xgboost/` |
-| `normal5` | same model, threshold calibrated on Normal validation flows, 5% budget | `normal5/xgboost/` |
+| `current` | 9 classes, original threshold (5% of all validation flows); the frozen reference (`configs/current.yaml`) | `current/xgboost/` |
+| `normal5` | 9 classes, threshold calibrated on Normal validation flows, 5% budget | `normal5/xgboost/` |
 | `slow_dos` | Slowhttptest + Slowloris merged into "Slow DoS", original threshold | `slow_dos/xgboost/` |
-| `slow_dos_normal5` | merged class and Normal-5% threshold | `slow_dos_normal5/xgboost/` |
+| **`slow_dos_normal5`** | **the default model** (`configs/config.yaml`): merged class and Normal-5% threshold | `slow_dos_normal5/xgboost/` |
 
-The closed-set matrix of a threshold variant equals the default's (same model, only the threshold differs); it is kept in each folder so a pair can be read side by side. The frozen baseline plots stay in `results/plots/`.
-Regenerate: `XAI_IDS_CONFIG=configs/<name>.yaml python scripts/open_set_confusion.py` (no config = default); it writes the pair into the right folder.
+The closed-set matrix of two variants with the same model (e.g. `current` and `normal5`) is identical, only the threshold differs; it is kept in each folder so a pair can be read side by side. The frozen baseline plots stay in `results/plots/`.
+Regenerate: `XAI_IDS_CONFIG=configs/<name>.yaml python scripts/open_set_confusion.py` (no config = the default model, `slow_dos_normal5`); it writes the pair into the right folder.

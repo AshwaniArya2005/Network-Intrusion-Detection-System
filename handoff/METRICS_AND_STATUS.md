@@ -71,8 +71,7 @@ Reading: lowering the threshold on Normal flows (`normal5`) fixes most false ala
 
 ## 6. What is left to implement
 Owner decisions are in `TODO.md`. Not started, each needs a go:
-- Make `normal5` (or `slow_dos_normal5`) the default checkpoint and dashboard model (D6); today the frozen original is the default.
-- 5-seed evaluation of the Normal-5% calibration (closes issue 6).
+- 5-seed evaluation of the new default (`slow_dos` + Normal-5%). It became the default on 2026-12-01 (D6); the frozen 9-class original is `configs/current.yaml`.
 - Per-class validation blocks for the rare classes (issue 7).
 - Attempted-flow policy (D2) and the narrative cue-direction fix (issue in section 4).
 - Random Forest Normal-vs-attack discriminator: promising on 2 seeds (Normal alarms about 3% at detection 0.99) but exploratory, not in the pipeline, and needs the pickle decision (D3) plus a pre-registered 5-seed run.

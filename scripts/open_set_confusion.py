@@ -153,7 +153,7 @@ def main() -> int:
                             f"Deployed (open-set) confusion matrix, reference model{tag} (seed {SEED}, {TIER} features), frozen threshold {threshold:.6f}. Known: {k.sum():,} test flows. Zero-day: {z.sum()} flows")
     plot_confusion_matrix(y, proba.argmax(1), classes, OUT / "figures" / "confusion_closed_set.png",
                           f"Closed-set confusion matrix (no Unknown), reference model{tag} (seed {SEED}, {TIER} features). Known: {k.sum():,} test flows")
-    dest = resolve_path("results/confusion_matrices") / (tag.lstrip("_") or "default") / cfg["model"]["type"]      # the main results folder: <variant>/<model.type>/{closed_set,open_set}.png
+    dest = resolve_path("results/confusion_matrices") / (tag.lstrip("_") or "current") / cfg["model"]["type"]      # the main results folder: <variant>/<model.type>/{closed_set,open_set}.png
     dest.mkdir(parents=True, exist_ok=True)
     for src, name in (("confusion_closed_set.png", "closed_set.png"), ("open_set_confusion.png", "open_set.png")):
         shutil.copy(OUT / "figures" / src, dest / name)

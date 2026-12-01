@@ -2,11 +2,32 @@
 new model only needs its name added here to get the full contract test suite."""
 from __future__ import annotations
 
+import os
+import tempfile
+from pathlib import Path
+
 import pytest
+import yaml
 from sklearn.datasets import make_classification
 
 from src.models.model_factory import create_model
 from tests.cic_fixture import cic_test_config, write_raw_cic
+
+# The shipped default (configs/config.yaml) is the merged slow_dos scheme with the Normal-5% open-set calibration. The machinery tests below run on small synthetic data that has no
+# Slow classes and no Normal validation flows, and they assert the untagged names of the frozen 9-class reference, so they run on that configuration: the same file with the three
+# settings reset. tests/test_default_config.py checks the real default. Set at import time, before any test module calls load_config().
+def _frozen_reference_config() -> str:
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "config.yaml").read_text(encoding="utf-8"))
+    cfg["data"]["label_scheme"] = "current"
+    cfg["open_set"]["calibration"] = "all_known"
+    cfg["feature_selection"]["variant_tag"] = ""
+    path = Path(tempfile.mkdtemp(prefix="xai_ids_test_config_")) / "frozen_reference.yaml"
+    path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    return str(path)
+
+
+os.environ["XAI_IDS_CONFIG"] = _frozen_reference_config()
+
 
 MODEL_TYPES = ["xgboost", "random_forest", "logistic_regression"]
 N_FEATURES = 8

@@ -52,9 +52,9 @@ data:
   # contains them under the active scheme, so a merge cannot hide them.
   report_fine_recall: ["DoS Hulk", "DoS GoldenEye", "DoS Slowloris", "DoS Slowhttptest", "DDoS", "Portscan", "FTP-Patator", "SSH-Patator", "Normal"]
 
-  # Label scheme for the primary classification target: a named entry of `label_schemes`. No class needs merging on this dataset
-  # (the loader's label_map already harmonises the raw labels); `hierarchical` trains stage 1 attack-vs-normal, stage 2 attack family.
-  label_scheme: "current"
+  # Label scheme for the primary classification target: a named entry of `label_schemes`. DEFAULT: "slow_dos" (8 classes: Slowhttptest and Slowloris merged, see below).
+  # "current" = the 9-class scheme of the frozen reference model (configs/current.yaml); `hierarchical` trains stage 1 attack-vs-normal, stage 2 attack family.
+  label_scheme: "slow_dos"
   label_schemes:
     current:
       merge_groups: {}
@@ -62,7 +62,7 @@ data:
       merge_groups: {}
       hierarchical: true
     # Slowhttptest and Slowloris are confused with each other (92% of their flows are called one of the two, handoff/ERROR_ANALYSIS.md): one "Slow DoS" alert class.
-    # Outputs and artifacts carry the suffix "_slow_dos", so the default ("current", 9 classes) results are never overwritten. Run it with configs/slow_dos.yaml (scripts/make_scheme_config.py).
+    # Outputs and artifacts carry the suffix "_slow_dos" (with the default variant tag below: "_slow_dos_normal5"), so the frozen 9-class results are never overwritten.
     slow_dos:
       merge_groups: {"Slow DoS": ["DoS Slowhttptest", "DoS Slowloris"]}
 
@@ -72,6 +72,9 @@ feature_selection:
   # rows); "full" requires the extra columns. The full pool's outputs carry the suffix "_48f" (rankings,
   # CSVs, models), so the two pools' results sit side by side and never overwrite each other.
   pool: "auto"
+  # Suffix of the artifacts and results of this variant (scheme_tag): "_normal5" names the default open-set calibration, so the default files (xgboost_58_closed_slow_dos_normal5.json, ...)
+  # never collide with the original-rule files (xgboost_58_closed_slow_dos.json). The frozen 9-class reference has no suffix (configs/current.yaml).
+  variant_tag: "_normal5"
   exclude: []   # feature names removed from the chosen pool (they reach no ranking, model or SHAP output); see experiments.pool_variants
   active_set: "40"   # one of: "83", "40", "30", "20", "15" — see configs/feature_sets.yaml
   # "mutual_info": rank the pool by mutual information on the training split (generated);
@@ -155,10 +158,10 @@ evaluation:
 
 open_set:
   enabled: true
-  # How the deployed threshold is calibrated on the validation split (known flows only): "all_known" (default, the original rule) = `target_false_unknown_rate` is a share of ALL validation flows
-  # (a mix of 28% Normal, 33% Portscan, ... that is not the deployment mix, so the realised Normal rate was 10.3% for a "5%" target); "normal" = a share of the NORMAL validation flows
-  # (5% -> about 6% of Normal flows realised on the test period). Run it with configs/current_normal5.yaml (scripts/make_scheme_config.py current normal5).
-  calibration: "all_known"
+  # How the deployed threshold is calibrated on the validation split (known flows only): "normal" (DEFAULT) = `target_false_unknown_rate` is a share of the NORMAL validation flows
+  # (5% -> about 6% of Normal flows realised on the test period); "all_known" = the original rule, a share of ALL validation flows (a mix of 28% Normal, 33% Portscan, ... that is not the
+  # deployment mix, so the realised Normal rate was 10.3% for a "5%" target). The original rule is configs/current.yaml (scripts/make_scheme_config.py current).
+  calibration: "normal"
   # Open-set study (pipelines/run_open_set_study.py). Inner classes: two large known classes used as PSEUDO-unknowns to choose the score on validation (an inner model is
   # trained without each). Rotation: every known attack class held out in turn. Group: a whole attack family held out as one unit (a new DoS variant).
   inner_classes: ["Portscan", "DDoS"]
