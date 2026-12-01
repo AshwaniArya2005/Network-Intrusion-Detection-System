@@ -1,81 +1,78 @@
-# Metrics, issues and what is left
+# Metrics, causes, issues and what is left
 
-One page for the project review. Every number is on the **test split of the corrected CIC-IDS2017** (440,580 known flows, 879 zero-day flows) with the **seed-42 reference model**, unless the row says 5-seed or seed 44. Sources: `MODEL_CARD.md`, `EXPERIMENTS.md`, `results/experiments/open_set_confusion_v1*/`, `results/metrics/`. Figures: `results/confusion_matrices/`.
+One page for the project review. **Model: the default** (`configs/config.yaml`): merged `slow_dos` scheme (8 classes: Slowhttptest and Slowloris are one "Slow DoS" class), XGBoost, 58 decorrelated features, seed 42, open-set threshold calibrated on Normal validation flows with a 5% budget (threshold 0.999895). Test split of the corrected CIC-IDS2017: 440,580 known flows (344,301 Normal) and 879 zero-day flows (Botnet 729, Web Attack 103, Infiltration 36, Heartbleed 11). All numbers are one seed (42) unless a row says otherwise; the new default has not been run on 5 seeds. Sources: `results/confusion_matrices/slow_dos_normal5/xgboost/`, `results/experiments/open_set_confusion_v1_slow_dos_normal5/`, `MODEL_CARD.md`. Recompute: `python scripts/open_set_confusion.py`.
 
-Verdict key: **Best** = the strongest result we have for that metric; **Good** = fine as is; **Weak** = below what we would like; **Bad** = a real problem.
+Verdict key: **Best** = as good as it can reasonably get; **Good** = fine as is; **Weak** = below what we want; **Bad** = a real problem.
 
-## 1. Model metrics that do not depend on the threshold (identical in all four variants)
-| Metric | Value | Verdict | Can it be better? |
-|---|---|---|---|
-| Accuracy | 0.9921 (5-seed 0.9943 +/- 0.0016) | Good | Ceiling is close; the errors are Slow DoS and Normal/Portscan |
-| Macro F1 | 0.9089 (5-seed 0.9208 +/- 0.0105) | Weak | Held down by Slowhttptest (0.46) and Slowloris (0.79). Merged `slow_dos` view: 0.9804 (5-seed post-hoc 0.9866) |
-| Macro ROC-AUC / PR-AUC | 0.9999 / 0.9645 | Best / Good | - |
-| Attack-vs-Normal ROC-AUC | 0.9999 | Best | - |
-| Attack detection rate / Normal false-positive rate | 0.9973 / 0.0082 | Good | - |
-| FPR at 90 / 95 / 99% detection | 0 / 0 / 0.0019 | Best | - |
-| Calibration ECE / Brier | 0.0071 / 0.0142 | Good | - |
-| Attack called Normal (closed set) | 264 flows (0.27% of attacks) | Weak | Mostly Slow DoS; would need more Slow-DoS training data |
-| Normal called Portscan (closed set) | 2,815 flows (0.82% of Normal), 34% are "Attempted" flows | Bad | Attempted-flow policy (D2) removes about 43% of them with no model change |
-| Zero-day AUROC (score 1 - max prob) | 0.9944 (5-seed about 0.991) | Good | - |
-| Zero-day PR-AUC | 0.1838 (base rate 0.2%) | Weak | Rare positives; precision cannot be high at this base rate |
+## 1. Closed-set quality (every flow forced into a known class; the threshold plays no part)
+| Metric | Value | vs frozen 9-class | Verdict | Cause / why | Room for improvement |
+|---|---|---|---|---|---|
+| Accuracy | 0.9926 | 0.9921, about the same | Good | 78% of the test flows are Normal and almost all are right | Little left; the errors are Slow DoS and Normal vs Portscan |
+| Macro precision / recall / F1 | 0.9869 / 0.9756 / **0.9804** | F1 0.9089, **improved, but not comparable** | Good | The merge removed the Slowhttptest/Slowloris confusion by redefining the task (8 classes, not 9). The 9-class post-hoc merged F1 was already 0.9866 (5-seed) | Slow DoS recall (0.867) is what holds it down |
+| Weighted F1 | 0.9927 | 0.9923 | Good | Dominated by Normal | - |
+| ROC-AUC macro / PR-AUC macro | 1.0000 / 0.9972 | 0.9999 / 0.9645, improved | Best | Classes are well separated by the 58 features | - |
+| Attack-vs-Normal ROC-AUC | 0.9999 | same | Best | - | - |
+| Attack detection rate / Normal false-positive rate | 0.9971 / 0.0085 | 0.9973 / 0.0082, marginally worse | Good | - | - |
+| FPR at 90 / 95 / 99% detection | 0 / 0 / 0.0026 | 0 / 0 / 0.0019 | Good | Only the last 1% of attacks needs any false alarms | - |
+| Calibration ECE / Brier | 0.0070 / 0.0145 | 0.0071 / 0.0142 | Good | Temperature calibration saved with the model | - |
+| **Attacks called Normal** | **282 flows (0.29% of attacks)** | 264, slightly worse | Weak | Slow DoS 160, Portscan 71, SSH-Patator 33, DDoS 17, Hulk 1. Slow attacks mimic legitimate slow connections; SSH-Patator has no validation flows | More Slow-DoS and SSH training/validation data; a Normal-vs-attack discriminator (exploratory, see section 6) |
+| **Normal called Portscan** | **2,904 flows (0.84% of Normal)** | 2,815, slightly worse | **Bad** | Tiny-packet probe-like Normal flows. In the error analysis 43% of this error type are "Attempted" flows (Botnet connection attempts to closed ports) that the dataset authors flag and the pipeline relabels Normal (`ERROR_ANALYSIS.md`) | Decide the Attempted-flow policy (D2): relabel / drop / ignore. No model change needed |
+| Zero-day AUROC / PR-AUC (score 1 - max probability) | 0.9955 / 0.2268 | 0.9944 / 0.1838, improved | AUROC Good, PR-AUC Weak | Zero-day is 0.2% of the test flows, so precision cannot be high at any threshold | Only a better Normality score helps (section 6) |
 
-## 2. Threshold-dependent metrics, four deployed variants (seed 42)
-`original` = threshold at the 5% quantile of all validation flows (the frozen reference). `normal5` = threshold at the 5% quantile of Normal validation flows.
+## 2. Deployed (open-set) metrics: low confidence = Unknown, with the Normal-5% threshold
+| Metric | Value | vs frozen 9-class (original rule) | Verdict | Cause / why | Room for improvement |
+|---|---|---|---|---|---|
+| Normal flows flagged Unknown (false alarms) | **5.93%** (validation 5.01%) | 10.33%, **improved** | Good | The threshold is calibrated on Normal flows, so the target (5%) lands at 5.9% on the test period | The remaining gap is a small shift between periods; rolling recalibration would close it |
+| Known flows flagged Unknown | 5.06% (22,310 flows) | 9.25%, **improved** | Good | Same | - |
+| Known attacks flagged Unknown | 1.98% | 5.38%, **improved** | Good | Same | - |
+| Zero-day detected | **0.9989** (878 of 879) | 1.000, **downgraded** by 1 flow | Best | The missed flow is an Infiltration flow that looks like Normal (35 of 36 found) | At most 1 flow of room |
+| Zero-day per family | Botnet 1.000, Heartbleed 1.000, Web Attack 1.000, Infiltration 0.972 | all 1.000 | Good | - | Infiltration is seed-sensitive (27 of 36 on seed 44 with the 9-class model) |
+| **Precision of Unknown** | **0.038** | 0.021, **improved** | **Bad** | **88% of the Unknown alerts are Normal flows** (20,408 Normal flows against 878 zero-day flows); the zero-day base rate is 0.2% | Fewer Normal false alarms (Normality discriminator) or a second-stage check; cannot reach high precision at this base rate |
+| F1 of Unknown | 0.073 | 0.041, improved | Bad | Same | Same |
+| Open-set accuracy (a rejected known flow counts as wrong) | 0.9473 | 0.9075, **improved** | Good | Fewer rejected known flows | - |
+| **Open-set macro F1** | **0.9243** | 0.642, **improved** (8 vs 9 classes) | Good | SSH-Patator no longer rejected; the merged class helps | Slow DoS (0.596) and GoldenEye (0.886) are the low ones |
+| Open-set macro recall / macro precision | 0.8846 / 0.9964 | 0.595 / not listed | Good | Rejection is the only error type, so precision is about 1 | - |
 
-| Metric | 9-class original | 9-class normal5 | slow_dos original | **slow_dos normal5** |
+## 3. Per class: closed set, then deployed
+| Class | Support | Closed P / R / F1 | Flagged Unknown (original rule to Normal-5%) | Deployed recall (to) | Verdict | Cause | Room for improvement |
+|---|---|---|---|---|---|---|---|
+| DDoS | 22,835 | 1.000 / 0.998 / 0.999 | 2.6% to 0.5% | 0.995 | Best | Large, distinct class | - |
+| DoS Hulk | 38,033 | 0.999 / 1.000 / 0.999 | 4.2% to 0.8% | 0.992 | Best | Same | - |
+| FTP-Patator | 954 | 0.999 / 1.000 / 1.000 | 16.4% to 1.3% | 0.987 | Best | Distinct; was over-rejected because no FTP flow is in validation | - |
+| DoS GoldenEye | 1,817 | 0.998 / 0.997 / 0.997 | 38.7% to 20.4% | 0.796 | Weak (deployed) | Closed-set perfect, but no GoldenEye flows in validation, so its low confidence was never tuned for | Per-class validation blocks |
+| Normal | 344,301 | 0.999 / 0.992 / 0.995 | 10.0% to 5.9% | 0.938 | Good | 2,904 called Portscan; 5.9% rejected by design | Attempted-flow policy; the 5% budget is a policy choice |
+| Portscan | 30,584 | **0.913** / 0.998 / 0.954 | 2.0% to 1.0% | 0.990 | Weak (precision) | The 2,904 Normal flows called Portscan (above) | Attempted-flow policy |
+| SSH-Patator | 711 | 1.000 / 0.954 / 0.976 | **100% to 4.6%** | 0.954 | Good now (was Bad) | No SSH flows in validation: the original rule rejected every one | Per-class validation blocks |
+| **Slow DoS** | 1,345 | 0.987 / **0.867** / 0.923 | 70.8% to **57.5%** | **0.425** | **Bad** (deployed) | Only 214 validation flows (0.6%); 160 flows (11.9%) look like Normal and 19 like Hulk; the rest have low confidence | More Slow-DoS data, per-class threshold, or accept Slow DoS as "alert" rather than a named class |
+
+## 4. Explainability (not recomputed for the default model; measured on the 9-class reference, they do not depend on the threshold)
+| Metric | Value | Verdict | Cause | Room for improvement |
 |---|---|---|---|---|
-| Closed accuracy / macro F1 | 0.9921 / 0.9089 | same | 0.9926 / **0.9804** | 0.9926 / **0.9804** |
-| Normal flagged Unknown (false alarm) | 10.3% | 6.2% | 10.0% | **5.9%** |
-| All known flows flagged Unknown | 9.25% | 5.24% | 9.0% | **5.06%** |
-| Zero-day detected | **1.000** | 0.998 | **1.000** | 0.999 (878 of 879) |
-| Precision of Unknown | 0.021 | 0.037 | not computed | 0.038 |
-| Open-set macro F1 | 0.642 | **0.861** | not computed | not computed |
-| Open-set macro recall (mean over classes) | 0.595 | 0.812 | 0.694 | **0.885** (8 classes, not strictly comparable with 9) |
-| SSH-Patator open recall | 0.000 | 0.954 | 0.000 | **0.954** |
-| FTP-Patator open recall | 0.798 | **0.987** | 0.837 | **0.987** |
-| GoldenEye open recall | 0.600 | **0.804** | 0.613 | 0.796 |
-| Slow DoS rejected as Unknown | 90.7% (two classes) | Slowhttptest 84%, Slowloris 51% | 70.8% | **57.6%** |
+| SHAP additivity error | 1.8e-5 | Best | - | - |
+| Deletion test (probability drop when the top features are removed) | 0.753 +/- 0.020 (Normal 0.047, Unknown 0.275) | Good for attacks, Weak for Normal and Unknown | Normal and Unknown are decided by many small contributions, not a few features | Explain Unknown as "distance from every class" instead |
+| Narrative audit checks (a)-(e) | 1.000 | Best | - | - |
+| Narrative cue-direction consistency (check f) | 0.823 (GoldenEye 0.48, FTP-Patator 0.43, DDoS 0.75) | Weak | Diagnosed as mostly an audit-criterion artefact (`results/experiments/narrative_direction_v1/`) | The fix waits for the owner's go (explanation layer only) |
+| Human evaluation of the explanations | none | Bad (missing) | Not done | A small analyst study |
 
-Reading: lowering the threshold on Normal flows (`normal5`) fixes most false alarms and the SSH-Patator / FTP-Patator rejection. It costs at most 1-2 zero-day flows on seed 42 and 10 on seed 44 (detection 0.989). The merge helps the closed-set F1 and the Slow-DoS row, but most of the deployed gain comes from the threshold, not the merge.
-
-## 3. Per class (9-class model, closed set, then deployed under `normal5`)
-| Class | Precision / recall / F1 | Verdict | Rejected under normal5 |
-|---|---|---|---|
-| DDoS, DoS Hulk, FTP-Patator | 0.999-1.000 | Best | 0.5%, 0.5%, 1.3% |
-| DoS GoldenEye | 0.997 / 0.997 / 0.997 | Good | 19.6% (weak: only a handful of validation flows) |
-| Normal | 0.999 / 0.992 / 0.996 | Good | 6.2% |
-| SSH-Patator | 1.000 / 0.965 / 0.982 | Good | 4.6% (was 100% under the original threshold) |
-| Portscan | 0.916 / 0.998 / 0.955 | Weak (precision) | 0.9% |
-| Slowloris | 0.921 / 0.695 / 0.792 | Weak | 50.9% |
-| Slowhttptest | 0.427 / 0.500 / 0.461 | **Bad** | 84.2% |
-
-## 4. Explainability metrics (not recomputed for the variants; they do not depend on the threshold)
-| Metric | Value | Verdict | Can it be better? |
-|---|---|---|---|
-| SHAP additivity error | 1.8e-5 | Best | - |
-| Deletion test (drop in the predicted probability when the top features are removed) | 0.753 +/- 0.020 (Normal 0.047, Unknown 0.275) | Good for attacks, Weak for Normal/Unknown | Normal and Unknown explanations barely change the prediction |
-| Narrative audit checks (a)-(e) | 1.000 | Best | - |
-| Narrative cue-direction consistency (check f) | 0.823 (GoldenEye 0.48, FTP-Patator 0.43, DDoS 0.75) | Weak | Diagnosed as mostly an audit-criterion artefact (`narrative_direction_v1/`); fix waits for the owner |
-| Human evaluation of the explanations | none | Bad (missing) | Needs a small analyst study |
-
-## 5. Current issues, in order of importance
-1. **Slow DoS is still the weakest class.** Slowhttptest F1 0.46; 58% of the merged class is still rejected as Unknown under `slow_dos_normal5` (open recall 0.42). Rare class, few validation flows.
-2. **Precision of Unknown is about 4%.** 878 zero-day flows among about 23,200 Unknown calls. Most Unknown alarms are known flows (Normal or rare attacks). The base rate (0.2% zero-day) limits this on any threshold.
-3. **All 879 zero-day flows are called Normal by the closed-set model.** They are caught only because their Normal confidence is low. Infiltration and Web Attack look like Normal; Infiltration detection is seed-sensitive (27/36 on seed 44 under `normal5`).
-4. **Normal flows called Portscan: 2,815.** A third are "Attempted" flows (labelling policy, decision D2).
-5. **Calibration mismatch.** The validation set has 28% Normal, the test set 78%; this is mostly class mix, not drift (Normal rejected 9.7% on validation vs 10.3% on test). Normal-only calibration removes the dependence on the mix.
-6. **Seed sensitivity.** Seed 42 is the weakest seed; macro F1 varies +/- 0.01 and rare-class rejection varies a lot. The Normal-5% calibration was verified on 2 seeds only, not 5.
-7. **Validation has no GoldenEye, Slowloris, FTP-Patator or SSH-Patator flows** (block-grouped split of the training period), so no threshold can be tuned for them.
-8. **Data scope.** One lab, one week; no cross-dataset result (CIC-IDS2018 is on hold). 83% of the zero-day flows are Botnet.
-9. **No human evaluation** of narratives or remediation suggestions.
+## 5. Current issues, most important first
+1. **Slow DoS is still the weakest class deployed** (open recall 0.425, F1 0.596; 57.5% rejected). Few validation flows, and the attack resembles slow legitimate traffic.
+2. **Precision of Unknown is 3.8%.** 88% of the Unknown alerts are Normal flows. The 0.2% zero-day base rate makes high precision impossible with a confidence rule.
+3. **All 879 zero-day flows are called Normal by the closed-set model.** They are found only because their Normal confidence is low. Infiltration and Web Attack look like Normal; one Infiltration flow is missed.
+4. **Normal called Portscan: 2,904 flows** (Portscan precision 0.913). Mostly a labelling-policy question (decision D2).
+5. **Validation has no GoldenEye, FTP-Patator or SSH-Patator flows** (block-grouped split of the training period), so no threshold can be tuned for them. GoldenEye is still 20% rejected.
+6. **Seed and evidence.** One seed (42, the weakest of the 5 for the 9-class model). The Normal-5% calibration was checked on 2 seeds and the merged scheme on 1. The merged F1 of 0.9804 is not comparable with the 9-class 0.9089.
+7. **Data scope.** One lab, one week, no cross-dataset result (CIC-IDS2018 is on hold). 83% of the zero-day flows are Botnet.
+8. **No human evaluation** of narratives or remediation suggestions.
+9. **Calibration shift.** Validation is 27.8% Normal against 78% on test; Normal-only calibration removes most of the dependence, leaving 5.9% realised against the 5% target.
 
 ## 6. What is left to implement
 Owner decisions are in `TODO.md`. Not started, each needs a go:
-- 5-seed evaluation of the new default (`slow_dos` + Normal-5%). It became the default on 2026-12-01 (D6); the frozen 9-class original is `configs/current.yaml`.
-- Per-class validation blocks for the rare classes (issue 7).
-- Attempted-flow policy (D2) and the narrative cue-direction fix (issue in section 4).
-- Random Forest Normal-vs-attack discriminator: promising on 2 seeds (Normal alarms about 3% at detection 0.99) but exploratory, not in the pipeline, and needs the pickle decision (D3) plus a pre-registered 5-seed run.
-- Cross-dataset study on CIC-IDS2018 (on hold), keep or remove the dormant 2018 code (D5), disk cleanup (D4).
+- **5-seed evaluation of the default model** (closes issue 6).
+- **Per-class validation blocks** for the rare classes (issue 5).
+- **Attempted-flow policy** (D2) and the **narrative cue-direction fix**.
+- **Random Forest Normal-vs-attack discriminator:** promising on 2 seeds (Normal alarms about 3% at detection 0.99, against 5.9% now) but exploratory; it needs a pre-registered 5-seed run and the pickle decision (D3) before it can enter the pipeline.
+- **Random forest and logistic regression** matrices and metrics for the new default (`run_model.py --model ...`), not yet run.
+- **CIC-IDS2018 cross-dataset study** (on hold), keep or remove the dormant 2018 code (D5), further disk cleanup (D4).
 
 ## 7. Tried and not adopted
-Hard-negative mining, a two-stage (attack vs Normal, then type) model, Normal-gating rules and alternative rejection scores (energy, logit gap, distances): none beat simply lowering the threshold. See `EXPERIMENTS.md`.
+Hard-negative mining, a two-stage (attack vs Normal, then type) model, Normal-gating rules and alternative rejection scores (energy, logit gap, distances): none beat lowering the threshold. See `EXPERIMENTS.md`.
