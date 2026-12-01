@@ -3,7 +3,7 @@
     python scripts/baseline_manifest.py write  [--manifest PATH]   # hash every baseline file now
     python scripts/baseline_manifest.py verify [--manifest PATH]   # recompute and compare; exit 1 on any changed, missing or new file
 
-Baseline = everything under results/ except results/experiments/ (the new experiments), logs, and the gitignored scratch folders.
+Baseline = everything under results/ except results/experiments/ (the new experiments), results/confusion_matrices/ (the deployed-model figures), logs, and the gitignored scratch folders.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 DEFAULT = RESULTS / "experiments" / "feature_reduction_v1" / "baseline_manifest.sha256"
-SKIP_DIRS = {"experiments", "_local_scratch", "diagnostics"}
+SKIP_DIRS = {"experiments", "_local_scratch", "diagnostics", "confusion_matrices"}
 
 
 def baseline_files() -> list[Path]:
