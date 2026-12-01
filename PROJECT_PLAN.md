@@ -25,7 +25,7 @@ Corrected CIC-IDS2017 (primary, in use) and corrected CSE-CIC-IDS2018 (cross-dat
 See [handoff/ARCHITECTURE.md](handoff/ARCHITECTURE.md): data loader -> temporal split -> training-only feature selection -> model (XGBoost reference) -> closed-set decision, open-set Unknown rule, SHAP narratives -> results and dashboard.
 
 ## Model comparison plan
-XGBoost is the reference. Random Forest (Anjali), LightGBM (Anshu), MLP (Ashika) and Logistic Regression (Samiksha Tiwari) are to be run on the same split, seeds and feature tiers and compared with paired seeds and effect sizes; see [ONBOARDING.md](ONBOARDING.md). None has results on the new dataset yet.
+XGBoost is the reference. Random Forest, LightGBM, MLP and Logistic Regression are to be run on the same split, seeds and feature tiers and compared with paired seeds and effect sizes; see [ONBOARDING.md](ONBOARDING.md). None has results on the new dataset yet.
 
 ## Validation and rigor
 - Temporal split inside every class; the test set is identical for every seed and model and its hash is recorded.
@@ -47,15 +47,6 @@ Authoritative list, by phase, in [handoff/HANDOFF.md](handoff/HANDOFF.md). In sh
 ## Timeline
 *(Not derivable from the repository; carried over unchanged from the earlier plan.)*
 Review 1: data preprocessing, baseline XGBoost, taxonomy validation: completed. Review 2: multi-model comparison, explainability validation, open-set threshold tuning: in progress. Review 3: dashboard integration, cross-dataset analysis, final evaluation and report: planned.
-
-## Team roles
-| Member | Area |
-| --- | --- |
-| Ashwani | Core pipeline, XGBoost, feature-reduction and error-analysis studies, explainability, open-set detection |
-| Anjali | Random Forest |
-| Anshu | LightGBM |
-| Ashika | MLP |
-| Samiksha Tiwari | Logistic Regression |
 
 ## References
 1. Liu, L., Engelen, G., Lynar, T., Essam, D., & Joosen, W. (2022). Error Prevalence in NIDS Datasets: A Case Study on CIC-IDS-2017 and CSE-CIC-IDS-2018. *IEEE CNS*.
