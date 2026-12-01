@@ -192,3 +192,29 @@ The 9-class result stays the main result. Slowhttptest and Slowloris are confuse
 | attack called Normal (flows) | 205.6 +- 51.0 | 205.6 +- 51.0 (unchanged) |
 
 **Reading:** accuracy moves by 0.0007; the macro-F1 gain (+0.066) comes from removing the distinction the data cannot support, not from detecting more attacks. **Attack -> Normal misses do not change**, and they are the security-relevant error. Quote the gain as "the two slow-DoS classes are indistinguishable in this data", never as a better classifier. The 9-class row reproduces the pilot (accuracy 0.9943, macro F1 0.9208). Confusion matrices of both views (seed 42, counts and row shares, new renderer): `results/experiments/slow_dos_view_v1/figures/confusion_9_classes_seed42.png` and `confusion_slow_dos_merged_seed42.png` (Slow DoS row: 1,175 of 1,345 correct, 149 called Normal, 21 called Hulk).
+
+### 16b. The slow-DoS class as a real model: label scheme `slow_dos`, reproducible with the pipeline
+The post-hoc view above is now also a **trained model**, selectable by configuration, and the default 9-class model, its frozen results and checkpoint are unchanged. The scheme is `data.label_scheme: slow_dos` in `configs/config.yaml` (`merge_groups: {"Slow DoS": [Slowhttptest, Slowloris]}`, plus a remediation text for the class); every artifact and output of a non-default scheme carries the suffix `_slow_dos`, so nothing is overwritten, and `scripts/make_scheme_config.py slow_dos` writes `configs/slow_dos.yaml` (results go to `results/experiments/slow_dos_model_v1/`, never into the frozen folders).
+
+```
+python scripts/make_scheme_config.py slow_dos                                          # once (regenerate after changing configs/config.yaml)
+XAI_IDS_CONFIG=configs/slow_dos.yaml python scripts/make_reference_checkpoint.py        # train the 58-feature reference model with the merged class, save, verify (pickle = json), write the record
+XAI_IDS_CONFIG=configs/slow_dos.yaml python scripts/open_set_confusion.py               # closed-set and deployed (open-set) confusion matrices -> results/experiments/open_set_confusion_v1_slow_dos/
+XAI_IDS_CONFIG=configs/slow_dos.yaml python pipelines/run_tier_study.py --model xgboost --parts plots    # the 83/40/30/20/15-feature confusion-matrix and ROC plots
+XAI_IDS_CONFIG=configs/slow_dos.yaml uvicorn dashboard.backend.main:app --port 8000     # the dashboard serves the merged model (after copying handoff/checkpoints/reference_slow_dos/* to models_saved/xgboost/)
+```
+The committed checkpoint is `handoff/checkpoints/reference_slow_dos/` with its record `reference_model_slow_dos.json` (SHA-256 of every file; `make_reference_checkpoint.py --check` verifies it against that record, there is no pilot for a new model). `tests/test_slow_dos_checkpoint.py` checks the config, the file names, the hashes and that the dashboard service serves it. The dashboard API vs an independent computation on the 60 sample flows: all five checks 1.0 (`results/experiments/slow_dos_model_v1/dashboard_end_to_end_58f.csv`).
+
+**Result (reference model, seed 42, retrained; one seed, not the 5-seed mean):**
+
+| | 9 classes (reference) | `slow_dos` (retrained) |
+|---|---|---|
+| accuracy / macro F1 | 0.9921 / 0.9089 | 0.9926 / 0.9804 |
+| Normal false-positive rate | 0.0082 | 0.0085 |
+| zero-day detection (879 flows) | 1.000 | 1.000 |
+| open-set threshold (5% rule on validation) | 0.999951 | 0.999955 |
+| known test flows called Unknown | 9.25% | 9.00% |
+| slow DoS: closed-set recall | 0.50 / 0.69 (Slowhttptest / Slowloris) | 0.867 |
+| slow DoS: **deployed** (called Unknown) | 100% / 86.5% (90.7% of the 1,345 flows) | **70.8%** (952 of 1,345); deployed recall 0.29 |
+
+**Reading:** the merge raises the closed-set numbers, and the retrained model agrees with the post-hoc view (macro F1 0.980 vs 0.982). **It does not solve the deployed problem:** 70.8% of slow-DoS flows are still rejected as Unknown (better than 90.7%, not good), many of them just below the threshold (99.988-99.994% against 99.9955%), and SSH-Patator is still 100% rejected at this seed (its 9-class 5-seed mean is 0.60; the merged model was not re-run over 5 seeds). Attack -> Normal misses are not addressed by the merge. Report the closed-set and the deployed numbers together.

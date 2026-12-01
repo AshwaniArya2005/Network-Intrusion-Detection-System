@@ -61,6 +61,10 @@ data:
     hierarchical:
       merge_groups: {}
       hierarchical: true
+    # Slowhttptest and Slowloris are confused with each other (92% of their flows are called one of the two, handoff/ERROR_ANALYSIS.md): one "Slow DoS" alert class.
+    # Outputs and artifacts carry the suffix "_slow_dos", so the default ("current", 9 classes) results are never overwritten. Run it with configs/slow_dos.yaml (scripts/make_scheme_config.py).
+    slow_dos:
+      merge_groups: {"Slow DoS": ["DoS Slowhttptest", "DoS Slowloris"]}
 
 feature_selection:
   # Feature pool: "auto" = the 48-feature pool when the data has the 8 extra official columns, else the
@@ -181,6 +185,7 @@ narrative:
     "DoS GoldenEye": "Rate-limit or block the source and cap keep-alive connections per client: GoldenEye is an HTTP keep-alive flood."
     "DoS Slowloris": "Lower header / connection timeouts and cap connections per source IP: Slowloris holds many half-open HTTP connections."
     "DoS Slowhttptest": "Tune request and body timeouts and per-source connection limits: this is a slow HTTP attack that keeps connections open."
+    "Slow DoS": "Lower header / body / connection timeouts and cap connections per source IP: slow HTTP attacks (Slowloris, Slowhttptest) keep many connections half-open."
     DDoS: "Engage upstream DDoS mitigation and rate-limit at the network edge: the flood comes from many sources."
     Portscan: "Flag the source for monitoring and block or rate-limit it; likely reconnaissance before an attack."
     FTP-Patator: "Block the source after repeated FTP login failures and lock the targeted accounts; enforce strong credentials or key-based access."

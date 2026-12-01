@@ -1,11 +1,11 @@
 # Deployed (open-set) confusion matrix of the reference model
 
 ## 1. Closed-set performance and deployed performance are two different things (read first)
-- **Closed-set** (the matrix in `results/plots/`, accuracy 0.992, macro F1 0.909): every known test flow is forced into one of the 9 known classes. There is no Unknown and no zero-day flow.
+- **Closed-set** (`figures/confusion_closed_set.png`, accuracy 0.992, macro F1 0.909): every known test flow is forced into one of the 9 known classes. There is no Unknown and no zero-day flow.
 - **Deployed / open-set** (this folder): a flow whose max probability is below the frozen threshold (0.999951, the 5% quantile of the validation max probability) is called **Unknown** instead. A known flow called Unknown is not a missed attack (the alert is raised), but it is not correctly classified either; a Normal flow called Unknown is a false alarm.
 - The rows are the true labels, so the 9 known rows can be read against the closed-set matrix (rejected flows are the only difference, section 4), and the 4 zero-day rows are a separate evaluation view: for them **Unknown is the good cell** and any known class is a miss.
 
-Limits: one model (seed 42, the committed reference checkpoint). Rejection rates of the small classes vary a lot between seeds (last column of section 2, 5-seed mean of the same rule); zero-day families are from the same lab and capture as the training data; **Unknown means 'unlike the 9 known classes', not 'confirmed malicious'** (40,752 of the 41,631 Unknown calls here, 97.9%, are known test flows).
+Limits: one model (seed 42, the committed reference checkpoint). Rejection rates of the small classes vary a lot between seeds (last column of section 2, 5-seed mean of the same rule); zero-day families are from the same lab and capture as the training data; **Unknown means 'unlike the known classes', not 'confirmed malicious'** (40,752 of the 41,631 Unknown calls here, 97.9%, are known test flows).
 
 ## 2. Known test flows: where each class goes (counts in `confusion_open_known_counts.csv`, row shares in `..._rownorm.csv`, figure `figures/open_set_confusion.png`)
 
