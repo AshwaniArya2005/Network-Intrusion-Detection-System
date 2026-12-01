@@ -1,0 +1,5 @@
+true,DDoS,DoS GoldenEye,DoS Hulk,DoS Slowhttptest,DoS Slowloris,FTP-Patator,Normal,Portscan,SSH-Patator,Unknown
+Botnet,0,0,0,0,0,0,2,0,0,727
+Heartbleed,0,0,0,0,0,0,0,0,0,11
+Infiltration,0,0,0,0,0,0,0,0,0,36
+Web Attack,0,0,0,0,0,0,0,0,0,103

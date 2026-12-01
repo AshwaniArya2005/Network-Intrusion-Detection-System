@@ -140,7 +140,8 @@ def main() -> int:
         check("per-class open precision (known test flows only) = per_class.csv (seed 42)",
               all(abs(k[i, i] / max(k[:, i].sum(), 1) - pc.loc[c, "open_precision"]) < 1e-4 for i, c in enumerate(classes)), "max difference < 1e-4")
     else:                                             # a new scheme has no pilot or earlier report: the checkpoint record written in the same run is the reference
-        rec = json.loads(rec_path.read_text())["reproduces_this_scheme"]
+        rec_all = json.loads(rec_path.read_text())
+        rec = rec_all.get("reproduces_this_scheme") or rec_all[f"reproduces_pilot_seed_{SEED}"]       # a variant of the default scheme (another seed, another calibration) records under the pilot key
         check("threshold = the record's frozen open-set threshold", abs(threshold - rec["open_set_threshold"]) < 1e-12, f"{threshold:.10f}")
         check("per-class rejection rate = the record's false_unknown_by_class", all(abs(rate[c] - rec["false_unknown_by_class"][c]) < 1e-4 for c in classes), str(rate))
         check("overall false-Unknown on known test flows = the record's", abs(n_rej / k.sum() - rec["false_unknown_overall"]) < 1e-4, f"{n_rej} of {k.sum()}")

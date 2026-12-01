@@ -1083,3 +1083,38 @@ def test_shap_explainer_type_matches_the_model_family(cic_frame):
         values = explainer.compute_shap_values(X, 50)
         assert isinstance(explainer._explainer, cls), name
         assert len(values) == len(set(y)) and values[0].shape == (50, 6)
+
+
+def test_select_normal_threshold_by_hand():
+    from src.models.open_set_wrapper import select_normal_threshold
+    conf = np.array([0.90, 0.92, 0.94, 0.96, 0.98, 0.99, 0.995, 0.999, 0.9995, 0.9999] + [0.50] * 10)       # 10 Normal flows (label 1), 10 attack flows with low confidence (label 0)
+    labels = np.array([1] * 10 + [0] * 10)
+    t = select_normal_threshold(conf, labels, normal_index=1, target_false_unknown_rate=0.2)
+    assert abs(t - np.quantile(conf[:10], 0.2)) < 1e-12 and (conf[:10] < t).sum() == 2                      # 20% of the NORMAL flows are flagged
+    assert t > select_threshold(conf, 0.2)                                                                   # the all-flows rule would have used the attack flows' low confidence and flagged far fewer Normal flows
+    with pytest.raises(ValueError, match="Normal flows"):
+        select_normal_threshold(conf[10:], labels[10:], normal_index=1, target_false_unknown_rate=0.2)
+
+
+def test_the_pipeline_calibrates_the_saved_threshold_on_normal_flows_only_when_asked(config, feature_sets, splits):
+    import json
+    from src.utils.config_loader import get_models_dir, scheme_tag
+    outs = {}
+    for mode in ("all_known", "normal"):
+        cfg = copy.deepcopy(config)
+        cfg["open_set"].update(calibration=mode, target_false_unknown_rate=0.1)
+        pred = {}
+        train_and_evaluate(cfg, feature_sets, "15", False, splits, save_artifacts=True, predictions_out=pred)
+        saved = json.loads((get_models_dir(cfg, cfg["model"]["type"]) / f"open_set_15{scheme_tag(cfg)}.json").read_text())
+        conf, normal = np.asarray(pred["y_proba_val"]).max(axis=1), np.asarray(pred["val_labels"]) == "Normal"
+        outs[mode] = (saved, conf, normal)
+    saved_all, conf, normal = outs["all_known"]
+    saved_n, _, _ = outs["normal"]
+    assert abs(saved_all["confidence_threshold"] - np.quantile(conf, 0.1)) < 1e-9 and saved_all["calibration"] == "all_known"     # the default rule is unchanged
+    assert abs(saved_n["confidence_threshold"] - np.quantile(conf[normal], 0.1)) < 1e-9 and saved_n["calibration"] == "normal"
+    assert (conf[normal] < saved_n["confidence_threshold"]).mean() <= 0.1 + 1.0 / normal.sum()                                      # at most the budget of the Normal validation flows is flagged
+    bad = copy.deepcopy(config)
+    bad["open_set"]["calibration"] = "typo"
+    with pytest.raises(ValueError, match="calibration"):
+        train_and_evaluate(bad, feature_sets, "15", False, splits, save_artifacts=False)
+

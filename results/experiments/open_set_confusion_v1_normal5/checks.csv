@@ -1,0 +1,11 @@
+check,detail,result
+known test flows: counts sum to the evaluated flows,440580 = 440580 test flows,PASS
+zero-day flows: counts sum to the zero-day set,"879 = 879 zero-day flows; families ['Botnet', 'Heartbleed', 'Infiltration', 'Web Attack']",PASS
+"axes: rows = known classes, columns = known classes + Unknown last, same sorted order as the encoder","['DDoS', 'DoS GoldenEye', 'DoS Hulk', 'DoS Slowhttptest', 'DoS Slowloris', 'FTP-Patator', 'Normal', 'Portscan', 'SSH-Patator', 'Unknown']",PASS
+row sums = class support in the test frame,"[22835, 1817, 38033, 418, 927, 954, 344301, 30584, 711]",PASS
+column sums = number of flows called each class / Unknown (recomputed separately),"[22702, 1460, 37849, 66, 455, 942, 322893, 30441, 678, 23094]",PASS
+closed-set matrix = open-set matrix + the rejected flows put back in their argmax class,0 differing cells of 81,PASS
+threshold = the record's frozen open-set threshold,0.9998843670,PASS
+per-class rejection rate = the record's false_unknown_by_class,"{'DDoS': 0.0058, 'DoS GoldenEye': 0.1965, 'DoS Hulk': 0.0048, 'DoS Slowhttptest': 0.8421, 'DoS Slowloris': 0.5092, 'FTP-Patator': 0.0126, 'Normal': 0.0618, 'Portscan': 0.0091, 'SSH-Patator': 0.0464}",PASS
+overall false-Unknown on known test flows = the record's,23094 of 440580,PASS
+zero-day detection = the record's unknown_detection_rate,877 of 879,PASS

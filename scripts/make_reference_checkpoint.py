@@ -104,6 +104,8 @@ def verify(cfg: dict, splits, paths: dict[str, Path], kind: str = "pickle", want
         want = pilot_row()
     out = {k: ({"checkpoint": round(v, 4)} if want is None else {"checkpoint": round(v, 4), "pilot" if get_label_scheme(cfg)[0] == "current" and want is not None and not isinstance(want, dict) else "record": round(float(want[k]), 4),
                                                                    "match": bool(abs(round(v, 4) - round(float(want[k]), 4)) <= TOL)}) for k, v in got.items()}
+    if cfg["open_set"].get("calibration", "all_known") != "all_known":       # the pilot's detection rate belongs to the original calibration: not comparable
+        out["unknown_detection_rate"] = {"checkpoint": out["unknown_detection_rate"]["checkpoint"]}
     out["n_test"], out["n_zero_day"], out["open_set_threshold"] = int(len(y)), int(len(unknown_proba)), float(threshold)
     # the false-Unknown rate is not the same for every class: the overall 5-8% is dominated by the three large classes
     flagged = proba.max(axis=1) < threshold
@@ -150,8 +152,8 @@ def main() -> int:
 
     config, feature_sets = load_config(), load_feature_sets()
     config["dashboard"]["feature_set"] = str(TIER)
-    if SEED != 42 and not config["feature_selection"].get("variant_tag"):
-        config["feature_selection"]["variant_tag"] = f"_seed{SEED}"      # artifacts, record and results of another seed never overwrite the seed-42 ones
+    if SEED != 42 and f"_seed{SEED}" not in config["feature_selection"].get("variant_tag", ""):
+        config["feature_selection"]["variant_tag"] = config["feature_selection"].get("variant_tag", "") + f"_seed{SEED}"      # artifacts, record and results of another seed never overwrite the seed-42 ones
     cfg, sets, splits = seed_data(config, feature_sets, SEED)
     cfg["dashboard"]["feature_set"] = str(TIER)
     tag, rec_path = scheme_tag(cfg), record_path(cfg)
@@ -186,7 +188,7 @@ def main() -> int:
     if not args.check:
         record = {"description": f"Reference model of the handoff: XGBoost, seed {SEED}, the 58 decorrelated features (arm A of the feature-reduction study), temporal split."
                   + (f" Label scheme '{get_label_scheme(cfg)[0]}': {get_label_scheme(cfg)[1]} (a new model, not the pilot's)." if tag else ""),
-                  "git_commit": git_commit(), "seed": SEED, "n_features": TIER, "features": features, "label_scheme": get_label_scheme(cfg)[0], "classes": [str(c) for c in sorted(set(splits.train[cfg["data"]["target_column"]]))],
+                  "git_commit": git_commit(), "seed": SEED, "n_features": TIER, "features": features, "label_scheme": get_label_scheme(cfg)[0], "open_set_calibration": cfg["open_set"].get("calibration", "all_known"), "open_set_target": cfg["open_set"]["target_false_unknown_rate"], "classes": [str(c) for c in sorted(set(splits.train[cfg["data"]["target_column"]]))],
                   "versions": {"xgboost": xgboost.__version__, "scikit-learn": sklearn.__version__, "pandas": pd.__version__, "numpy": np.__version__},
                   "artifacts": {k: {"file": p.name, "bytes": p.stat().st_size, "sha256": sha256(p)} for k, p in paths.items()},
                   ("reproduces_this_scheme" if get_label_scheme(cfg)[0] != "current" else f"reproduces_pilot_seed_{SEED}"): result, "preprocessor_formats_verified": kinds, "dashboard_config": {"model.type": cfg["model"]["type"], "dashboard.feature_set": str(TIER)},

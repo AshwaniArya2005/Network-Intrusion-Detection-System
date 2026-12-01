@@ -1,0 +1,10 @@
+class,n_test,false_unknown_rate
+DDoS,22835,0.0058
+DoS GoldenEye,1817,0.1965
+DoS Hulk,38033,0.0048
+DoS Slowhttptest,418,0.8421
+DoS Slowloris,927,0.5092
+FTP-Patator,954,0.0126
+Normal,344301,0.0618
+Portscan,30584,0.0091
+SSH-Patator,711,0.0464

@@ -155,6 +155,10 @@ evaluation:
 
 open_set:
   enabled: true
+  # How the deployed threshold is calibrated on the validation split (known flows only): "all_known" (default, the original rule) = `target_false_unknown_rate` is a share of ALL validation flows
+  # (a mix of 28% Normal, 33% Portscan, ... that is not the deployment mix, so the realised Normal rate was 10.3% for a "5%" target); "normal" = a share of the NORMAL validation flows
+  # (5% -> about 6% of Normal flows realised on the test period). Run it with configs/current_normal5.yaml (scripts/make_scheme_config.py current normal5).
+  calibration: "all_known"
   # Open-set study (pipelines/run_open_set_study.py). Inner classes: two large known classes used as PSEUDO-unknowns to choose the score on validation (an inner model is
   # trained without each). Rotation: every known attack class held out in turn. Group: a whole attack family held out as one unit (a new DoS variant).
   inner_classes: ["Portscan", "DDoS"]

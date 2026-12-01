@@ -276,6 +276,7 @@ evaluation:
   ece_bins: 15
 open_set:
   enabled: true
+  calibration: all_known
   inner_classes:
   - Portscan
   - DDoS

@@ -24,6 +24,16 @@ def select_threshold(known_val_confidence: np.ndarray, target_false_unknown_rate
     return float(np.quantile(known_val_confidence, target_false_unknown_rate))
 
 
+def select_normal_threshold(val_confidence: np.ndarray, val_labels: np.ndarray, normal_index: int, target_false_unknown_rate: float) -> float:
+    """Confidence threshold that flags at most `target_false_unknown_rate` of the NORMAL validation flows as Unknown (the target is a share of Normal traffic, not of the
+    validation mix). The validation set is a mix of classes whose proportions differ from deployment (e.g. 28% Normal in validation, 78% in the test period), so a target set
+    over all validation flows gives a different Normal false-alarm rate than the one named; this one names it. Known data only, like `select_threshold`."""
+    normal = np.asarray(val_labels) == normal_index
+    if not normal.any():
+        raise ValueError("calibration 'normal' needs Normal flows in the validation split")
+    return float(np.quantile(np.asarray(val_confidence)[normal], target_false_unknown_rate))
+
+
 @dataclass
 class OpenSetPrediction:
     closed_set_label: np.ndarray    # original argmax prediction (encoded class index)

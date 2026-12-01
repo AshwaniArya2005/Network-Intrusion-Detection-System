@@ -31,7 +31,7 @@ from src.fpr_methods import fit_temperature
 from src.xai.class_reference import ClassReference
 from src.feature_selection import compute_feature_ranking, data_signature, ranking_is_current, write_feature_ranking
 from src.models.model_factory import create_scheme_model
-from src.models.open_set_wrapper import OpenSetWrapper, select_threshold
+from src.models.open_set_wrapper import OpenSetWrapper, select_normal_threshold, select_threshold
 from src.preprocessing import Preprocessor, add_merged_label, balanced_sample_weight, split_known_unknown
 from src.utils.config_loader import (
     artifact_suffix, choose_pool, get_active_features, get_label_scheme, get_metrics_dir, get_models_dir, get_plots_dir, load_config, load_feature_sets,
@@ -339,7 +339,11 @@ def train_and_evaluate(
     conf_val = proba_val.max(axis=1)
     if predictions_out is not None:  # validation scores, for operating points chosen on validation only
         predictions_out.update(y_proba_val=proba_val, val_labels=preprocessor.decode_target(y_val))
-    threshold = select_threshold(conf_val, config["open_set"]["target_false_unknown_rate"])
+    calibration = config["open_set"].get("calibration", "all_known")        # "all_known": target = share of ALL validation flows (the original rule); "normal": share of the Normal validation flows
+    if calibration not in ("all_known", "normal"):
+        raise ValueError(f"open_set.calibration must be 'all_known' or 'normal', got {calibration!r}")
+    target = config["open_set"]["target_false_unknown_rate"]
+    threshold = select_normal_threshold(conf_val, y_val, normal_index, target) if calibration == "normal" else select_threshold(conf_val, target)
 
     if open_set_enabled and len(splits.unknown) > 0:
         X_test = predictions["X_test"]
@@ -377,7 +381,7 @@ def train_and_evaluate(
         (model_dir / f"calibration_{feature_set_name}{scheme_tag(config)}.json").write_text(json.dumps({"temperature": fit_temperature(proba_val, y_val)}))
         (model_dir / f"open_set_{feature_set_name}{scheme_tag(config)}.json").write_text(json.dumps(
             {"confidence_threshold": threshold,
-             "target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"]}))
+             "target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"], "calibration": calibration}))
 
     logger.info(f"[{model_name}] metrics: {metrics}")
     return result
