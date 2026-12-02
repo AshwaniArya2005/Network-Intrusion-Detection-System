@@ -1,0 +1,31 @@
+role,family,attack_flows,distinct_ips,top_ip_share,share_from_ips_never_in_normal,normal_flows_of_the_same_ips
+destination,Botnet,736,1,1.0,0.0,4112
+destination,DDoS,95144,1,1.0,0.0,19499
+destination,DoS GoldenEye,7567,1,1.0,0.0,19499
+destination,DoS Hulk,158468,1,1.0,0.0,19499
+destination,DoS Slowhttptest,1740,1,1.0,0.0,19499
+destination,DoS Slowloris,3859,1,1.0,0.0,19499
+destination,FTP-Patator,3972,1,1.0,0.0,19499
+destination,Heartbleed,11,1,1.0,0.0,54
+destination,Infiltration,36,1,1.0,0.0,4112
+destination,Infiltration - Portscan,71767,11,0.1684,0.0,23217
+destination,Portscan,159066,1,1.0,0.0,19499
+destination,SSH-Patator,2961,1,1.0,0.0,19499
+destination,Web Attack - Brute Force,73,1,1.0,0.0,19499
+destination,Web Attack - SQL Injection,13,1,1.0,0.0,19499
+destination,Web Attack - XSS,18,1,1.0,0.0,19499
+source,Botnet,736,5,0.2989,0.0,676789
+source,DDoS,95144,1,1.0,0.0,8114
+source,DoS GoldenEye,7567,1,1.0,0.0,8114
+source,DoS Hulk,158468,1,1.0,0.0,8114
+source,DoS Slowhttptest,1740,1,1.0,0.0,8114
+source,DoS Slowloris,3859,1,1.0,0.0,8114
+source,FTP-Patator,3972,1,1.0,0.0,8114
+source,Heartbleed,11,1,1.0,0.0,8114
+source,Infiltration,36,2,0.8889,0.0,222761
+source,Infiltration - Portscan,71767,2,0.9867,0.0,141678
+source,Portscan,159066,1,1.0,0.0,8114
+source,SSH-Patator,2961,1,1.0,0.0,8114
+source,Web Attack - Brute Force,73,1,1.0,0.0,8114
+source,Web Attack - SQL Injection,13,1,1.0,0.0,8114
+source,Web Attack - XSS,18,1,1.0,0.0,8114
