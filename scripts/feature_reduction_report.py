@@ -810,7 +810,11 @@ def main() -> None:
     figure_baselines(seedlvl, figs)
     figure_dst_port(seedlvl, stab, figs)
     figure_normal_portscan(rates, seedlvl, figs)
-    figure_slow_dos(rates, seedlvl, figs)
+    # figure_slow_dos(rates, seedlvl, figs)
+    if all(f"{m}_{c}" in seedlvl.columns for m in ("precision", "recall", "f1") for c in SLOW):
+        figure_slow_dos(rates, seedlvl, figs)
+    else:
+        print("Skipping slow-DoS figures: this model merges Slowhttptest and Slowloris, so separate per-class columns do not exist.")
     figure_stability(stab, figs)
     figure_shap(shap, figs)
     figure_confusion(conf, classes, pick, figs)

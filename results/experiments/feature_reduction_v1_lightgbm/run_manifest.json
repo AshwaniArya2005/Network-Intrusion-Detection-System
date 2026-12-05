@@ -1,0 +1,287 @@
+{
+  "test_hash": "c9ccfaf422426e57",
+  "unknown_hash": "2463d478d1f3130b",
+  "invocations": [
+    {
+      "started": "2026-12-04 19:56:59",
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "parts": [
+        "ranked",
+        "baselines",
+        "dstport",
+        "original"
+      ],
+      "smoke": false,
+      "model_type": "lightgbm",
+      "git_commit": "ae9697a21e9e037497e95a35de00ac829c675740",
+      "versions": {
+        "xgboost": "3.4.1",
+        "sklearn": "1.9.1",
+        "pandas": "3.1.2"
+      },
+      "ranking_files": {
+        "A_decorr_balanced.csv": "461e7137f3103616",
+        "C_no_dst_port.csv": "3aeb761fc9a7316c",
+        "D_original83.csv": "4a8f334009402e3e"
+      },
+      "config": {
+        "feature_reduction": {
+          "out_dir": "results/experiments/feature_reduction_v1",
+          "ranking_seed": 42,
+          "ranking_per_class": 2000,
+          "corr_threshold": 0.95,
+          "tiers": [
+            40,
+            30,
+            25,
+            20,
+            15
+          ],
+          "random_draws": 1,
+          "pilot_seeds": [
+            42,
+            43,
+            44,
+            45,
+            46
+          ],
+          "extra_seeds": [
+            47,
+            48,
+            49,
+            50,
+            51
+          ],
+          "shap_rows": 1000,
+          "success_detection": 0.8,
+          "probe": {
+            "low_tier": 20,
+            "high_tier": 30
+          }
+        },
+        "model": {
+          "type": "xgboost",
+          "params": {
+            "n_estimators": 400,
+            "max_depth": 8,
+            "learning_rate": 0.08,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_weight": 3,
+            "reg_lambda": 1.5,
+            "random_state": 42,
+            "n_jobs": -1,
+            "eval_metric": "mlogloss"
+          }
+        },
+        "data": {
+          "target_column": "label_merged",
+          "fine_grained_target_column": "attack_cat",
+          "normal_category": "Normal",
+          "unknown_attack_categories": [
+            "Botnet",
+            "Web Attack",
+            "Infiltration",
+            "Heartbleed"
+          ],
+          "excluded_attack_categories": [],
+          "split_protocol": "temporal",
+          "use_official_split": true,
+          "attempted": "benign",
+          "label_map": {
+            "Infiltration - Portscan": "Portscan",
+            "Web Attack - Brute Force": "Web Attack",
+            "Web Attack - XSS": "Web Attack",
+            "Web Attack - SQL Injection": "Web Attack"
+          },
+          "max_train_per_class": 100000,
+          "test_size": 0.2,
+          "val_size": 0.15,
+          "report_fine_recall": [
+            "DoS Hulk",
+            "DoS GoldenEye",
+            "DoS Slowloris",
+            "DoS Slowhttptest",
+            "DDoS",
+            "Portscan",
+            "FTP-Patator",
+            "SSH-Patator",
+            "Normal"
+          ],
+          "label_scheme": "slow_dos",
+          "label_schemes": {
+            "current": {
+              "merge_groups": {}
+            },
+            "hierarchical": {
+              "merge_groups": {},
+              "hierarchical": true
+            },
+            "slow_dos": {
+              "merge_groups": {
+                "Slow DoS": [
+                  "DoS Slowhttptest",
+                  "DoS Slowloris"
+                ]
+              }
+            }
+          }
+        },
+        "open_set": {
+          "target_false_unknown_rate": 0.05
+        },
+        "block_validation": {
+          "block_size": 1000,
+          "buffer": 200
+        }
+      }
+    },
+    {
+      "started": "2026-12-04 22:10:34",
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "parts": [
+        "ranked",
+        "baselines",
+        "dstport",
+        "original"
+      ],
+      "smoke": false,
+      "model_type": "lightgbm",
+      "git_commit": "ae9697a21e9e037497e95a35de00ac829c675740",
+      "versions": {
+        "xgboost": "3.4.1",
+        "sklearn": "1.9.1",
+        "pandas": "3.1.2"
+      },
+      "ranking_files": {
+        "A_decorr_balanced.csv": "461e7137f3103616",
+        "C_no_dst_port.csv": "3aeb761fc9a7316c",
+        "D_original83.csv": "4a8f334009402e3e"
+      },
+      "config": {
+        "feature_reduction": {
+          "out_dir": "results/experiments/feature_reduction_v1",
+          "ranking_seed": 42,
+          "ranking_per_class": 2000,
+          "corr_threshold": 0.95,
+          "tiers": [
+            40,
+            30,
+            25,
+            20,
+            15
+          ],
+          "random_draws": 1,
+          "pilot_seeds": [
+            42,
+            43,
+            44,
+            45,
+            46
+          ],
+          "extra_seeds": [
+            47,
+            48,
+            49,
+            50,
+            51
+          ],
+          "shap_rows": 1000,
+          "success_detection": 0.8,
+          "probe": {
+            "low_tier": 20,
+            "high_tier": 30
+          }
+        },
+        "model": {
+          "type": "xgboost",
+          "params": {
+            "n_estimators": 400,
+            "max_depth": 8,
+            "learning_rate": 0.08,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_weight": 3,
+            "reg_lambda": 1.5,
+            "random_state": 42,
+            "n_jobs": -1,
+            "eval_metric": "mlogloss"
+          }
+        },
+        "data": {
+          "target_column": "label_merged",
+          "fine_grained_target_column": "attack_cat",
+          "normal_category": "Normal",
+          "unknown_attack_categories": [
+            "Botnet",
+            "Web Attack",
+            "Infiltration",
+            "Heartbleed"
+          ],
+          "excluded_attack_categories": [],
+          "split_protocol": "temporal",
+          "use_official_split": true,
+          "attempted": "benign",
+          "label_map": {
+            "Infiltration - Portscan": "Portscan",
+            "Web Attack - Brute Force": "Web Attack",
+            "Web Attack - XSS": "Web Attack",
+            "Web Attack - SQL Injection": "Web Attack"
+          },
+          "max_train_per_class": 100000,
+          "test_size": 0.2,
+          "val_size": 0.15,
+          "report_fine_recall": [
+            "DoS Hulk",
+            "DoS GoldenEye",
+            "DoS Slowloris",
+            "DoS Slowhttptest",
+            "DDoS",
+            "Portscan",
+            "FTP-Patator",
+            "SSH-Patator",
+            "Normal"
+          ],
+          "label_scheme": "slow_dos",
+          "label_schemes": {
+            "current": {
+              "merge_groups": {}
+            },
+            "hierarchical": {
+              "merge_groups": {},
+              "hierarchical": true
+            },
+            "slow_dos": {
+              "merge_groups": {
+                "Slow DoS": [
+                  "DoS Slowhttptest",
+                  "DoS Slowloris"
+                ]
+              }
+            }
+          }
+        },
+        "open_set": {
+          "target_false_unknown_rate": 0.05
+        },
+        "block_validation": {
+          "block_size": 1000,
+          "buffer": 200
+        }
+      },
+      "finished": "2026-12-05 00:03:11"
+    }
+  ]
+}
