@@ -1,0 +1,10 @@
+arm,method,n_fits
+ALL,test_hash distinct values (must be 1),1
+ALL,unknown_hash distinct values (must be 1),1
+ALL,fits whose validation false-Unknown rate is within 2-6% of the 5% target,104
+ALL,all fits,140
+A_decorr,random,25
+A_decorr,ranked,30
+A_decorr,worst,25
+C_no_dst_port,ranked,30
+D_original83,ranked,30
