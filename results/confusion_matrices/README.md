@@ -11,5 +11,5 @@ Test split of the corrected CIC-IDS2017 (440,580 known flows, 879 zero-day flows
 | `slow_dos` | Slowhttptest + Slowloris merged into "Slow DoS", original threshold | `slow_dos/xgboost/` |
 | **`slow_dos_normal5`** | **the default model** (`configs/config.yaml`): merged class and Normal-5% threshold | `slow_dos_normal5/xgboost/` |
 
-The closed-set matrix of two variants with the same model (e.g. `current` and `normal5`) is identical, only the threshold differs; it is kept in each folder so a pair can be read side by side. The frozen baseline plots stay in `results/plots/`.
+The closed-set matrix of two variants with the same model (e.g. `current` and `normal5`) is identical, only the threshold differs; it is kept in each folder so a pair can be read side by side. `results/plots/xgboost/` holds the tier plots of the default model (the frozen 9-class originals are archived in `results/experiments/baseline_9class_plots/`).
 Regenerate: `XAI_IDS_CONFIG=configs/<name>.yaml python scripts/open_set_confusion.py` (no config = the default model, `slow_dos_normal5`); it writes the pair into the right folder.

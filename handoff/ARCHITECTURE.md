@@ -19,7 +19,7 @@ Splits(train, val, test, unknown)
 X, y  --(balanced ** class_weight_power sample weights)-->  src/models/  (XGBoost by default)         -> class probabilities
    |
    |-- closed-set decision: argmax probability                      -> src/evaluation/metrics.py (accuracy, per-class P/R/F1, false positives, ECE, ROC/PR-AUC)
-   |-- open-set decision: max probability < threshold  => "Unknown"   src/models/open_set_wrapper.py (threshold = 5% quantile of the validation max-probability)
+   |-- open-set decision: max probability < threshold  => "Unknown"   src/models/open_set_wrapper.py (default: threshold = 5% quantile of the max-probability of the NORMAL validation flows, `open_set.calibration: normal`; the frozen 9-class reference uses all known validation flows, `all_known`)
    |-- explanation: SHAP values -> narrative + remediation text       src/xai/ (shap_explainer, narrative_generator, class_reference)
    v
 results/  (CSV tables, PNG figures)        dashboard/ (FastAPI backend + React frontend)
@@ -42,7 +42,7 @@ results/  (CSV tables, PNG figures)        dashboard/ (FastAPI backend + React f
 | `scripts/` | tables, figures, verification and bookkeeping tools (table in section 5) |
 | `dashboard/backend/` | FastAPI app: `GET /health`, `POST /predict` (uploaded CSV of flows -> predictions + SHAP narratives); `prediction_service.py` loads the saved model of `dashboard.feature_set` from `models_saved/` |
 | `dashboard/frontend/` | React + Vite UI (upload form, prediction table, explanation view) |
-| `tests/` | pytest suite on a small synthetic stand-in for the CIC day files (`tests/cic_fixture.py`, real raw format, real loader); 295 tests (290 on the fixture + 5 on the committed checkpoint), 1.5-3.5 min, writes nothing outside a temp folder. `tests/legacy_frame.py` holds a hand-built UNSW-format frame for the few tests of categorical / engineered-feature support that `src/preprocessing.py` keeps |
+| `tests/` | pytest suite on a small synthetic stand-in for the CIC day files (`tests/cic_fixture.py`, real raw format, real loader); 377 tests, 1.5-3.5 min, writes nothing outside a temp folder. `tests/legacy_frame.py` holds a hand-built UNSW-format frame for the few tests of categorical / engineered-feature support that `src/preprocessing.py` keeps |
 | `notebooks/` | three exploratory notebooks (UNSW-era; kept for reference) |
 
 ## 3. Configuration (`configs/config.yaml`)
@@ -52,9 +52,9 @@ Every path, hyperparameter and switch lives here; nothing is hard-coded in the p
 |---|---|
 | `paths` | `cic_improved_dir` (the raw CSV folder), `feature_ranking`, `results_dir`, `models_dir` |
 | `data` | `split_protocol`, `label_map`, `attempted` (`benign` / `drop`), `max_train_per_class`, `unknown_attack_categories` (zero-day families), `excluded_attack_categories`, `val_size`, `include_meta`, `label_scheme` |
-| `feature_selection` | `active_set` (tier), `ranking_source`, `ranking_max_rows`, `redundancy_threshold` |
+| `feature_selection` | `active_set` (the tier trained by the headline `train_pipeline.py` run, currently `"40"`; the default checkpoint and the dashboard use the 58-feature pool, `dashboard.feature_set`), `ranking_source`, `ranking_max_rows`, `redundancy_threshold` |
 | `model` | `type` (`xgboost`, `random_forest`, `logistic_regression`, `lightgbm`), `params`, `class_weight_power` (0.5) |
-| `open_set` | `target_false_unknown_rate` (0.05), `enabled`, held-out-class lists for the rotation study |
+| `open_set` | `target_false_unknown_rate` (0.05), `calibration` (`normal`, the default: 5% of the Normal validation flows; `all_known`: 5% of all known validation flows), `enabled`, held-out-class lists for the rotation study |
 | `tier_study` | `block_size`, `buffer`, `seeds`, `pools`, declared parameters of the other model families |
 | `feature_reduction` | the controlled feature-reduction study: `out_dir`, `ranking_seed`, `ranking_per_class`, `corr_threshold`, `tiers`, `pilot_seeds`, ... |
 | `xai`, `narrative` | SHAP sample sizes; `suggested_actions` (remediation text per class) |
@@ -94,7 +94,7 @@ Outputs carry the model folder (`model.type`, or `model.type__<project.run_name>
 
 ## 6. Invariants the code enforces (do not weaken them)
 - **Temporal split, one test set.** `data.split_protocol: temporal` does not depend on the seed. Studies hash the test and zero-day frames and stop if the hash differs between seeds or arms.
-- **Validation-only thresholds.** The open-set threshold is the 5% quantile of the known validation max-probability. The feature-reduction study recomputes it independently from the validation probabilities for every fit and aborts on a mismatch.
+- **Validation-only thresholds.** The open-set threshold is the 5% quantile of the max-probability of the known validation flows (default: the Normal ones only, `open_set.calibration: normal`). The feature-reduction study recomputes it independently from the validation probabilities for every fit and aborts on a mismatch. **Known issue:** on `main` that check still assumes `all_known`, so the study (and `run_model.py`) aborts under the default `normal` calibration; a fix exists on the unmerged branch `model/logistic_regression` and needs the owner's review.
 - **Training-only feature selection.** Rankings and correlation filters read the training part only.
 - **Evaluation checks per fit.** Class order = sorted known classes; probabilities sum to 1 and agree with the predicted class; the confusion matrix reproduces the reported accuracy; ROC curves reproduce the reported AUC.
 - **Resumable, append-only studies.** A fit counts as done only when all its outputs are written; reruns skip finished fits.

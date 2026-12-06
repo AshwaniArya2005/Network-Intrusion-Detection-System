@@ -3,7 +3,7 @@
 Revised after the project moved from UNSW-NB15 to the corrected CIC-IDS2017. The earlier plan (UNSW-era findings and numbers) is kept verbatim in [handoff/legacy/PROJECT_PLAN_unsw_era.md](handoff/legacy/PROJECT_PLAN_unsw_era.md). Current results and status are in [handoff/](handoff/README.md).
 
 ## Overview
-XIDS (Explainable AI-based Network Intrusion Detection System) classifies network flows into Normal and eight attack classes, flags flows it cannot place as *Unknown* (possible zero-day attacks), and explains each prediction in plain language with SHAP values and a suggested remediation. The project is research-led: it also reports candidly where methods fail.
+XIDS (Explainable AI-based Network Intrusion Detection System) classifies network flows into Normal and seven attack classes (the default 8-class scheme merges Slowhttptest and Slowloris into "Slow DoS"; the frozen reference has eight attack classes), flags flows it cannot place as *Unknown* (possible zero-day attacks), and explains each prediction in plain language with SHAP values and a suggested remediation. The project is research-led: it also reports candidly where methods fail.
 
 **Team:** Ashwani, Anjali, Anshu, Ashika, Samiksha Tiwari.
 
@@ -25,7 +25,7 @@ Corrected CIC-IDS2017 (primary, in use) and corrected CSE-CIC-IDS2018 (cross-dat
 See [handoff/ARCHITECTURE.md](handoff/ARCHITECTURE.md): data loader -> temporal split -> training-only feature selection -> model (XGBoost reference) -> closed-set decision, open-set Unknown rule, SHAP narratives -> results and dashboard.
 
 ## Model comparison plan
-XGBoost is the reference. Random Forest, LightGBM, MLP and Logistic Regression are to be run on the same split, seeds and feature tiers and compared with paired seeds and effect sizes; see [ONBOARDING.md](ONBOARDING.md). None has results on the new dataset yet.
+XGBoost is the reference. Random Forest, LightGBM, MLP and Logistic Regression are to be run on the same split, seeds and feature tiers and compared with paired seeds and effect sizes; see [ONBOARDING.md](ONBOARDING.md). Unmerged results exist on the branches `model/lightgbm`, `model/logistic_regression` and `model/random_forest`; they use different label schemes and threshold rules, so they must be re-run on the default setup (8 classes, Normal-5% threshold) before they are compared with XGBoost.
 
 ## Validation and rigor
 - Temporal split inside every class; the test set is identical for every seed and model and its hash is recorded.

@@ -6,14 +6,14 @@ An explainable network intrusion detection research project on the corrected CIC
 
 | # | Novelty | Status on the new dataset | Evidence / where |
 |---|---|---|---|
-| 1 | **Open-set / zero-day detection**: a confidence threshold, fixed on validation data only, flags flows the model is unsure about as "Unknown" instead of forcing them into a known class | **Evidence done** (5 seeds): 99.6% of the held-out zero-day flows are caught down to 25 features (0.77 at 20 features, very seed-dependent); false-Unknown on known test flows 7.7-9.8% against the 5% target, **but the rare classes are mostly sent to Unknown (Slowhttptest 100%, Slowloris 76%, SSH-Patator 60% on average)** (MODEL_CARD.md) | `results/experiments/feature_reduction_v1/RESULTS.md`, `results/metrics/xgboost/open_set_*` |
+| 1 | **Open-set / zero-day detection**: a confidence threshold, fixed on validation data only, flags flows the model is unsure about as "Unknown" instead of forcing them into a known class | **Evidence done** (5 seeds): 99.6% of the held-out zero-day flows are caught down to 25 features (0.77 at 20 features, very seed-dependent); frozen 9-class model with the original threshold rule: false-Unknown on known test flows 7.7-9.8% against the 5% target, **but the rare classes are mostly sent to Unknown (Slowhttptest 100%, Slowloris 76%, SSH-Patator 60% on average)** (MODEL_CARD.md). The default model (8 classes, threshold calibrated on Normal flows, 5% budget; seed 42 only) flags 5.06% of known and 5.93% of Normal test flows (METRICS_AND_STATUS.md) | `results/experiments/feature_reduction_v1/RESULTS.md`, `results/metrics/xgboost/open_set_*` |
 | 2 | **Human-centred actionable explanations**: SHAP values turned into plain-English narratives with a suggested remediation | **Evidence done, automated only (no human rating):** SHAP faithfulness 0.75 (5 of 5 seeds; weak for Normal / Unknown flows), narrative audit passes except cue direction (0.82), advice backed by the model's reasons except Portscan, false-positive explanations faithful | EXPERIMENTS.md section 12, `results/experiments/phase4/` |
 | 3 | **Feature selection and explanation stability**: how far can the feature set shrink without losing accuracy, zero-day reliability or stable explanations | **Evidence done** (5-seed pilot, controlled design with random and worst-N baselines): closed-set accuracy is flat down to 15 features; zero-day detection collapses between 25 and 20; SHAP rankings stay stable across seeds | `results/experiments/feature_reduction_v1/EXPERIMENT.md` and `RESULTS.md` |
 | 4 | **Cross-dataset generalisation** | **Not done on the new data.** The first version (UNSW-NB15 <-> CIC-IDS2017, 14 shared features) is recoverable from tag `pre-cic-switch`; the redesign on corrected CIC-IDS2017 <-> CSE-CIC-IDS2018 (all 83 features are shared) is planned and approved: see HANDOFF.md Phase 5 and `data/DATASETS.md` | |
 
 ## 2. Where the code and results are
 - Repository: `https://github.com/AshwaniArya2005/Network-Intrusion-Detection-System`
-- **Integration branch: `dataset/corrected-cicids2017`.** Create your own feature branch from it and open pull requests **into it**. Nothing goes to `main` without the owner's review (do not push or merge to `main`).
+- **Branch: `main`** (the earlier integration branch `dataset/corrected-cicids2017` was merged and deleted). Create your own feature branch from `main` and open a pull request; nothing is merged without the owner's review.
 - Tags: `baseline-tiers-83f` (frozen baseline results), `pre-cic-switch` (last UNSW-based state).
 - Frozen baseline: `results/metrics/`, `results/plots/`, `results/rankings/`, `results/cic_improved/` are protected by a SHA-256 manifest (`python scripts/baseline_manifest.py verify` must print "0 changed, 0 missing, 0 new"). The tier plots in `results/plots/xgboost/` were replaced on 2026-12-01 by the merged-scheme ones (83/58/40/30/20 features; 58f is the default model) (the 9-class originals: `results/experiments/baseline_9class_plots/`); the manifest was re-written for exactly those 10 files. Do not edit or regenerate them in place; write new experiments to a new folder under `results/experiments/`.
 
@@ -24,7 +24,6 @@ Requirements: Python 3.14.6 is the tested version (other versions are untested).
 ```
 git clone https://github.com/AshwaniArya2005/Network-Intrusion-Detection-System.git
 cd Network-Intrusion-Detection-System
-git checkout dataset/corrected-cicids2017
 python -m venv .venv
 .venv\Scripts\Activate.ps1                 # Windows PowerShell;  Linux/macOS: source .venv/bin/activate
 pip install -r handoff/environment/requirements.lock.txt      # exact versions of the reference environment
@@ -51,7 +50,7 @@ All commands run from the repository root. Times are measured on a 16-thread lap
 | Reproduce the 5-seed feature-reduction pilot into a scratch folder | `python pipelines/run_feature_reduction_study.py --step run --seeds 42 43 44 45 46 --out-dir results/experiments/repro` | ~16 min per seed, resumable | compare `repro/fits.csv` with the committed `feature_reduction_v1/fits.csv`: the metrics are identical |
 | Tables and figures of a study | `python scripts/feature_reduction_report.py --out-dir results/experiments/repro` | ~2 min | `repro/RESULTS.md`, `repro/figures/` |
 | Error analysis: refit, diagnosis, ROC/AUC verification | see `ERROR_ANALYSIS.md` | ~10 min + 40 min for the fix experiments | `results/experiments/error_analysis_v1/` |
-| Tests | `python -m pytest tests -q` | 2-4 min | `342 passed` (synthetic fixture plus the committed checkpoint; nothing is written outside a temp folder) |
+| Tests | `python -m pytest tests -q` | 2-4 min | `377 passed` (synthetic fixture plus the committed checkpoint; nothing is written outside a temp folder) |
 
 Run one heavy job at a time: every XGBoost fit already uses all CPU cores, and two jobs only make both slower (and previously strained the author's laptop).
 
