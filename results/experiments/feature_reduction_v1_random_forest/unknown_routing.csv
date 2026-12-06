@@ -1,0 +1,90 @@
+arm,method,tier,draw,variant,seed,family,predicted_class,n,n_flagged_unknown
+A_decorr,ranked,58,0,,42,Botnet,Normal,729,723
+A_decorr,ranked,58,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,42,Infiltration,Normal,36,33
+A_decorr,ranked,58,0,,42,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,58,0,,42,Web Attack,Normal,102,102
+A_decorr,ranked,40,0,,42,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,42,Infiltration,Normal,36,30
+A_decorr,ranked,40,0,,42,Web Attack,Normal,103,103
+A_decorr,ranked,30,0,,42,Botnet,Normal,729,729
+A_decorr,ranked,30,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,42,Infiltration,Normal,36,31
+A_decorr,ranked,30,0,,42,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,30,0,,42,Web Attack,Normal,101,101
+A_decorr,ranked,25,0,,42,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,42,Infiltration,Normal,36,31
+A_decorr,ranked,25,0,,42,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,42,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,42,Botnet,Normal,729,638
+A_decorr,ranked,20,0,,42,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,42,Infiltration,Normal,36,32
+A_decorr,ranked,20,0,,42,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,42,Web Attack,Normal,102,102
+A_decorr,ranked,15,0,,42,Botnet,Normal,729,121
+A_decorr,ranked,15,0,,42,Heartbleed,Normal,11,10
+A_decorr,ranked,15,0,,42,Infiltration,Normal,36,18
+A_decorr,ranked,15,0,,42,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,15,0,,42,Web Attack,Normal,102,102
+A_decorr,ranked,58,0,,43,Botnet,Normal,729,720
+A_decorr,ranked,58,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,43,Infiltration,Normal,36,34
+A_decorr,ranked,58,0,,43,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,58,0,,43,Web Attack,Normal,102,102
+A_decorr,ranked,40,0,,43,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,43,Infiltration,Normal,36,31
+A_decorr,ranked,40,0,,43,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,40,0,,43,Web Attack,Normal,102,102
+A_decorr,ranked,30,0,,43,Botnet,Normal,729,729
+A_decorr,ranked,30,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,43,Infiltration,Normal,36,31
+A_decorr,ranked,30,0,,43,Web Attack,DoS GoldenEye,3,3
+A_decorr,ranked,30,0,,43,Web Attack,Normal,100,100
+A_decorr,ranked,25,0,,43,Botnet,Normal,729,703
+A_decorr,ranked,25,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,43,Infiltration,Normal,36,31
+A_decorr,ranked,25,0,,43,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,43,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,43,Botnet,Normal,729,412
+A_decorr,ranked,20,0,,43,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,43,Infiltration,Normal,36,30
+A_decorr,ranked,20,0,,43,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,43,Web Attack,Normal,102,102
+A_decorr,ranked,15,0,,43,Botnet,Normal,729,1
+A_decorr,ranked,15,0,,43,Heartbleed,Normal,11,10
+A_decorr,ranked,15,0,,43,Infiltration,Normal,36,13
+A_decorr,ranked,15,0,,43,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,15,0,,43,Web Attack,Normal,102,97
+A_decorr,ranked,58,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,58,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,58,0,,44,Infiltration,Normal,36,34
+A_decorr,ranked,58,0,,44,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,58,0,,44,Web Attack,Normal,102,102
+A_decorr,ranked,40,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,40,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,40,0,,44,Infiltration,Normal,36,33
+A_decorr,ranked,40,0,,44,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,40,0,,44,Web Attack,Normal,102,102
+A_decorr,ranked,30,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,30,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,30,0,,44,Infiltration,Normal,36,30
+A_decorr,ranked,30,0,,44,Web Attack,DoS GoldenEye,3,3
+A_decorr,ranked,30,0,,44,Web Attack,Normal,100,100
+A_decorr,ranked,25,0,,44,Botnet,Normal,729,729
+A_decorr,ranked,25,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,25,0,,44,Infiltration,Normal,36,31
+A_decorr,ranked,25,0,,44,Web Attack,DoS GoldenEye,2,2
+A_decorr,ranked,25,0,,44,Web Attack,Normal,101,101
+A_decorr,ranked,20,0,,44,Botnet,Normal,729,408
+A_decorr,ranked,20,0,,44,Heartbleed,Normal,11,11
+A_decorr,ranked,20,0,,44,Infiltration,Normal,36,31
+A_decorr,ranked,20,0,,44,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,20,0,,44,Web Attack,Normal,102,102
+A_decorr,ranked,15,0,,44,Botnet,Normal,729,29
+A_decorr,ranked,15,0,,44,Heartbleed,Normal,11,10
+A_decorr,ranked,15,0,,44,Infiltration,Normal,36,13
+A_decorr,ranked,15,0,,44,Web Attack,DoS GoldenEye,1,1
+A_decorr,ranked,15,0,,44,Web Attack,Normal,102,102

@@ -1,0 +1,9 @@
+true,DDoS,DoS GoldenEye,DoS Hulk,FTP-Patator,Normal,Portscan,SSH-Patator,Slow DoS
+DDoS,22814,0,0,0,21,0,0,0
+DoS GoldenEye,0,1811,0,0,0,0,0,6
+DoS Hulk,0,0,38021,0,1,0,0,11
+FTP-Patator,0,0,0,953,1,0,0,0
+Normal,0,0,0,0,341417,2884,0,0
+Portscan,0,0,0,0,77,30507,0,0
+SSH-Patator,0,0,0,0,31,0,680,0
+Slow DoS,0,0,0,0,176,0,0,1169
