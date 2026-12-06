@@ -1,0 +1,487 @@
+arm,tier,true,pred,mean_row_pct,std_row_pct,mean_count,n_seeds
+A_decorr,15,DDoS,DDoS,99.9080359097876,0.0,22814.0,5
+A_decorr,15,DDoS,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,15,DDoS,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,DDoS,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,15,DDoS,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,15,DDoS,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,DDoS,Normal,0.09196409021239325,0.0,21.0,5
+A_decorr,15,DDoS,Portscan,0.0,0.0,0.0,5
+A_decorr,15,DDoS,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS GoldenEye,DDoS,0.0,0.0,0.0,5
+A_decorr,15,DoS GoldenEye,DoS GoldenEye,98.96532746285084,0.147676476224529,1798.2,5
+A_decorr,15,DoS GoldenEye,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,DoS GoldenEye,DoS Slowhttptest,0.3302146395156852,0.0,6.0,5
+A_decorr,15,DoS GoldenEye,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,15,DoS GoldenEye,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS GoldenEye,Normal,0.7044578976334618,0.14767647622453203,12.8,5
+A_decorr,15,DoS GoldenEye,Portscan,0.0,0.0,0.0,5
+A_decorr,15,DoS GoldenEye,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS Hulk,DDoS,0.0,0.0,0.0,5
+A_decorr,15,DoS Hulk,DoS GoldenEye,0.007887886835116872,0.005879283720715667,3.0,5
+A_decorr,15,DoS Hulk,DoS Hulk,99.90271606236689,0.004157281387436204,37996.0,5
+A_decorr,15,DoS Hulk,DoS Slowhttptest,0.005784450345752374,0.007055140464858801,2.2,5
+A_decorr,15,DoS Hulk,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,15,DoS Hulk,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS Hulk,Normal,0.08361160045223885,0.00797504845166203,31.8,5
+A_decorr,15,DoS Hulk,Portscan,0.0,0.0,0.0,5
+A_decorr,15,DoS Hulk,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowhttptest,DDoS,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowhttptest,DoS GoldenEye,19.665071770334926,10.690059616402044,82.2,5
+A_decorr,15,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowhttptest,DoS Slowhttptest,48.22966507177034,1.2499856916376184,201.6,5
+A_decorr,15,DoS Slowhttptest,DoS Slowloris,5.167464114832536,4.738412576158972,21.6,5
+A_decorr,15,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowhttptest,Normal,26.9377990430622,13.552795220235298,112.6,5
+A_decorr,15,DoS Slowhttptest,Portscan,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowloris,DDoS,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowloris,DoS Slowhttptest,1.5533980582524272,0.8683759135921513,14.4,5
+A_decorr,15,DoS Slowloris,DoS Slowloris,69.49298813376484,0.04824310631067119,644.2,5
+A_decorr,15,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowloris,Normal,28.95361380798274,0.8816749403107896,268.4,5
+A_decorr,15,DoS Slowloris,Portscan,0.0,0.0,0.0,5
+A_decorr,15,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,FTP-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,15,FTP-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,15,FTP-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,FTP-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,15,FTP-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,15,FTP-Patator,FTP-Patator,99.937106918239,0.1406332061320622,953.4,5
+A_decorr,15,FTP-Patator,Normal,0.041928721174004195,0.09375547075470816,0.4,5
+A_decorr,15,FTP-Patator,Portscan,0.020964360587002098,0.04687773537735408,0.2,5
+A_decorr,15,FTP-Patator,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,Normal,DDoS,0.0,0.0,0.0,5
+A_decorr,15,Normal,DoS GoldenEye,0.008539039967935032,0.0014752701966245,29.4,5
+A_decorr,15,Normal,DoS Hulk,0.005344161068367504,0.0007573840802324305,18.4,5
+A_decorr,15,Normal,DoS Slowhttptest,0.0019750160470053814,0.00024300249680775713,6.8,5
+A_decorr,15,Normal,DoS Slowloris,0.0025559031196540237,0.0012891244011009057,8.8,5
+A_decorr,15,Normal,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,Normal,Normal,99.14005477765095,0.002758449164096511,341340.2,5
+A_decorr,15,Normal,Portscan,0.8415311021460873,0.002752326072937836,2897.4,5
+A_decorr,15,Normal,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,Portscan,DDoS,0.0,0.0,0.0,5
+A_decorr,15,Portscan,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,15,Portscan,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,Portscan,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,15,Portscan,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,15,Portscan,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,Portscan,Normal,0.23149359142035053,0.0014622469117837854,70.8,5
+A_decorr,15,Portscan,Portscan,99.76850640857965,0.0014622469117818264,30513.2,5
+A_decorr,15,Portscan,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,Normal,4.219409282700422,0.0,30.0,5
+A_decorr,15,SSH-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,15,SSH-Patator,SSH-Patator,95.78059071729956,1.2412670766236365e-14,681.0,5
+A_decorr,20,DDoS,DDoS,99.9080359097876,0.0,22814.0,5
+A_decorr,20,DDoS,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,20,DDoS,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,DDoS,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,20,DDoS,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,20,DDoS,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,DDoS,Normal,0.09196409021239325,0.0,21.0,5
+A_decorr,20,DDoS,Portscan,0.0,0.0,0.0,5
+A_decorr,20,DDoS,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS GoldenEye,DDoS,0.0,0.0,0.0,5
+A_decorr,20,DoS GoldenEye,DoS GoldenEye,99.24050632911391,0.09043300344059081,1803.2,5
+A_decorr,20,DoS GoldenEye,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,DoS GoldenEye,DoS Slowhttptest,0.3302146395156852,0.0,6.0,5
+A_decorr,20,DoS GoldenEye,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,20,DoS GoldenEye,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS GoldenEye,Normal,0.4292790313703908,0.0904330034405888,7.8,5
+A_decorr,20,DoS GoldenEye,Portscan,0.0,0.0,0.0,5
+A_decorr,20,DoS GoldenEye,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS Hulk,DDoS,0.0,0.0,0.0,5
+A_decorr,20,DoS Hulk,DoS GoldenEye,0.008413745957457997,0.0028802490337610292,3.2,5
+A_decorr,20,DoS Hulk,DoS Hulk,99.93689690531907,0.0083145627748768,38009.0,5
+A_decorr,20,DoS Hulk,DoS Slowhttptest,0.012094759813845871,0.008838501466606164,4.6,5
+A_decorr,20,DoS Hulk,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,20,DoS Hulk,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS Hulk,Normal,0.04259458890963111,0.014207931097842713,16.2,5
+A_decorr,20,DoS Hulk,Portscan,0.0,0.0,0.0,5
+A_decorr,20,DoS Hulk,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowhttptest,DDoS,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowhttptest,DoS GoldenEye,6.172248803827751,9.902110104858583,25.8,5
+A_decorr,20,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowhttptest,DoS Slowhttptest,46.93779904306219,0.35484203287539073,196.2,5
+A_decorr,20,DoS Slowhttptest,DoS Slowloris,10.28708133971292,1.4453404274634656,43.0,5
+A_decorr,20,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowhttptest,Normal,36.60287081339713,10.271770067477751,153.0,5
+A_decorr,20,DoS Slowhttptest,Portscan,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowloris,DDoS,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowloris,DoS Slowhttptest,1.5533980582524272,0.8683759135921513,14.4,5
+A_decorr,20,DoS Slowloris,DoS Slowloris,69.47141316073355,0.0,644.0,5
+A_decorr,20,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowloris,Normal,28.975188781014026,0.8683759135921512,268.6,5
+A_decorr,20,DoS Slowloris,Portscan,0.0,0.0,0.0,5
+A_decorr,20,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,FTP-Patator,99.916142557652,0.18751094150941464,953.2,5
+A_decorr,20,FTP-Patator,Normal,0.08385744234800839,0.18751094150941633,0.8,5
+A_decorr,20,FTP-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,20,FTP-Patator,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,Normal,DDoS,0.0,0.0,0.0,5
+A_decorr,20,Normal,DoS GoldenEye,0.002613991826918887,0.0006494514908466108,9.0,5
+A_decorr,20,Normal,DoS Hulk,0.0020331047542702465,0.0007404886296573036,7.0,5
+A_decorr,20,Normal,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,20,Normal,DoS Slowloris,0.0010455967307675552,0.0005276168853585946,3.6,5
+A_decorr,20,Normal,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,Normal,Normal,99.1515563416894,0.002560190167446315,341379.8,5
+A_decorr,20,Normal,Portscan,0.8427509649986493,0.002511958816319436,2901.6,5
+A_decorr,20,Normal,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,Portscan,DDoS,0.0,0.0,0.0,5
+A_decorr,20,Portscan,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,20,Portscan,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,Portscan,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,20,Portscan,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,20,Portscan,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,Portscan,Normal,0.23018571802249538,0.0017908794059153803,70.4,5
+A_decorr,20,Portscan,Portscan,99.7698142819775,0.0017908794059129812,30513.6,5
+A_decorr,20,Portscan,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,Normal,4.219409282700422,0.0,30.0,5
+A_decorr,20,SSH-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,20,SSH-Patator,SSH-Patator,95.78059071729956,1.2412670766236365e-14,681.0,5
+A_decorr,25,DDoS,DDoS,99.9080359097876,0.0,22814.0,5
+A_decorr,25,DDoS,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,25,DDoS,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,DDoS,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,25,DDoS,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,25,DDoS,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,DDoS,Normal,0.09196409021239325,0.0,21.0,5
+A_decorr,25,DDoS,Portscan,0.0,0.0,0.0,5
+A_decorr,25,DDoS,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS GoldenEye,DDoS,0.0,0.0,0.0,5
+A_decorr,25,DoS GoldenEye,DoS GoldenEye,99.49367088607595,0.10586342356450956,1807.8,5
+A_decorr,25,DoS GoldenEye,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,DoS GoldenEye,DoS Slowhttptest,0.3302146395156852,0.0,6.0,5
+A_decorr,25,DoS GoldenEye,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,25,DoS GoldenEye,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS GoldenEye,Normal,0.17611447440836545,0.10586342356450933,3.2,5
+A_decorr,25,DoS GoldenEye,Portscan,0.0,0.0,0.0,5
+A_decorr,25,DoS GoldenEye,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS Hulk,DDoS,0.0,0.0,0.0,5
+A_decorr,25,DoS Hulk,DoS GoldenEye,0.010517182446822496,0.0,4.0,5
+A_decorr,25,DoS Hulk,DoS Hulk,99.93900034180842,0.0047034269765728,38009.8,5
+A_decorr,25,DoS Hulk,DoS Slowhttptest,0.011568900691504748,0.00685636411032803,4.4,5
+A_decorr,25,DoS Hulk,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,25,DoS Hulk,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS Hulk,Normal,0.03891357505324324,0.008799306145022223,14.8,5
+A_decorr,25,DoS Hulk,Portscan,0.0,0.0,0.0,5
+A_decorr,25,DoS Hulk,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowhttptest,DDoS,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowhttptest,DoS GoldenEye,11.913875598086126,11.709542700772388,49.8,5
+A_decorr,25,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowhttptest,DoS Slowhttptest,49.2822966507177,0.8458215085963484,206.0,5
+A_decorr,25,DoS Slowhttptest,DoS Slowloris,11.531100478468899,0.9629000860046942,48.2,5
+A_decorr,25,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowhttptest,Normal,27.27272727272727,12.21619275759501,114.0,5
+A_decorr,25,DoS Slowhttptest,Portscan,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowloris,DDoS,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowloris,DoS Slowhttptest,8.50053937432578,6.466825999043185,78.8,5
+A_decorr,25,DoS Slowloris,DoS Slowloris,69.47141316073355,0.0,644.0,5
+A_decorr,25,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowloris,Normal,22.02804746494067,6.466825999043187,204.2,5
+A_decorr,25,DoS Slowloris,Portscan,0.0,0.0,0.0,5
+A_decorr,25,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,FTP-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,25,FTP-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,25,FTP-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,FTP-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,25,FTP-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,25,FTP-Patator,FTP-Patator,99.916142557652,0.18751094150941464,953.2,5
+A_decorr,25,FTP-Patator,Normal,0.0628930817610063,0.14063320613206226,0.6,5
+A_decorr,25,FTP-Patator,Portscan,0.020964360587002098,0.04687773537735408,0.2,5
+A_decorr,25,FTP-Patator,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,Normal,DDoS,0.0,0.0,0.0,5
+A_decorr,25,Normal,DoS GoldenEye,0.0036595885576864427,0.0011173585938856609,12.6,5
+A_decorr,25,Normal,DoS Hulk,0.0012198628525621476,0.00043079738293502843,4.2,5
+A_decorr,25,Normal,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,25,Normal,DoS Slowloris,0.0004647096581189134,0.00025978059633864436,1.6,5
+A_decorr,25,Normal,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,Normal,Normal,99.15114972073854,0.0019869394949761886,341378.4,5
+A_decorr,25,Normal,Portscan,0.8435061181930926,0.002138264172256934,2904.2,5
+A_decorr,25,Normal,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,Portscan,DDoS,0.0,0.0,0.0,5
+A_decorr,25,Portscan,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,25,Portscan,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,Portscan,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,25,Portscan,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,25,Portscan,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,Portscan,Normal,0.23083965472142295,0.0017908794059153803,70.6,5
+A_decorr,25,Portscan,Portscan,99.76916034527858,0.0017908794059129812,30513.4,5
+A_decorr,25,Portscan,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,Normal,4.163150492264416,0.16036222575234,29.6,5
+A_decorr,25,SSH-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,25,SSH-Patator,SSH-Patator,95.8368495077356,0.16036222575233927,681.4,5
+A_decorr,30,DDoS,DDoS,99.9080359097876,0.0,22814.0,5
+A_decorr,30,DDoS,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,30,DDoS,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,DDoS,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,30,DDoS,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,DDoS,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,DDoS,Normal,0.09196409021239325,0.0,21.0,5
+A_decorr,30,DDoS,Portscan,0.0,0.0,0.0,5
+A_decorr,30,DDoS,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS GoldenEye,DDoS,0.0,0.0,0.0,5
+A_decorr,30,DoS GoldenEye,DoS GoldenEye,99.59273527793064,0.08346588270833158,1809.6,5
+A_decorr,30,DoS GoldenEye,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,DoS GoldenEye,DoS Slowhttptest,0.3302146395156852,0.0,6.0,5
+A_decorr,30,DoS GoldenEye,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,DoS GoldenEye,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS GoldenEye,Normal,0.07705008255365989,0.08346588270832747,1.4,5
+A_decorr,30,DoS GoldenEye,Portscan,0.0,0.0,0.0,5
+A_decorr,30,DoS GoldenEye,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS Hulk,DDoS,0.0,0.0,0.0,5
+A_decorr,30,DoS Hulk,DoS GoldenEye,0.010517182446822496,0.0,4.0,5
+A_decorr,30,DoS Hulk,DoS Hulk,99.94688822864354,0.005700177053789881,38012.8,5
+A_decorr,30,DoS Hulk,DoS Slowhttptest,0.014724055425551495,0.008230997209001934,5.6,5
+A_decorr,30,DoS Hulk,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,DoS Hulk,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS Hulk,Normal,0.027870533484079616,0.009588821564857084,10.6,5
+A_decorr,30,DoS Hulk,Portscan,0.0,0.0,0.0,5
+A_decorr,30,DoS Hulk,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowhttptest,DDoS,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowhttptest,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowhttptest,DoS Slowhttptest,49.42583732057416,0.888716536890273,206.6,5
+A_decorr,30,DoS Slowhttptest,DoS Slowloris,11.961722488038278,0.0,50.0,5
+A_decorr,30,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowhttptest,Normal,38.612440191387556,0.8887165368902729,161.4,5
+A_decorr,30,DoS Slowhttptest,Portscan,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowloris,DDoS,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowloris,DoS Slowhttptest,21.74757281553398,2.729681753752563,201.6,5
+A_decorr,30,DoS Slowloris,DoS Slowloris,69.47141316073355,0.0,644.0,5
+A_decorr,30,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowloris,Normal,8.78101402373247,2.7296817537525624,81.4,5
+A_decorr,30,DoS Slowloris,Portscan,0.0,0.0,0.0,5
+A_decorr,30,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,FTP-Patator,99.916142557652,0.18751094150941464,953.2,5
+A_decorr,30,FTP-Patator,Normal,0.08385744234800839,0.18751094150941633,0.8,5
+A_decorr,30,FTP-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,30,FTP-Patator,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,Normal,DDoS,0.0,0.0,0.0,5
+A_decorr,30,Normal,DoS GoldenEye,0.0011617741452972835,0.0007404886296573034,4.0,5
+A_decorr,30,Normal,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,Normal,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,30,Normal,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,Normal,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,Normal,Normal,99.46041399821668,0.2791180064506552,342443.2,5
+A_decorr,30,Normal,Portscan,0.5384242276380261,0.2787255133087786,1853.8,5
+A_decorr,30,Normal,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,Portscan,DDoS,0.0,0.0,0.0,5
+A_decorr,30,Portscan,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,30,Portscan,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,Portscan,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,30,Portscan,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,Portscan,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,Portscan,Normal,0.27530735024849595,0.024182398753728226,84.2,5
+A_decorr,30,Portscan,Portscan,99.7246926497515,0.024182398753730225,30499.8,5
+A_decorr,30,Portscan,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,Normal,4.3881856540084385,0.25159695949364747,31.2,5
+A_decorr,30,SSH-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,30,SSH-Patator,SSH-Patator,95.61181434599156,0.2515969594936465,679.8,5
+A_decorr,40,DDoS,DDoS,99.9080359097876,0.0,22814.0,5
+A_decorr,40,DDoS,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,DDoS,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,DDoS,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,40,DDoS,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,DDoS,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,DDoS,Normal,0.09196409021239325,0.0,21.0,5
+A_decorr,40,DDoS,Portscan,0.0,0.0,0.0,5
+A_decorr,40,DDoS,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS GoldenEye,DDoS,0.0,0.0,0.0,5
+A_decorr,40,DoS GoldenEye,DoS GoldenEye,99.62575674188223,0.04604623150985707,1810.2,5
+A_decorr,40,DoS GoldenEye,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,DoS GoldenEye,DoS Slowhttptest,0.3302146395156852,0.0,6.0,5
+A_decorr,40,DoS GoldenEye,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,DoS GoldenEye,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS GoldenEye,Normal,0.04402861860209136,0.04604623150985556,0.8,5
+A_decorr,40,DoS GoldenEye,Portscan,0.0,0.0,0.0,5
+A_decorr,40,DoS GoldenEye,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS Hulk,DDoS,0.0,0.0,0.0,5
+A_decorr,40,DoS Hulk,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,DoS Hulk,DoS Hulk,99.9642415796808,0.002997858241786954,38019.4,5
+A_decorr,40,DoS Hulk,DoS Slowhttptest,0.01998264664896274,0.00685636411032803,7.6,5
+A_decorr,40,DoS Hulk,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,DoS Hulk,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS Hulk,Normal,0.015775773670233743,0.006956462311846529,6.0,5
+A_decorr,40,DoS Hulk,Portscan,0.0,0.0,0.0,5
+A_decorr,40,DoS Hulk,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowhttptest,DDoS,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowhttptest,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowhttptest,DoS Slowhttptest,49.90430622009569,0.13103410466630835,208.6,5
+A_decorr,40,DoS Slowhttptest,DoS Slowloris,11.24401913875598,1.60483347667449,47.0,5
+A_decorr,40,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowhttptest,Normal,38.85167464114833,1.6882563410887432,162.4,5
+A_decorr,40,DoS Slowhttptest,Portscan,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowloris,DDoS,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowloris,DoS Slowhttptest,24.31499460625674,2.3947248199372777,225.4,5
+A_decorr,40,DoS Slowloris,DoS Slowloris,69.47141316073355,0.0,644.0,5
+A_decorr,40,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowloris,Normal,6.213592233009709,2.3947248199372786,57.6,5
+A_decorr,40,DoS Slowloris,Portscan,0.0,0.0,0.0,5
+A_decorr,40,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,FTP-Patator,99.916142557652,0.18751094150941464,953.2,5
+A_decorr,40,FTP-Patator,Normal,0.08385744234800839,0.18751094150941633,0.8,5
+A_decorr,40,FTP-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,40,FTP-Patator,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,Normal,DDoS,0.0,0.0,0.0,5
+A_decorr,40,Normal,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,Normal,DoS Hulk,5.808870726486418e-05,0.00012989029816932218,0.2,5
+A_decorr,40,Normal,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,40,Normal,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,Normal,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,Normal,Normal,99.24955199084522,0.08454137338865027,341717.2,5
+A_decorr,40,Normal,Portscan,0.7503899204475153,0.08459653508368654,2583.6,5
+A_decorr,40,Normal,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,Portscan,DDoS,0.0,0.0,0.0,5
+A_decorr,40,Portscan,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,Portscan,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,Portscan,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,40,Portscan,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,Portscan,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,Portscan,Normal,0.26549829976458283,0.030444949900561822,81.2,5
+A_decorr,40,Portscan,Portscan,99.73450170023541,0.030444949900563248,30502.8,5
+A_decorr,40,Portscan,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,Normal,4.50070323488045,0.1989048610932625,32.0,5
+A_decorr,40,SSH-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,40,SSH-Patator,SSH-Patator,95.49929676511954,0.19890486109326055,679.0,5
+A_decorr,58,DDoS,DDoS,99.9080359097876,0.0,22814.0,5
+A_decorr,58,DDoS,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,DDoS,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,DDoS,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,58,DDoS,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,DDoS,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,DDoS,Normal,0.09196409021239325,0.0,21.0,5
+A_decorr,58,DDoS,Portscan,0.0,0.0,0.0,5
+A_decorr,58,DDoS,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,DDoS,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,DoS GoldenEye,99.66978536048433,0.0,1811.0,5
+A_decorr,58,DoS GoldenEye,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,DoS Slowhttptest,0.3302146395156852,0.0,6.0,5
+A_decorr,58,DoS GoldenEye,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,Normal,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,Portscan,0.0,0.0,0.0,5
+A_decorr,58,DoS GoldenEye,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS Hulk,DDoS,0.0,0.0,0.0,5
+A_decorr,58,DoS Hulk,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,DoS Hulk,DoS Hulk,99.96634501617017,0.003428182055161655,38020.2,5
+A_decorr,58,DoS Hulk,DoS Slowhttptest,0.02366366050535062,3.030437198788175e-18,9.0,5
+A_decorr,58,DoS Hulk,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,DoS Hulk,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS Hulk,Normal,0.00999132332448137,0.003428182055164015,3.8,5
+A_decorr,58,DoS Hulk,Portscan,0.0,0.0,0.0,5
+A_decorr,58,DoS Hulk,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowhttptest,DDoS,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowhttptest,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowhttptest,DoS Slowhttptest,54.736842105263165,3.3765126821774842,228.8,5
+A_decorr,58,DoS Slowhttptest,DoS Slowloris,7.22488038277512,5.059115746559351,30.2,5
+A_decorr,58,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowhttptest,Normal,38.038277511961724,2.17952956438859,159.0,5
+A_decorr,58,DoS Slowhttptest,Portscan,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowloris,DDoS,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowloris,DoS Slowhttptest,25.32901833872708,1.468049694602286,234.8,5
+A_decorr,58,DoS Slowloris,DoS Slowloris,69.34196332254585,0.19297242524270028,642.8,5
+A_decorr,58,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowloris,Normal,5.329018338727078,1.6245825757943213,49.4,5
+A_decorr,58,DoS Slowloris,Portscan,0.0,0.0,0.0,5
+A_decorr,58,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,FTP-Patator,99.916142557652,0.18751094150941464,953.2,5
+A_decorr,58,FTP-Patator,Normal,0.08385744234800839,0.18751094150941633,0.8,5
+A_decorr,58,FTP-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,58,FTP-Patator,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,Normal,DDoS,0.0,0.0,0.0,5
+A_decorr,58,Normal,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,Normal,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,Normal,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,58,Normal,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,Normal,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,Normal,Normal,99.22143705652904,0.08507036144222954,341620.4,5
+A_decorr,58,Normal,Portscan,0.7785629434709745,0.08507036144223049,2680.6,5
+A_decorr,58,Normal,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,Portscan,DDoS,0.0,0.0,0.0,5
+A_decorr,58,Portscan,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,Portscan,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,Portscan,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,58,Portscan,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,Portscan,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,Portscan,Normal,0.25438137588281456,0.030444949900561822,77.8,5
+A_decorr,58,Portscan,Portscan,99.74561862411718,0.030444949900563248,30506.2,5
+A_decorr,58,Portscan,SSH-Patator,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,DDoS,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,DoS GoldenEye,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,DoS Hulk,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,DoS Slowhttptest,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,DoS Slowloris,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,FTP-Patator,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,Normal,4.472573839662447,0.15407104289878104,31.8,5
+A_decorr,58,SSH-Patator,Portscan,0.0,0.0,0.0,5
+A_decorr,58,SSH-Patator,SSH-Patator,95.52742616033755,0.15407104289878104,679.2,5

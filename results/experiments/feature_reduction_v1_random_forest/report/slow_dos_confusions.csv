@@ -1,0 +1,109 @@
+arm,method,tier,variant,true,predicted_as,rate_mean,rate_std,rate_median,rate_min,rate_max,n_seeds
+A_decorr,ranked,15,,DoS Slowhttptest,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowhttptest,DoS GoldenEye,0.19665071770334927,0.10690059616402044,0.23444976076555024,0.08133971291866028,0.29904306220095694,5
+A_decorr,ranked,15,,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowhttptest,DoS Slowhttptest,0.4822966507177034,0.012499856916376185,0.48086124401913877,0.4688995215311005,0.5023923444976076,5
+A_decorr,ranked,15,,DoS Slowhttptest,DoS Slowloris,0.05167464114832536,0.04738412576158973,0.08133971291866028,0.0,0.09330143540669857,5
+A_decorr,ranked,15,,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowhttptest,Normal,0.269377990430622,0.13552795220235297,0.2966507177033493,0.13157894736842105,0.43779904306220097,5
+A_decorr,ranked,15,,DoS Slowhttptest,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowloris,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowloris,DoS Slowhttptest,0.015533980582524271,0.008683759135921513,0.019417475728155338,0.0,0.019417475728155338,5
+A_decorr,ranked,15,,DoS Slowloris,DoS Slowloris,0.6949298813376483,0.0004824310631067119,0.6947141316073355,0.6947141316073355,0.6957928802588996,5
+A_decorr,ranked,15,,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowloris,Normal,0.2895361380798274,0.008816749403107896,0.2858683926645092,0.284789644012945,0.30528586839266453,5
+A_decorr,ranked,15,,DoS Slowloris,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,15,,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowhttptest,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowhttptest,DoS GoldenEye,0.06172248803827751,0.09902110104858583,0.0,0.0,0.22727272727272727,5
+A_decorr,ranked,20,,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowhttptest,DoS Slowhttptest,0.46937799043062195,0.0035484203287539074,0.4688995215311005,0.46411483253588515,0.47368421052631576,5
+A_decorr,ranked,20,,DoS Slowhttptest,DoS Slowloris,0.1028708133971292,0.014453404274634655,0.09808612440191387,0.08373205741626795,0.11961722488038277,5
+A_decorr,ranked,20,,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowhttptest,Normal,0.3660287081339713,0.1027177006747775,0.41148325358851673,0.20095693779904306,0.4473684210526316,5
+A_decorr,ranked,20,,DoS Slowhttptest,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowloris,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowloris,DoS Slowhttptest,0.015533980582524271,0.008683759135921513,0.019417475728155338,0.0,0.019417475728155338,5
+A_decorr,ranked,20,,DoS Slowloris,DoS Slowloris,0.6947141316073355,0.0,0.6947141316073355,0.6947141316073355,0.6947141316073355,5
+A_decorr,ranked,20,,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowloris,Normal,0.2897518878101403,0.008683759135921511,0.2858683926645092,0.2858683926645092,0.30528586839266453,5
+A_decorr,ranked,20,,DoS Slowloris,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,20,,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowhttptest,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowhttptest,DoS GoldenEye,0.11913875598086125,0.11709542700772389,0.09808612440191387,0.0,0.2727272727272727,5
+A_decorr,ranked,25,,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowhttptest,DoS Slowhttptest,0.492822966507177,0.008458215085963484,0.49521531100478466,0.4784688995215311,0.5,5
+A_decorr,ranked,25,,DoS Slowhttptest,DoS Slowloris,0.11531100478468899,0.009629000860046942,0.11961722488038277,0.09808612440191387,0.11961722488038277,5
+A_decorr,ranked,25,,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowhttptest,Normal,0.2727272727272727,0.1221619275759501,0.30861244019138756,0.11004784688995216,0.4019138755980861,5
+A_decorr,ranked,25,,DoS Slowhttptest,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowloris,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowloris,DoS Slowhttptest,0.08500539374325781,0.06466825999043185,0.08090614886731391,0.019417475728155338,0.1866235167206041,5
+A_decorr,ranked,25,,DoS Slowloris,DoS Slowloris,0.6947141316073355,0.0,0.6947141316073355,0.6947141316073355,0.6947141316073355,5
+A_decorr,ranked,25,,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowloris,Normal,0.2202804746494067,0.06466825999043187,0.2243797195253506,0.1186623516720604,0.2858683926645092,5
+A_decorr,ranked,25,,DoS Slowloris,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,25,,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowhttptest,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowhttptest,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowhttptest,DoS Slowhttptest,0.4942583732057416,0.00888716536890273,0.49760765550239233,0.4784688995215311,0.5,5
+A_decorr,ranked,30,,DoS Slowhttptest,DoS Slowloris,0.11961722488038277,0.0,0.11961722488038277,0.11961722488038277,0.11961722488038277,5
+A_decorr,ranked,30,,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowhttptest,Normal,0.38612440191387554,0.008887165368902728,0.3827751196172249,0.3803827751196172,0.4019138755980861,5
+A_decorr,ranked,30,,DoS Slowhttptest,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowloris,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowloris,DoS Slowhttptest,0.2174757281553398,0.02729681753752563,0.2243797195253506,0.1704422869471413,0.24163969795037757,5
+A_decorr,ranked,30,,DoS Slowloris,DoS Slowloris,0.6947141316073355,0.0,0.6947141316073355,0.6947141316073355,0.6947141316073355,5
+A_decorr,ranked,30,,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowloris,Normal,0.0878101402373247,0.027296817537525626,0.08090614886731391,0.06364617044228695,0.1348435814455232,5
+A_decorr,ranked,30,,DoS Slowloris,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,30,,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowhttptest,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowhttptest,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowhttptest,DoS Slowhttptest,0.4990430622009569,0.0013103410466630836,0.5,0.49760765550239233,0.5,5
+A_decorr,ranked,40,,DoS Slowhttptest,DoS Slowloris,0.11244019138755981,0.0160483347667449,0.11961722488038277,0.08373205741626795,0.11961722488038277,5
+A_decorr,ranked,40,,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowhttptest,Normal,0.38851674641148326,0.01688256341088743,0.3803827751196172,0.3803827751196172,0.41866028708133973,5
+A_decorr,ranked,40,,DoS Slowhttptest,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowloris,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowloris,DoS Slowhttptest,0.2431499460625674,0.023947248199372776,0.2405609492988134,0.22330097087378642,0.2837108953613808,5
+A_decorr,ranked,40,,DoS Slowloris,DoS Slowloris,0.6947141316073355,0.0,0.6947141316073355,0.6947141316073355,0.6947141316073355,5
+A_decorr,ranked,40,,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowloris,Normal,0.062135922330097085,0.023947248199372786,0.06472491909385113,0.021574973031283712,0.08198489751887811,5
+A_decorr,ranked,40,,DoS Slowloris,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,40,,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowhttptest,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowhttptest,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowhttptest,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowhttptest,DoS Slowhttptest,0.5473684210526316,0.03376512682177484,0.5550239234449761,0.5119617224880383,0.5789473684210527,5
+A_decorr,ranked,58,,DoS Slowhttptest,DoS Slowloris,0.0722488038277512,0.050591157465593506,0.07655502392344497,0.0023923444976076554,0.11961722488038277,5
+A_decorr,ranked,58,,DoS Slowhttptest,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowhttptest,Normal,0.38038277511961727,0.021795295643885902,0.3684210526315789,0.3684210526315789,0.41866028708133973,5
+A_decorr,ranked,58,,DoS Slowhttptest,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowhttptest,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowloris,DDoS,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowloris,DoS GoldenEye,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowloris,DoS Hulk,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowloris,DoS Slowhttptest,0.25329018338727083,0.01468049694602286,0.2599784250269687,0.23300970873786409,0.2664509169363538,5
+A_decorr,ranked,58,,DoS Slowloris,DoS Slowloris,0.6934196332254585,0.0019297242524270028,0.6947141316073355,0.6903991370010788,0.6947141316073355,5
+A_decorr,ranked,58,,DoS Slowloris,FTP-Patator,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowloris,Normal,0.053290183387270776,0.016245825757943214,0.045307443365695796,0.038834951456310676,0.0744336569579288,5
+A_decorr,ranked,58,,DoS Slowloris,Portscan,0.0,0.0,0.0,0.0,0.0,5
+A_decorr,ranked,58,,DoS Slowloris,SSH-Patator,0.0,0.0,0.0,0.0,0.0,5
