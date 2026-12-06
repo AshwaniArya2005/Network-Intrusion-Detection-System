@@ -3,7 +3,7 @@
     python scripts/baseline_manifest.py write  [--manifest PATH]   # hash every baseline file now
     python scripts/baseline_manifest.py verify [--manifest PATH]   # recompute and compare; exit 1 on any changed, missing or new file
 
-Baseline = everything under results/ except results/experiments/ (the new experiments), results/confusion_matrices/ (the deployed-model figures), logs, and the gitignored scratch folders.
+Baseline = frozen XGBoost outputs under results/, excluding results/experiments/, deployed-model figures, logs, scratch outputs, and plots for alternative model families.
 """
 from __future__ import annotations
 
@@ -19,7 +19,19 @@ SKIP_DIRS = {"experiments", "_local_scratch", "diagnostics", "confusion_matrices
 
 
 def baseline_files() -> list[Path]:
-    return sorted(p for p in RESULTS.rglob("*") if p.is_file() and not (set(p.relative_to(RESULTS).parts[:-1]) & SKIP_DIRS) and p.suffix != ".log")
+    files = []
+    for p in RESULTS.rglob("*"):
+        if not p.is_file() or p.suffix == ".log":
+            continue
+        parts = p.relative_to(RESULTS).parts
+        if set(parts[:-1]) & SKIP_DIRS:
+            continue
+        # The frozen baseline is the existing XGBoost plot set. Alternative-model
+        # plots (for example results/plots/LR) belong to their own experiment.
+        if len(parts) >= 2 and parts[0] == "plots" and parts[1] != "xgboost":
+            continue
+        files.append(p)
+    return sorted(files)
 
 
 def digest(path: Path) -> str:

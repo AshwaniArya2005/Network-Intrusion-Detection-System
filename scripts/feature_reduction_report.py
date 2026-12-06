@@ -241,7 +241,8 @@ def stability_table(shap: pd.DataFrame, arms=tuple(ARM_NAMES)) -> pd.DataFrame:
             share = [vec[(t, sd)].get("dst_port", np.nan) / vec[(t, sd)].sum() for sd in seeds]
             rows.append({"arm": arm, "tier": t, "n_seeds": len(seeds), "spearman_vs_full_mean": np.nanmean(vs_full), "spearman_vs_full_std": np.nanstd(vs_full, ddof=1) if len(seeds) > 1 else np.nan,
                          "spearman_cross_seed_mean": np.nanmean(cross) if cross else np.nan, "spearman_cross_seed_std": np.nanstd(cross, ddof=1) if len(cross) > 1 else np.nan,
-                         "top10_jaccard_vs_full_mean": np.mean(jac), "dst_port_share_of_importance_mean": np.nanmean(share)})
+                         "top10_jaccard_vs_full_mean": np.mean(jac),
+                         "dst_port_share_of_importance_mean": np.nanmean(share) if np.isfinite(share).any() else np.nan})
     return pd.DataFrame(rows)
 
 
@@ -283,10 +284,13 @@ def random_decision_table(seedlvl: pd.DataFrame) -> pd.DataFrame:
 
 
 def threshold_table(fits: pd.DataFrame) -> pd.DataFrame:
-    """The open-set threshold is the 5% quantile of the VALIDATION max-probability (asserted per fit). Here: the false-Unknown rate it gives on validation (target 0.05) vs on the known test flows."""
+    """Summarize the validation false-Unknown rate for the configured calibration population."""
+    val_col = "calibration_false_unknown_alarm_rate_val"
+    if val_col not in fits.columns:
+        val_col = "false_unknown_alarm_rate_val"
     g = fits.groupby(["arm", "method", "tier"])
-    return g.agg(n_fits=("seed", "size"), val_false_unknown_mean=("false_unknown_alarm_rate_val", "mean"), val_false_unknown_min=("false_unknown_alarm_rate_val", "min"),
-                 val_false_unknown_max=("false_unknown_alarm_rate_val", "max"), test_false_unknown_mean=("false_unknown_alarm_rate", "mean"), test_false_unknown_max=("false_unknown_alarm_rate", "max"),
+    return g.agg(n_fits=("seed", "size"), val_false_unknown_mean=(val_col, "mean"), val_false_unknown_min=(val_col, "min"),
+                 val_false_unknown_max=(val_col, "max"), test_false_unknown_mean=("false_unknown_alarm_rate", "mean"), test_false_unknown_max=("false_unknown_alarm_rate", "max"),
                  threshold_min=("threshold_exact", "min"), threshold_max=("threshold_exact", "max")).reset_index()
 
 
@@ -465,9 +469,12 @@ def figure_normal_portscan(rates, seedlvl, figs: Path):
     plt.close(f)
 
 
-def figure_slow_dos(rates, seedlvl, figs: Path):
-    f, axes = plt.subplots(2, 3, figsize=(16, 8), facecolor=SPEC["facecolor"])
-    for r, cls in enumerate(SLOW):
+def figure_slow_dos(rates, seedlvl, figs: Path, slow_classes: list[str]):
+    if not slow_classes:
+        return
+    f, axes = plt.subplots(len(slow_classes), 3, figsize=(16, max(4.5, 4 * len(slow_classes))),
+                           squeeze=False, facecolor=SPEC["facecolor"])
+    for r, cls in enumerate(slow_classes):
         for c, m in enumerate(("precision", "recall", "f1")):
             ax = axes[r, c]
             for k, arm in enumerate(ARM_NAMES):
@@ -479,16 +486,20 @@ def figure_slow_dos(rates, seedlvl, figs: Path):
     f.tight_layout()
     f.savefig(figs / "slow_dos_precision_recall.png", dpi=150)
     plt.close(f)
-    f, axes = plt.subplots(1, 2, figsize=(14, 5), facecolor=SPEC["facecolor"])
-    for ax, cls in zip(axes, SLOW):
-        other = SLOW[1] if cls == SLOW[0] else SLOW[0]
+    f, axes = plt.subplots(1, len(slow_classes), figsize=(7 * len(slow_classes), 5),
+                           squeeze=False, facecolor=SPEC["facecolor"])
+    for ax, cls in zip(axes[0], slow_classes):
         tiers = arm_tiers(seedlvl, "A_decorr")
-        parts = [("correct", [cls], "#2a78d6"), (f"→ {other}", [other], "#eda100"), ("→ Normal", ["Normal"], "#e34948"), ("→ any other class", None, "#9a9a9a")]
+        other_slow = [other for other in slow_classes if other != cls]
+        parts = [("correct", [cls], "#2a78d6")]
+        parts.extend((f"→ {other}", [other], "#eda100") for other in other_slow)
+        parts.extend([("→ Normal", ["Normal"], "#e34948"), ("→ any other class", None, "#9a9a9a")])
         bottom = np.zeros(len(tiers))
         for label, preds, colour in parts:
             vals = []
             for t in tiers:
-                v = rate_series(rates, "A_decorr", "ranked", t, cls, preds=preds) if preds else rate_series(rates, "A_decorr", "ranked", t, cls, not_preds=[cls, other, "Normal"])
+                excluded = [cls, *other_slow, "Normal"]
+                v = rate_series(rates, "A_decorr", "ranked", t, cls, preds=preds) if preds else rate_series(rates, "A_decorr", "ranked", t, cls, not_preds=excluded)
                 vals.append(v.mean() * 100 if len(v) else 0)
             ax.bar(range(len(tiers)), vals, bottom=bottom, color=colour, label=label)
             bottom += np.array(vals)
@@ -705,7 +716,7 @@ def cell(r, m):
     return f"{r[f'{m}_mean']:.4f} ± {s:.4f} (med {r[f'{m}_median']:.4f}; {r[f'{m}_min']:.4f}–{r[f'{m}_max']:.4f})" if s == s else f"{r[f'{m}_mean']:.4f}"
 
 
-def results_markdown(cons, paired_df, verdict, stab, per_class, normal_fp, slow, thr, repro, integ, n_seeds, success) -> str:
+def results_markdown(cons, paired_df, verdict, stab, per_class, normal_fp, slow, thr, repro, integ, n_seeds, success, slow_classes, calibration, target_rate) -> str:
     out = [f"# Feature-reduction study: results ({n_seeds} seeds)", "",
            "Cells: mean ± std over seeds (median; min–max). Unit of replication = seed. Closed-set and open-set results are reported separately. See EXPERIMENT.md for the procedure and deviations.", ""]
 
@@ -734,10 +745,10 @@ def results_markdown(cons, paired_df, verdict, stab, per_class, normal_fp, slow,
     if len(slow):
         a = slow[(slow.method == "ranked") & (slow.arm == "A_decorr")].sort_values(["true", "tier", "predicted_as"], ascending=[True, False, True])
         a = a[a.rate_mean >= 0.005]
-        out.extend(["## Error tracking: Slowhttptest and Slowloris (arm A, ranked; share of the class's test flows, confusions of at least 0.5%)", "",
+        out.extend([f"## Error tracking: {', '.join(slow_classes)} (arm A, ranked; share of the class's test flows, confusions of at least 0.5%)", "",
                     md_table(a.assign(rate=a.apply(lambda r: cell(r, "rate"), axis=1)), ["true", "tier", "predicted_as", "rate"]), ""])
     if len(per_class):
-        pc = per_class[(per_class.method == "ranked") & (per_class["class"].isin(SLOW + ["Normal", "Portscan"])) & (per_class.arm == "A_decorr")].sort_values(["class", "tier"], ascending=[True, False])
+        pc = per_class[(per_class.method == "ranked") & (per_class["class"].isin(slow_classes + ["Normal", "Portscan"])) & (per_class.arm == "A_decorr")].sort_values(["class", "tier"], ascending=[True, False])
         pc = pc.assign(precision=pc.apply(lambda r: cell(r, "precision"), axis=1), recall=pc.apply(lambda r: cell(r, "recall"), axis=1), F1=pc.apply(lambda r: cell(r, "f1"), axis=1))
         out.extend(["## Per-class precision / recall / F1 (arm A, ranked; all classes and arms are in report/per_class_metrics.csv)", "", md_table(pc, ["class", "tier", "precision", "recall", "F1"]), ""])
     if not paired_df.empty:
@@ -746,9 +757,10 @@ def results_markdown(cons, paired_df, verdict, stab, per_class, normal_fp, slow,
                     md_table(key, ["family", "metric", "set", "tier", "n_pairs", "mean_diff", "ci95_low", "ci95_high", "cohens_dz", "share_first_larger", "wilcoxon_p_holm", "min_attainable_p"], "{:.4g}"), ""])
     if not stab.empty:
         out.extend(["## Explanation stability", "", md_table(stab, ["arm", "tier", "n_seeds", "spearman_vs_full_mean", "spearman_cross_seed_mean", "top10_jaccard_vs_full_mean", "dst_port_share_of_importance_mean"], "{:.3f}"), ""])
+    calibration_population = {"all_known": "all known", "normal": "Normal-only"}.get(calibration, calibration)
     out.extend(["## Open-set threshold: validation-only selection", "",
-                "The threshold is the 5% quantile of the max-probability of the KNOWN VALIDATION flows. The study asserts, for every fit, that it equals that quantile recomputed independently from the validation probabilities "
-                "(a fit that disagrees aborts the run). Below: the false-Unknown rate this threshold gives on validation (target 0.05) and on the known test flows (it rises under the train-to-test shift).", "",
+                f"The threshold is the {target_rate:.0%} quantile of max-class confidence on {calibration_population} validation flows. The study asserts, for every fit, that it equals that quantile recomputed independently from the validation probabilities "
+                "(a fit that disagrees aborts the run). Below: the false-Unknown rate on the calibration population in validation, and on all known test flows.", "",
                 md_table(thr[thr.method.isin(["ranked", "random"])].sort_values(["arm", "method", "tier"], ascending=[True, True, False]), ["arm", "method", "tier", "n_fits", "val_false_unknown_mean", "val_false_unknown_min", "val_false_unknown_max", "test_false_unknown_mean", "test_false_unknown_max"], "{:.4f}"), ""])
     if not repro.empty:
         out.extend(["## Reproducibility of the original experiment (arm D, same seeds, vs the preserved baseline files)", "", md_table(repro, ["tier", "metric", "n_seeds", "max_abs_difference", "mean_original", "mean_new"], "{:.6f}"), ""])
@@ -770,6 +782,9 @@ def main() -> None:
     rep.mkdir(exist_ok=True)
     figs.mkdir(exist_ok=True)
     fits, fits_all, seedlvl, shap, conf, route, curves, classes = load(out, a.include_extra)
+    slow_classes = [c for c in SLOW if c in classes] or (["Slow DoS"] if "Slow DoS" in classes else [])
+    calibration = str(config["open_set"].get("calibration", "all_known"))
+    target_rate = float(config["open_set"]["target_false_unknown_rate"])
     success = fr["success_detection"]
     original = resolve_path("results/metrics/xgboost/tier_study_xgboost_83f_runs.csv")
 
@@ -781,7 +796,7 @@ def main() -> None:
     rates = build_rates(conf, fits, classes)
     normal_fp = rate_table(rates, ["Normal"], True)
     normal_fp.to_csv(rep / "normal_misclassification.csv", index=False)
-    slow = rate_table(rates, SLOW, False)
+    slow = rate_table(rates, slow_classes, False)
     slow.to_csv(rep / "slow_dos_confusions.csv", index=False)
     confusion_aggregated(rates).to_csv(rep / "confusion_aggregated_over_seeds.csv", index=False)
     pt = paired_table(seedlvl, KEY_METRICS)
@@ -802,7 +817,7 @@ def main() -> None:
     fits_all[~fits_all.index.isin(fits.index)].to_csv(rep / "fits_outside_pilot_scope.csv", index=False)
     fam = [c for c in fits.columns if c.startswith("detect_")]
     fits[fits.method == "ranked"].groupby(["arm", "tier"])[fam].agg(["mean", "min", "max"]).to_csv(rep / "zero_day_by_family.csv")
-    (out / "RESULTS.md").write_text(results_markdown(cons, pt, verdict, stab, pc, normal_fp, slow, thr, repro, integ, fits.seed.nunique(), success), encoding="utf-8")
+    (out / "RESULTS.md").write_text(results_markdown(cons, pt, verdict, stab, pc, normal_fp, slow, thr, repro, integ, fits.seed.nunique(), success, slow_classes, calibration, target_rate), encoding="utf-8")
 
     pick = [("A_decorr", t) for t in arm_tiers(seedlvl, "A_decorr") if t != 40] + [(arm, arm_tiers(seedlvl, arm)[0]) for arm in ("C_no_dst_port", "D_original83") if (seedlvl.arm == arm).any()]
     figure_tiers(seedlvl, figs)
@@ -810,7 +825,7 @@ def main() -> None:
     figure_baselines(seedlvl, figs)
     figure_dst_port(seedlvl, stab, figs)
     figure_normal_portscan(rates, seedlvl, figs)
-    figure_slow_dos(rates, seedlvl, figs)
+    figure_slow_dos(rates, seedlvl, figs, slow_classes)
     figure_stability(stab, figs)
     figure_shap(shap, figs)
     figure_confusion(conf, classes, pick, figs)
