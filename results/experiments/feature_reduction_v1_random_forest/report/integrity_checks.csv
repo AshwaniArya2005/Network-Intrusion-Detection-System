@@ -1,6 +1,0 @@
-arm,method,n_fits
-ALL,test_hash distinct values (must be 1),1
-ALL,unknown_hash distinct values (must be 1),1
-ALL,fits whose validation false-Unknown rate is within 2-6% of the 5% target,30
-ALL,all fits,30
-A_decorr,ranked,30
