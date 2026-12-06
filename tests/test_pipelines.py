@@ -808,8 +808,8 @@ def test_cross_model_agreement_runs_end_to_end_from_saved_tier_runs(config, feat
 
 def test_model_config_explains_what_to_add_for_an_undeclared_model_type():
     from pipelines.run_tier_study import model_config
-    with pytest.raises(ValueError, match="tier_study.model_params.mlp"):
-        model_config(copy.deepcopy(load_config()), "mlp", 42)
+    with pytest.raises(ValueError, match="tier_study.model_params.lightgbm"):
+        model_config(copy.deepcopy(load_config()), "lightgbm", 42)
 
 
 def test_confidence_scores_by_hand():
