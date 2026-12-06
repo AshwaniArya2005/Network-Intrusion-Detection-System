@@ -1,5 +1,7 @@
 # Model card: reference XGBoost classifier
 
+> **Two models are described here.** Sections 1-4 (9 known classes, threshold at the 5% quantile of ALL validation flows, about 0.99995, 5-seed means) describe the **frozen 9-class reference** (`configs/current.yaml`). **The default model** (`configs/config.yaml`) has 8 classes (Slowhttptest and Slowloris merged into "Slow DoS") and a threshold calibrated on Normal validation flows with a 5% budget (0.999895). Seed 42 only: accuracy 0.9926, macro F1 0.9804 (not comparable with the 9-class 0.9208), Normal flows flagged Unknown 5.93%, known flows flagged Unknown 5.06%, zero-day flows found 878 of 879. Details in section 5 and `METRICS_AND_STATUS.md`.
+
 ## 1. Summary
 | | |
 |---|---|
@@ -90,4 +92,4 @@ XAI_IDS_CONFIG=configs/current.yaml python scripts/make_reference_checkpoint.py 
 | precision of Unknown | 0.021 | 0.037 | 0.029 | 0.038 |
 | seed 42 deployed recall, rare classes (SSH / Slowloris / GoldenEye / FTP) | 0.00 / 0.14 / 0.60 / 0.80 | **0.95 / 0.49 / 0.80 / 0.99** | | |
 
-**Reading:** the realised Normal rate is 1.15-1.24 times the 5% budget (the rest is real drift), against about 2 times before; the Normal false alarms fall 40% (seed 42) and 23% (seed 44), and the rare classes keep their names far more often. The cost is a little zero-day detection, mostly Infiltration (36 flows). Two seeds only; the original calibration remains the default and the frozen reference.
+**Reading:** the realised Normal rate is 1.15-1.24 times the 5% budget (the rest is real drift), against about 2 times before; the Normal false alarms fall 40% (seed 42) and 23% (seed 44), and the rare classes keep their names far more often. The cost is a little zero-day detection, mostly Infiltration (36 flows). Two seeds only. The original calibration is kept as the frozen 9-class reference (`configs/current.yaml`); the Normal-5% calibration is now the default (see the start of this section).

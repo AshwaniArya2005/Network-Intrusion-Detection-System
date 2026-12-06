@@ -248,7 +248,12 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
         raise RuntimeError("the confusion matrix does not reproduce the reported accuracy / test size")
 
     # threshold selection uses VALIDATION data only: recompute the quantile independently from the validation probabilities and require it to equal the threshold the pipeline applied
-    expected_threshold = float(np.quantile(np.asarray(pred["y_proba_val"]).max(axis=1), cfg["open_set"]["target_false_unknown_rate"]))
+    calibration = cfg["open_set"].get("calibration", "all_known")
+    val_conf_all = np.asarray(pred["y_proba_val"]).max(axis=1)
+    val_labels = np.asarray(pred["val_labels"]).astype(str)
+    calibration_mask = (val_labels == normal) if calibration == "normal" else np.ones(len(val_labels), dtype=bool)
+    val_conf_calibration = val_conf_all[calibration_mask]
+    expected_threshold = float(np.quantile(val_conf_calibration, cfg["open_set"]["target_false_unknown_rate"]))
     if abs(expected_threshold - float(pred["open_set_threshold"])) > 1e-12:
         raise RuntimeError(f"open-set threshold {pred['open_set_threshold']} is not the validation quantile {expected_threshold}")
     flags_all, is_unk_row = np.asarray(pred["open_set_is_unknown"]), np.asarray(pred["is_true_unknown"])
@@ -259,13 +264,16 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
         raise RuntimeError("zero-day flag rows do not match the zero-day frame")
     true_known = np.asarray(splits.test[target].astype(str))
     val_fu = res.get("false_unknown_alarm_rate_val", float("nan"))
+    calibration_val_fu = float((val_conf_calibration < float(pred["open_set_threshold"])).mean())
 
     row = {"arm": job["arm"], "method": job["method"], "tier": int(job["tier"]), "draw": int(job["draw"]), "variant": job["variant"], "seed": seed,
            "n_features": len(features), "features": ";".join(features), "features_hash": hashlib.sha1("|".join(features).encode()).hexdigest()[:10],
            "fit_seconds": round(fit_s, 1), "test_hash": hashes[0], "unknown_hash": hashes[1], "n_train": len(splits.train), "n_val": len(splits.val),
            "n_test": len(splits.test), "n_unknown": len(splits.unknown)}
     row.update({kk: v for kk, v in res.items() if isinstance(v, (int, float, np.floating)) and not isinstance(v, bool) and kk not in row})
-    row.update(threshold_exact=float(pred["open_set_threshold"]), val_false_unknown_ok=bool(0.02 <= val_fu <= 0.06),
+    row.update(threshold_exact=float(pred["open_set_threshold"]), open_set_calibration=calibration,
+               calibration_false_unknown_alarm_rate_val=calibration_val_fu,
+               val_false_unknown_ok=bool(0.02 <= calibration_val_fu <= 0.06),
                known_conf_q05=float(np.quantile(conf_all[~is_unk_row], 0.05)), unknown_conf_median=float(np.median(conf_all[is_unk_row])))
     for f in families:
         row[f"detect_{f}"] = float(unk_flag[fam == f].mean())
@@ -274,7 +282,8 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
         m = true_known == c
         row[f"false_unknown_{c}"] = float(known_flag[m].mean()) if m.any() else float("nan")
     if not row["val_false_unknown_ok"]:
-        logger.warning(f"validation false-unknown rate {val_fu} is far from the {cfg['open_set']['target_false_unknown_rate']} target")
+        logger.warning(f"validation false-unknown rate on the {calibration} calibration population {calibration_val_fu:.4f} is far from the "
+                       f"{cfg['open_set']['target_false_unknown_rate']} target (all-known validation rate={val_fu:.4f})")
 
     meta = {kk: row[kk] for kk in ("arm", "method", "tier", "draw", "variant", "seed")}
     append_csv(run.conf, [{**meta, "true": classes[i], "pred": classes[j], "count": int(cm[i, j])} for i in range(k) for j in range(k) if cm[i, j]])
@@ -319,10 +328,17 @@ def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[st
     run = Run(out)
     import sklearn
     import xgboost
+    declared = config["tier_study"].get("model_params") or {}
+    model_params = dict(config["model"]["params"] if model_type == config["model"]["type"] else declared[model_type])
+    # model_config applies each fit's seed as random_state, so record the declared
+    # hyperparameters separately from that per-fit seed policy.
+    model_params.pop("random_state", None)
+    calibration = config["open_set"].get("calibration", "all_known")
     run.manifest["invocations"].append({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "seeds": seeds, "parts": parts, "smoke": smoke, "model_type": model_type, "git_commit": git_commit(),
                                         "versions": {"xgboost": xgboost.__version__, "sklearn": sklearn.__version__, "pandas": pd.__version__},
                                         "ranking_files": {f: file_sha(resolve_path(fr["out_dir"]) / "rankings" / f) for f in ARMS.values()},
-                                        "config": {"feature_reduction": fr, "model": config["model"], "data": config["data"], "open_set": {"target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"]},
+                                        "config": {"feature_reduction": fr, "model": {"type": model_type, "params": model_params, "random_state_policy": "fit seed"}, "data": config["data"],
+                                                   "open_set": {"calibration": calibration, "target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"]},
                                         "block_validation": {"block_size": config["tier_study"]["block_size"], "buffer": config["tier_study"]["buffer"]}}})
     run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
     n_total = n_done = 0

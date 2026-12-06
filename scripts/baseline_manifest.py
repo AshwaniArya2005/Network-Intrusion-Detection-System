@@ -3,7 +3,7 @@
     python scripts/baseline_manifest.py write  [--manifest PATH]   # hash every baseline file now
     python scripts/baseline_manifest.py verify [--manifest PATH]   # recompute and compare; exit 1 on any changed, missing or new file
 
-Baseline = everything under results/ except results/experiments/ (the new experiments), results/confusion_matrices/ (the deployed-model figures), logs, and the gitignored scratch folders.
+Baseline = everything under results/ except results/experiments/ (the new experiments), results/confusion_matrices/ (the deployed-model figures), results/plots/<model.type>/ of every model except xgboost, logs, and the gitignored scratch folders.
 """
 from __future__ import annotations
 
@@ -19,7 +19,11 @@ SKIP_DIRS = {"experiments", "_local_scratch", "diagnostics", "confusion_matrices
 
 
 def baseline_files() -> list[Path]:
-    return sorted(p for p in RESULTS.rglob("*") if p.is_file() and not (set(p.relative_to(RESULTS).parts[:-1]) & SKIP_DIRS) and p.suffix != ".log")
+    def is_baseline(p: Path) -> bool:
+        parts = p.relative_to(RESULTS).parts
+        other_model_plots = len(parts) > 2 and parts[0] == "plots" and parts[1] != "xgboost"     # results/plots/<model.type>/ of the other models is not baseline
+        return p.is_file() and not (set(parts[:-1]) & SKIP_DIRS) and not other_model_plots and p.suffix != ".log"
+    return sorted(p for p in RESULTS.rglob("*") if is_baseline(p))
 
 
 def digest(path: Path) -> str:

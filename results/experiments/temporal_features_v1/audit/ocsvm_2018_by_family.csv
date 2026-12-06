@@ -1,0 +1,11 @@
+family,n,roc_auc_vs_normal,median_score
+Botnet,12194,0.2536,-7.4877
+DDoS,16909,0.1933,-10.335
+DoS GoldenEye,1990,0.5015,-5.8101
+DoS Hulk,17158,0.134,-8.8359
+DoS Slowloris,724,0.9915,35.4461
+Infiltration,33,0.9816,6.7788
+Infiltration - NMAP Portscan,4380,0.9261,8.0017
+SSH-Patator,8035,0.8997,-1.3239
+Web Attack,29,0.7973,19.8491
+Normal,138548,,-5.5679
