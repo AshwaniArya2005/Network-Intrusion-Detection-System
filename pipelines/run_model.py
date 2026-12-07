@@ -1,8 +1,8 @@
 """Run ONE model through the shared, comparable study with one command (the teammate workflow for Random Forest, Logistic Regression, an MLP ...).
 
-    python pipelines/run_model.py --model random_forest [--seeds 42 43 44 45 46] [--parts ranked baselines] [--out-dir DIR] [--smoke]
+    python pipelines/run_model.py --model random_forest [--seeds 42 43 44 45 46] [--parts ranked baselines] [--out-dir DIR] [--smoke] [--no-plots]
 
-It checks that the data, the shared feature rankings and the model are in place, then runs `pipelines/run_feature_reduction_study.py --step run --model <type>`:
+First it writes the model's own plot folder, results/plots/<model.type>/ (tier confusion matrices and ROC curves, `pipelines/make_model_plots.py`), unless --no-plots or --smoke. It checks that the data, the shared feature rankings and the model are in place, then runs `pipelines/run_feature_reduction_study.py --step run --model <type>`:
 the same temporal split, seeds, feature tiers, open-set threshold rule and per-fit integrity checks as the XGBoost reference, so the results are comparable
 (pair seeds; handoff/EXPERIMENTS.md section 1). Output: <feature_reduction.out_dir>_<model>, i.e. results/experiments/feature_reduction_v1_<model>/ (fits.csv, shap_importance.csv, ...), never the
 XGBoost pilot's folder (a --smoke run writes into its _smoke subfolder, which is git-ignored). Hyperparameters come from `tier_study.model_params.<type>` in configs/config.yaml (or a config copy via $XAI_IDS_CONFIG), declared, not tuned.
@@ -55,11 +55,17 @@ def main() -> None:
     parser.add_argument("--parts", nargs="*", default=["ranked"], help="default: ranked (see pipelines/run_feature_reduction_study.py --help)")
     parser.add_argument("--out-dir", help="default: results/experiments/feature_reduction_v1_<model>")
     parser.add_argument("--smoke", action="store_true", help="a few fits (seed 42, tier 15 only) into <out-dir>/_smoke to check the machinery")
+    parser.add_argument("--no-plots", action="store_true", help="skip the model's main plots (results/plots/<model.type>/); a --smoke run skips them too")
     args = parser.parse_args()
 
     config = load_config()
     for note in preflight(config, args.model):
         print(note)
+    if not (args.no_plots or args.smoke):                                           # the model's own plot folder, automatically (pipelines/make_model_plots.py)
+        print(f"plots: results/plots/{args.model}/")
+        plots = subprocess.run([sys.executable, "pipelines/make_model_plots.py", "--model", args.model], cwd=PROJECT_ROOT)
+        if plots.returncode:
+            raise SystemExit(f"the plots failed (exit {plots.returncode})")
     cmd = [sys.executable, "pipelines/run_feature_reduction_study.py", "--step", "run", "--model", args.model, "--parts", *args.parts]
     if args.seeds:
         cmd += ["--seeds", *map(str, args.seeds)]

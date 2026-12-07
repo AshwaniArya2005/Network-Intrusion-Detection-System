@@ -1,0 +1,29 @@
+role,family,attack_flows,distinct_ips,top_ip_share,share_from_ips_never_in_normal,normal_flows_of_the_same_ips
+destination,Botnet Ares,142921,1,1.0,0.0,262
+destination,DDoS-HOIC,1082293,1,1.0,0.0,18192
+destination,DDoS-LOIC-HTTP,289328,1,1.0,0.0,318536
+destination,DDoS-LOIC-UDP,2527,2,0.6846,0.0,336728
+destination,DoS GoldenEye,22560,1,1.0,0.0,318536
+destination,DoS Hulk,1803160,1,1.0,0.0,318536
+destination,DoS Slowloris,8490,1,1.0,0.0,318536
+destination,Infiltration - Communication Victim Attacker,204,1,1.0,0.0,1
+destination,Infiltration - Dropbox Download,85,5,0.3765,0.4941,900
+destination,Infiltration - NMAP Portscan,89374,22,0.2066,0.0,560408
+destination,SSH-BruteForce,94197,1,1.0,0.0,318536
+destination,Web Attack - Brute Force,131,1,1.0,0.0,18192
+destination,Web Attack - SQL,39,1,1.0,0.0,18192
+destination,Web Attack - XSS,113,1,1.0,0.0,18192
+source,Botnet Ares,142921,10,0.1109,0.0,1133344
+source,DDoS-HOIC,1082293,10,0.101,0.8996,155
+source,DDoS-LOIC-HTTP,289328,10,0.1021,0.9039,155
+source,DDoS-LOIC-UDP,2527,10,0.1068,0.9011,155
+source,DoS GoldenEye,22560,1,1.0,0.0,4301
+source,DoS Hulk,1803160,1,1.0,0.0,86
+source,DoS Slowloris,8490,1,1.0,0.0,2280
+source,Infiltration - Communication Victim Attacker,204,2,0.7892,0.0,227047
+source,Infiltration - Dropbox Download,85,2,0.5412,0.0,227047
+source,Infiltration - NMAP Portscan,89374,2,0.5565,0.0,227047
+source,SSH-BruteForce,94197,1,1.0,0.0,40
+source,Web Attack - Brute Force,131,1,1.0,0.0,155
+source,Web Attack - SQL,39,1,1.0,0.0,155
+source,Web Attack - XSS,113,1,1.0,0.0,155
