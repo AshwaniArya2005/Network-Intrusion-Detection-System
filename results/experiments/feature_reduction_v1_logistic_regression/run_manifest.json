@@ -3,20 +3,18 @@
   "unknown_hash": "2463d478d1f3130b",
   "invocations": [
     {
-      "started": "2026-12-05 07:50:44",
+      "started": "2026-12-07 09:04:31",
       "seeds": [
         42,
         43,
-        44,
-        45,
-        46
+        44
       ],
       "parts": [
         "ranked"
       ],
       "smoke": false,
       "model_type": "logistic_regression",
-      "git_commit": "ae9697a21e9e037497e95a35de00ac829c675740",
+      "git_commit": "73ee931838d9c50dfdd3445884c9a7430354f402",
       "versions": {
         "xgboost": "3.4.1",
         "sklearn": "1.8.0",
@@ -65,7 +63,7 @@
         "model": {
           "type": "logistic_regression",
           "params": {
-            "max_iter": 1000
+            "max_iter": 300
           },
           "random_state_policy": "fit seed"
         },
@@ -123,7 +121,7 @@
           }
         },
         "open_set": {
-          "calibration": "all_known",
+          "calibration": "normal",
           "target_false_unknown_rate": 0.05
         },
         "block_validation": {
@@ -131,7 +129,7 @@
           "buffer": 200
         }
       },
-      "finished": "2026-12-05 07:56:12"
+      "finished": "2026-12-07 09:07:35"
     }
   ]
 }
