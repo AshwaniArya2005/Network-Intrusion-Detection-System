@@ -1,0 +1,29 @@
+{
+  "classes": [
+    "DDoS",
+    "DoS GoldenEye",
+    "DoS Hulk",
+    "FTP-Patator",
+    "Normal",
+    "Portscan",
+    "SSH-Patator",
+    "Slow DoS"
+  ],
+  "index": {
+    "DDoS": 0,
+    "DoS GoldenEye": 1,
+    "DoS Hulk": 2,
+    "FTP-Patator": 3,
+    "Normal": 4,
+    "Portscan": 5,
+    "SSH-Patator": 6,
+    "Slow DoS": 7
+  },
+  "normal": "Normal",
+  "unknown_families": [
+    "Botnet",
+    "Heartbleed",
+    "Infiltration",
+    "Web Attack"
+  ]
+}

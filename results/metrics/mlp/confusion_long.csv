@@ -1,0 +1,426 @@
+arm,method,tier,draw,variant,seed,true,pred,count
+A_decorr,ranked,58,0,,42,DDoS,DDoS,22814
+A_decorr,ranked,58,0,,42,DDoS,Normal,21
+A_decorr,ranked,58,0,,42,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,58,0,,42,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,58,0,,42,DoS Hulk,DoS Hulk,38032
+A_decorr,ranked,58,0,,42,DoS Hulk,Slow DoS,1
+A_decorr,ranked,58,0,,42,FTP-Patator,FTP-Patator,944
+A_decorr,ranked,58,0,,42,FTP-Patator,Normal,4
+A_decorr,ranked,58,0,,42,FTP-Patator,SSH-Patator,6
+A_decorr,ranked,58,0,,42,Normal,DoS GoldenEye,46
+A_decorr,ranked,58,0,,42,Normal,DoS Hulk,8
+A_decorr,ranked,58,0,,42,Normal,Normal,341252
+A_decorr,ranked,58,0,,42,Normal,Portscan,2960
+A_decorr,ranked,58,0,,42,Normal,SSH-Patator,11
+A_decorr,ranked,58,0,,42,Normal,Slow DoS,24
+A_decorr,ranked,58,0,,42,Portscan,Normal,89
+A_decorr,ranked,58,0,,42,Portscan,Portscan,30495
+A_decorr,ranked,58,0,,42,SSH-Patator,Normal,19
+A_decorr,ranked,58,0,,42,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,58,0,,42,Slow DoS,DoS GoldenEye,1
+A_decorr,ranked,58,0,,42,Slow DoS,DoS Hulk,13
+A_decorr,ranked,58,0,,42,Slow DoS,Normal,360
+A_decorr,ranked,58,0,,42,Slow DoS,Slow DoS,971
+A_decorr,ranked,40,0,,42,DDoS,DDoS,22814
+A_decorr,ranked,40,0,,42,DDoS,Normal,21
+A_decorr,ranked,40,0,,42,DoS GoldenEye,DoS GoldenEye,1807
+A_decorr,ranked,40,0,,42,DoS GoldenEye,DoS Hulk,4
+A_decorr,ranked,40,0,,42,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,40,0,,42,DoS Hulk,DoS Hulk,38032
+A_decorr,ranked,40,0,,42,DoS Hulk,Normal,1
+A_decorr,ranked,40,0,,42,FTP-Patator,FTP-Patator,950
+A_decorr,ranked,40,0,,42,FTP-Patator,Normal,4
+A_decorr,ranked,40,0,,42,Normal,DDoS,2
+A_decorr,ranked,40,0,,42,Normal,DoS GoldenEye,16
+A_decorr,ranked,40,0,,42,Normal,DoS Hulk,10
+A_decorr,ranked,40,0,,42,Normal,FTP-Patator,1
+A_decorr,ranked,40,0,,42,Normal,Normal,341298
+A_decorr,ranked,40,0,,42,Normal,Portscan,2918
+A_decorr,ranked,40,0,,42,Normal,SSH-Patator,5
+A_decorr,ranked,40,0,,42,Normal,Slow DoS,51
+A_decorr,ranked,40,0,,42,Portscan,Normal,93
+A_decorr,ranked,40,0,,42,Portscan,Portscan,30491
+A_decorr,ranked,40,0,,42,SSH-Patator,Normal,19
+A_decorr,ranked,40,0,,42,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,40,0,,42,Slow DoS,DoS GoldenEye,10
+A_decorr,ranked,40,0,,42,Slow DoS,DoS Hulk,4
+A_decorr,ranked,40,0,,42,Slow DoS,Normal,401
+A_decorr,ranked,40,0,,42,Slow DoS,Slow DoS,930
+A_decorr,ranked,30,0,,42,DDoS,DDoS,22814
+A_decorr,ranked,30,0,,42,DDoS,Normal,21
+A_decorr,ranked,30,0,,42,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,30,0,,42,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,30,0,,42,DoS Hulk,DoS GoldenEye,2
+A_decorr,ranked,30,0,,42,DoS Hulk,DoS Hulk,38030
+A_decorr,ranked,30,0,,42,DoS Hulk,Normal,1
+A_decorr,ranked,30,0,,42,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,30,0,,42,Normal,DoS GoldenEye,10
+A_decorr,ranked,30,0,,42,Normal,DoS Hulk,8
+A_decorr,ranked,30,0,,42,Normal,Normal,341252
+A_decorr,ranked,30,0,,42,Normal,Portscan,2908
+A_decorr,ranked,30,0,,42,Normal,SSH-Patator,6
+A_decorr,ranked,30,0,,42,Normal,Slow DoS,117
+A_decorr,ranked,30,0,,42,Portscan,Normal,88
+A_decorr,ranked,30,0,,42,Portscan,Portscan,30496
+A_decorr,ranked,30,0,,42,SSH-Patator,Normal,19
+A_decorr,ranked,30,0,,42,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,30,0,,42,Slow DoS,DoS GoldenEye,2
+A_decorr,ranked,30,0,,42,Slow DoS,DoS Hulk,12
+A_decorr,ranked,30,0,,42,Slow DoS,Normal,300
+A_decorr,ranked,30,0,,42,Slow DoS,Slow DoS,1031
+A_decorr,ranked,25,0,,42,DDoS,DDoS,22813
+A_decorr,ranked,25,0,,42,DDoS,Normal,6
+A_decorr,ranked,25,0,,42,DDoS,Portscan,16
+A_decorr,ranked,25,0,,42,DoS GoldenEye,DoS GoldenEye,1793
+A_decorr,ranked,25,0,,42,DoS GoldenEye,Slow DoS,24
+A_decorr,ranked,25,0,,42,DoS Hulk,DoS GoldenEye,2
+A_decorr,ranked,25,0,,42,DoS Hulk,DoS Hulk,38031
+A_decorr,ranked,25,0,,42,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,25,0,,42,Normal,DDoS,3
+A_decorr,ranked,25,0,,42,Normal,DoS GoldenEye,174
+A_decorr,ranked,25,0,,42,Normal,DoS Hulk,23
+A_decorr,ranked,25,0,,42,Normal,FTP-Patator,4
+A_decorr,ranked,25,0,,42,Normal,Normal,340844
+A_decorr,ranked,25,0,,42,Normal,Portscan,2897
+A_decorr,ranked,25,0,,42,Normal,Slow DoS,356
+A_decorr,ranked,25,0,,42,Portscan,Normal,76
+A_decorr,ranked,25,0,,42,Portscan,Portscan,30508
+A_decorr,ranked,25,0,,42,SSH-Patator,Normal,21
+A_decorr,ranked,25,0,,42,SSH-Patator,SSH-Patator,690
+A_decorr,ranked,25,0,,42,Slow DoS,DoS GoldenEye,24
+A_decorr,ranked,25,0,,42,Slow DoS,DoS Hulk,2
+A_decorr,ranked,25,0,,42,Slow DoS,Normal,172
+A_decorr,ranked,25,0,,42,Slow DoS,Slow DoS,1147
+A_decorr,ranked,20,0,,42,DDoS,DDoS,22814
+A_decorr,ranked,20,0,,42,DDoS,Normal,21
+A_decorr,ranked,20,0,,42,DoS GoldenEye,DoS GoldenEye,1798
+A_decorr,ranked,20,0,,42,DoS GoldenEye,DoS Hulk,8
+A_decorr,ranked,20,0,,42,DoS GoldenEye,Normal,2
+A_decorr,ranked,20,0,,42,DoS GoldenEye,Slow DoS,9
+A_decorr,ranked,20,0,,42,DoS Hulk,DoS Hulk,38032
+A_decorr,ranked,20,0,,42,DoS Hulk,Normal,1
+A_decorr,ranked,20,0,,42,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,20,0,,42,Normal,DDoS,1
+A_decorr,ranked,20,0,,42,Normal,DoS GoldenEye,36
+A_decorr,ranked,20,0,,42,Normal,DoS Hulk,22
+A_decorr,ranked,20,0,,42,Normal,FTP-Patator,2
+A_decorr,ranked,20,0,,42,Normal,Normal,340903
+A_decorr,ranked,20,0,,42,Normal,Portscan,2918
+A_decorr,ranked,20,0,,42,Normal,SSH-Patator,1
+A_decorr,ranked,20,0,,42,Normal,Slow DoS,418
+A_decorr,ranked,20,0,,42,Portscan,Normal,71
+A_decorr,ranked,20,0,,42,Portscan,Portscan,30513
+A_decorr,ranked,20,0,,42,SSH-Patator,Normal,23
+A_decorr,ranked,20,0,,42,SSH-Patator,SSH-Patator,688
+A_decorr,ranked,20,0,,42,Slow DoS,DoS GoldenEye,137
+A_decorr,ranked,20,0,,42,Slow DoS,Normal,238
+A_decorr,ranked,20,0,,42,Slow DoS,Slow DoS,970
+A_decorr,ranked,15,0,,42,DDoS,DDoS,22814
+A_decorr,ranked,15,0,,42,DDoS,Normal,21
+A_decorr,ranked,15,0,,42,DoS GoldenEye,DoS GoldenEye,1808
+A_decorr,ranked,15,0,,42,DoS GoldenEye,Slow DoS,9
+A_decorr,ranked,15,0,,42,DoS Hulk,DoS GoldenEye,2
+A_decorr,ranked,15,0,,42,DoS Hulk,DoS Hulk,38029
+A_decorr,ranked,15,0,,42,DoS Hulk,Normal,1
+A_decorr,ranked,15,0,,42,DoS Hulk,Slow DoS,1
+A_decorr,ranked,15,0,,42,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,15,0,,42,Normal,DoS GoldenEye,35
+A_decorr,ranked,15,0,,42,Normal,DoS Hulk,26
+A_decorr,ranked,15,0,,42,Normal,FTP-Patator,5
+A_decorr,ranked,15,0,,42,Normal,Normal,341168
+A_decorr,ranked,15,0,,42,Normal,Portscan,2892
+A_decorr,ranked,15,0,,42,Normal,Slow DoS,175
+A_decorr,ranked,15,0,,42,Portscan,Normal,110
+A_decorr,ranked,15,0,,42,Portscan,Portscan,30474
+A_decorr,ranked,15,0,,42,SSH-Patator,Normal,21
+A_decorr,ranked,15,0,,42,SSH-Patator,SSH-Patator,690
+A_decorr,ranked,15,0,,42,Slow DoS,DoS GoldenEye,131
+A_decorr,ranked,15,0,,42,Slow DoS,Normal,260
+A_decorr,ranked,15,0,,42,Slow DoS,Slow DoS,954
+A_decorr,ranked,58,0,,43,DDoS,DDoS,22813
+A_decorr,ranked,58,0,,43,DDoS,Normal,22
+A_decorr,ranked,58,0,,43,DoS GoldenEye,DoS GoldenEye,1810
+A_decorr,ranked,58,0,,43,DoS GoldenEye,DoS Hulk,1
+A_decorr,ranked,58,0,,43,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,58,0,,43,DoS Hulk,DoS Hulk,38028
+A_decorr,ranked,58,0,,43,DoS Hulk,Slow DoS,5
+A_decorr,ranked,58,0,,43,FTP-Patator,FTP-Patator,944
+A_decorr,ranked,58,0,,43,FTP-Patator,Normal,4
+A_decorr,ranked,58,0,,43,FTP-Patator,SSH-Patator,6
+A_decorr,ranked,58,0,,43,Normal,DDoS,1
+A_decorr,ranked,58,0,,43,Normal,DoS GoldenEye,6
+A_decorr,ranked,58,0,,43,Normal,DoS Hulk,34
+A_decorr,ranked,58,0,,43,Normal,FTP-Patator,1
+A_decorr,ranked,58,0,,43,Normal,Normal,341508
+A_decorr,ranked,58,0,,43,Normal,Portscan,2717
+A_decorr,ranked,58,0,,43,Normal,SSH-Patator,8
+A_decorr,ranked,58,0,,43,Normal,Slow DoS,26
+A_decorr,ranked,58,0,,43,Portscan,Normal,101
+A_decorr,ranked,58,0,,43,Portscan,Portscan,30483
+A_decorr,ranked,58,0,,43,SSH-Patator,Normal,25
+A_decorr,ranked,58,0,,43,SSH-Patator,SSH-Patator,686
+A_decorr,ranked,58,0,,43,Slow DoS,DoS GoldenEye,1
+A_decorr,ranked,58,0,,43,Slow DoS,DoS Hulk,6
+A_decorr,ranked,58,0,,43,Slow DoS,Normal,361
+A_decorr,ranked,58,0,,43,Slow DoS,Slow DoS,977
+A_decorr,ranked,40,0,,43,DDoS,DDoS,22814
+A_decorr,ranked,40,0,,43,DDoS,Normal,21
+A_decorr,ranked,40,0,,43,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,40,0,,43,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,40,0,,43,DoS Hulk,DoS Hulk,38033
+A_decorr,ranked,40,0,,43,FTP-Patator,FTP-Patator,944
+A_decorr,ranked,40,0,,43,FTP-Patator,Normal,4
+A_decorr,ranked,40,0,,43,FTP-Patator,SSH-Patator,6
+A_decorr,ranked,40,0,,43,Normal,DDoS,3
+A_decorr,ranked,40,0,,43,Normal,DoS GoldenEye,15
+A_decorr,ranked,40,0,,43,Normal,DoS Hulk,30
+A_decorr,ranked,40,0,,43,Normal,Normal,341190
+A_decorr,ranked,40,0,,43,Normal,Portscan,2898
+A_decorr,ranked,40,0,,43,Normal,SSH-Patator,95
+A_decorr,ranked,40,0,,43,Normal,Slow DoS,70
+A_decorr,ranked,40,0,,43,Portscan,Normal,86
+A_decorr,ranked,40,0,,43,Portscan,Portscan,30498
+A_decorr,ranked,40,0,,43,SSH-Patator,Normal,11
+A_decorr,ranked,40,0,,43,SSH-Patator,SSH-Patator,700
+A_decorr,ranked,40,0,,43,Slow DoS,DoS GoldenEye,1
+A_decorr,ranked,40,0,,43,Slow DoS,DoS Hulk,10
+A_decorr,ranked,40,0,,43,Slow DoS,Normal,361
+A_decorr,ranked,40,0,,43,Slow DoS,Slow DoS,973
+A_decorr,ranked,30,0,,43,DDoS,DDoS,22814
+A_decorr,ranked,30,0,,43,DDoS,Normal,5
+A_decorr,ranked,30,0,,43,DDoS,Portscan,16
+A_decorr,ranked,30,0,,43,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,30,0,,43,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,30,0,,43,DoS Hulk,DoS Hulk,38031
+A_decorr,ranked,30,0,,43,DoS Hulk,Normal,1
+A_decorr,ranked,30,0,,43,DoS Hulk,Slow DoS,1
+A_decorr,ranked,30,0,,43,FTP-Patator,FTP-Patator,953
+A_decorr,ranked,30,0,,43,FTP-Patator,Normal,1
+A_decorr,ranked,30,0,,43,Normal,DDoS,2
+A_decorr,ranked,30,0,,43,Normal,DoS GoldenEye,5
+A_decorr,ranked,30,0,,43,Normal,DoS Hulk,9
+A_decorr,ranked,30,0,,43,Normal,Normal,341535
+A_decorr,ranked,30,0,,43,Normal,Portscan,2683
+A_decorr,ranked,30,0,,43,Normal,SSH-Patator,2
+A_decorr,ranked,30,0,,43,Normal,Slow DoS,65
+A_decorr,ranked,30,0,,43,Portscan,Normal,88
+A_decorr,ranked,30,0,,43,Portscan,Portscan,30496
+A_decorr,ranked,30,0,,43,SSH-Patator,Normal,19
+A_decorr,ranked,30,0,,43,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,30,0,,43,Slow DoS,DoS GoldenEye,2
+A_decorr,ranked,30,0,,43,Slow DoS,DoS Hulk,6
+A_decorr,ranked,30,0,,43,Slow DoS,Normal,382
+A_decorr,ranked,30,0,,43,Slow DoS,Slow DoS,955
+A_decorr,ranked,25,0,,43,DDoS,DDoS,22814
+A_decorr,ranked,25,0,,43,DDoS,Normal,5
+A_decorr,ranked,25,0,,43,DDoS,Portscan,16
+A_decorr,ranked,25,0,,43,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,25,0,,43,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,25,0,,43,DoS Hulk,DoS GoldenEye,3
+A_decorr,ranked,25,0,,43,DoS Hulk,DoS Hulk,38027
+A_decorr,ranked,25,0,,43,DoS Hulk,Normal,3
+A_decorr,ranked,25,0,,43,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,25,0,,43,Normal,DDoS,3
+A_decorr,ranked,25,0,,43,Normal,DoS GoldenEye,126
+A_decorr,ranked,25,0,,43,Normal,DoS Hulk,10
+A_decorr,ranked,25,0,,43,Normal,FTP-Patator,4
+A_decorr,ranked,25,0,,43,Normal,Normal,341109
+A_decorr,ranked,25,0,,43,Normal,Portscan,2990
+A_decorr,ranked,25,0,,43,Normal,SSH-Patator,3
+A_decorr,ranked,25,0,,43,Normal,Slow DoS,56
+A_decorr,ranked,25,0,,43,Portscan,Normal,71
+A_decorr,ranked,25,0,,43,Portscan,Portscan,30513
+A_decorr,ranked,25,0,,43,SSH-Patator,Normal,22
+A_decorr,ranked,25,0,,43,SSH-Patator,SSH-Patator,689
+A_decorr,ranked,25,0,,43,Slow DoS,DoS GoldenEye,164
+A_decorr,ranked,25,0,,43,Slow DoS,Normal,209
+A_decorr,ranked,25,0,,43,Slow DoS,Slow DoS,972
+A_decorr,ranked,20,0,,43,DDoS,DDoS,22814
+A_decorr,ranked,20,0,,43,DDoS,Normal,21
+A_decorr,ranked,20,0,,43,DoS GoldenEye,DoS GoldenEye,1795
+A_decorr,ranked,20,0,,43,DoS GoldenEye,DoS Hulk,8
+A_decorr,ranked,20,0,,43,DoS GoldenEye,Normal,5
+A_decorr,ranked,20,0,,43,DoS GoldenEye,Slow DoS,9
+A_decorr,ranked,20,0,,43,DoS Hulk,DoS Hulk,38027
+A_decorr,ranked,20,0,,43,DoS Hulk,Normal,6
+A_decorr,ranked,20,0,,43,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,20,0,,43,Normal,DDoS,1
+A_decorr,ranked,20,0,,43,Normal,DoS GoldenEye,32
+A_decorr,ranked,20,0,,43,Normal,DoS Hulk,5
+A_decorr,ranked,20,0,,43,Normal,FTP-Patator,3
+A_decorr,ranked,20,0,,43,Normal,Normal,341251
+A_decorr,ranked,20,0,,43,Normal,Portscan,2953
+A_decorr,ranked,20,0,,43,Normal,SSH-Patator,2
+A_decorr,ranked,20,0,,43,Normal,Slow DoS,54
+A_decorr,ranked,20,0,,43,Portscan,Normal,85
+A_decorr,ranked,20,0,,43,Portscan,Portscan,30499
+A_decorr,ranked,20,0,,43,SSH-Patator,Normal,19
+A_decorr,ranked,20,0,,43,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,20,0,,43,Slow DoS,DoS GoldenEye,124
+A_decorr,ranked,20,0,,43,Slow DoS,DoS Hulk,5
+A_decorr,ranked,20,0,,43,Slow DoS,Normal,241
+A_decorr,ranked,20,0,,43,Slow DoS,Slow DoS,975
+A_decorr,ranked,15,0,,43,DDoS,DDoS,22814
+A_decorr,ranked,15,0,,43,DDoS,Normal,21
+A_decorr,ranked,15,0,,43,DoS GoldenEye,DoS GoldenEye,1801
+A_decorr,ranked,15,0,,43,DoS GoldenEye,DoS Hulk,5
+A_decorr,ranked,15,0,,43,DoS GoldenEye,Normal,5
+A_decorr,ranked,15,0,,43,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,15,0,,43,DoS Hulk,DoS Hulk,38031
+A_decorr,ranked,15,0,,43,DoS Hulk,Normal,2
+A_decorr,ranked,15,0,,43,FTP-Patator,FTP-Patator,954
+A_decorr,ranked,15,0,,43,Normal,DoS GoldenEye,38
+A_decorr,ranked,15,0,,43,Normal,DoS Hulk,17
+A_decorr,ranked,15,0,,43,Normal,FTP-Patator,6
+A_decorr,ranked,15,0,,43,Normal,Normal,341123
+A_decorr,ranked,15,0,,43,Normal,Portscan,3096
+A_decorr,ranked,15,0,,43,Normal,Slow DoS,21
+A_decorr,ranked,15,0,,43,Portscan,Normal,68
+A_decorr,ranked,15,0,,43,Portscan,Portscan,30516
+A_decorr,ranked,15,0,,43,SSH-Patator,Normal,24
+A_decorr,ranked,15,0,,43,SSH-Patator,SSH-Patator,687
+A_decorr,ranked,15,0,,43,Slow DoS,DoS GoldenEye,136
+A_decorr,ranked,15,0,,43,Slow DoS,Normal,268
+A_decorr,ranked,15,0,,43,Slow DoS,Slow DoS,941
+A_decorr,ranked,58,0,,44,DDoS,DDoS,22814
+A_decorr,ranked,58,0,,44,DDoS,Normal,21
+A_decorr,ranked,58,0,,44,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,58,0,,44,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,58,0,,44,DoS Hulk,DoS Hulk,38023
+A_decorr,ranked,58,0,,44,DoS Hulk,Normal,1
+A_decorr,ranked,58,0,,44,DoS Hulk,Slow DoS,9
+A_decorr,ranked,58,0,,44,FTP-Patator,FTP-Patator,944
+A_decorr,ranked,58,0,,44,FTP-Patator,Normal,10
+A_decorr,ranked,58,0,,44,Normal,DDoS,3
+A_decorr,ranked,58,0,,44,Normal,DoS GoldenEye,25
+A_decorr,ranked,58,0,,44,Normal,DoS Hulk,4
+A_decorr,ranked,58,0,,44,Normal,Normal,341701
+A_decorr,ranked,58,0,,44,Normal,Portscan,2541
+A_decorr,ranked,58,0,,44,Normal,SSH-Patator,2
+A_decorr,ranked,58,0,,44,Normal,Slow DoS,25
+A_decorr,ranked,58,0,,44,Portscan,Normal,64
+A_decorr,ranked,58,0,,44,Portscan,Portscan,30520
+A_decorr,ranked,58,0,,44,SSH-Patator,Normal,21
+A_decorr,ranked,58,0,,44,SSH-Patator,SSH-Patator,690
+A_decorr,ranked,58,0,,44,Slow DoS,DoS GoldenEye,7
+A_decorr,ranked,58,0,,44,Slow DoS,Normal,364
+A_decorr,ranked,58,0,,44,Slow DoS,Slow DoS,974
+A_decorr,ranked,40,0,,44,DDoS,DDoS,22814
+A_decorr,ranked,40,0,,44,DDoS,Normal,21
+A_decorr,ranked,40,0,,44,DoS GoldenEye,DoS GoldenEye,1810
+A_decorr,ranked,40,0,,44,DoS GoldenEye,Slow DoS,7
+A_decorr,ranked,40,0,,44,DoS Hulk,DoS Hulk,38032
+A_decorr,ranked,40,0,,44,DoS Hulk,Normal,1
+A_decorr,ranked,40,0,,44,FTP-Patator,FTP-Patator,944
+A_decorr,ranked,40,0,,44,FTP-Patator,Normal,10
+A_decorr,ranked,40,0,,44,Normal,DoS GoldenEye,4
+A_decorr,ranked,40,0,,44,Normal,DoS Hulk,4
+A_decorr,ranked,40,0,,44,Normal,Normal,341745
+A_decorr,ranked,40,0,,44,Normal,Portscan,2520
+A_decorr,ranked,40,0,,44,Normal,SSH-Patator,6
+A_decorr,ranked,40,0,,44,Normal,Slow DoS,22
+A_decorr,ranked,40,0,,44,Portscan,Normal,86
+A_decorr,ranked,40,0,,44,Portscan,Portscan,30498
+A_decorr,ranked,40,0,,44,SSH-Patator,Normal,17
+A_decorr,ranked,40,0,,44,SSH-Patator,SSH-Patator,694
+A_decorr,ranked,40,0,,44,Slow DoS,DoS GoldenEye,10
+A_decorr,ranked,40,0,,44,Slow DoS,Normal,310
+A_decorr,ranked,40,0,,44,Slow DoS,Slow DoS,1025
+A_decorr,ranked,30,0,,44,DDoS,DDoS,22814
+A_decorr,ranked,30,0,,44,DDoS,Portscan,21
+A_decorr,ranked,30,0,,44,DoS GoldenEye,DoS GoldenEye,1811
+A_decorr,ranked,30,0,,44,DoS GoldenEye,Slow DoS,6
+A_decorr,ranked,30,0,,44,DoS Hulk,DoS Hulk,38030
+A_decorr,ranked,30,0,,44,DoS Hulk,Normal,1
+A_decorr,ranked,30,0,,44,DoS Hulk,Slow DoS,2
+A_decorr,ranked,30,0,,44,FTP-Patator,FTP-Patator,953
+A_decorr,ranked,30,0,,44,FTP-Patator,Normal,1
+A_decorr,ranked,30,0,,44,Normal,DoS Hulk,4
+A_decorr,ranked,30,0,,44,Normal,Normal,342833
+A_decorr,ranked,30,0,,44,Normal,Portscan,1404
+A_decorr,ranked,30,0,,44,Normal,SSH-Patator,8
+A_decorr,ranked,30,0,,44,Normal,Slow DoS,52
+A_decorr,ranked,30,0,,44,Portscan,Normal,87
+A_decorr,ranked,30,0,,44,Portscan,Portscan,30497
+A_decorr,ranked,30,0,,44,SSH-Patator,Normal,19
+A_decorr,ranked,30,0,,44,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,30,0,,44,Slow DoS,DoS GoldenEye,7
+A_decorr,ranked,30,0,,44,Slow DoS,DoS Hulk,10
+A_decorr,ranked,30,0,,44,Slow DoS,Normal,388
+A_decorr,ranked,30,0,,44,Slow DoS,Slow DoS,940
+A_decorr,ranked,25,0,,44,DDoS,DDoS,22814
+A_decorr,ranked,25,0,,44,DDoS,Normal,5
+A_decorr,ranked,25,0,,44,DDoS,Portscan,16
+A_decorr,ranked,25,0,,44,DoS GoldenEye,DoS GoldenEye,1803
+A_decorr,ranked,25,0,,44,DoS GoldenEye,Slow DoS,14
+A_decorr,ranked,25,0,,44,DoS Hulk,DoS GoldenEye,3
+A_decorr,ranked,25,0,,44,DoS Hulk,DoS Hulk,38025
+A_decorr,ranked,25,0,,44,DoS Hulk,Normal,4
+A_decorr,ranked,25,0,,44,DoS Hulk,Slow DoS,1
+A_decorr,ranked,25,0,,44,FTP-Patator,FTP-Patator,950
+A_decorr,ranked,25,0,,44,FTP-Patator,Portscan,4
+A_decorr,ranked,25,0,,44,Normal,DDoS,1
+A_decorr,ranked,25,0,,44,Normal,DoS GoldenEye,19
+A_decorr,ranked,25,0,,44,Normal,DoS Hulk,4
+A_decorr,ranked,25,0,,44,Normal,Normal,341305
+A_decorr,ranked,25,0,,44,Normal,Portscan,2926
+A_decorr,ranked,25,0,,44,Normal,SSH-Patator,5
+A_decorr,ranked,25,0,,44,Normal,Slow DoS,41
+A_decorr,ranked,25,0,,44,Portscan,Normal,76
+A_decorr,ranked,25,0,,44,Portscan,Portscan,30508
+A_decorr,ranked,25,0,,44,SSH-Patator,Normal,19
+A_decorr,ranked,25,0,,44,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,25,0,,44,Slow DoS,DoS GoldenEye,156
+A_decorr,ranked,25,0,,44,Slow DoS,Normal,232
+A_decorr,ranked,25,0,,44,Slow DoS,Slow DoS,957
+A_decorr,ranked,20,0,,44,DDoS,DDoS,22814
+A_decorr,ranked,20,0,,44,DDoS,Normal,21
+A_decorr,ranked,20,0,,44,DoS GoldenEye,DoS GoldenEye,1800
+A_decorr,ranked,20,0,,44,DoS GoldenEye,DoS Hulk,9
+A_decorr,ranked,20,0,,44,DoS GoldenEye,Normal,1
+A_decorr,ranked,20,0,,44,DoS GoldenEye,Slow DoS,7
+A_decorr,ranked,20,0,,44,DoS Hulk,DoS Hulk,38023
+A_decorr,ranked,20,0,,44,DoS Hulk,Normal,1
+A_decorr,ranked,20,0,,44,DoS Hulk,Slow DoS,9
+A_decorr,ranked,20,0,,44,FTP-Patator,FTP-Patator,953
+A_decorr,ranked,20,0,,44,FTP-Patator,Portscan,1
+A_decorr,ranked,20,0,,44,Normal,DDoS,2
+A_decorr,ranked,20,0,,44,Normal,DoS GoldenEye,36
+A_decorr,ranked,20,0,,44,Normal,DoS Hulk,17
+A_decorr,ranked,20,0,,44,Normal,Normal,341151
+A_decorr,ranked,20,0,,44,Normal,Portscan,3012
+A_decorr,ranked,20,0,,44,Normal,SSH-Patator,1
+A_decorr,ranked,20,0,,44,Normal,Slow DoS,82
+A_decorr,ranked,20,0,,44,Portscan,Normal,71
+A_decorr,ranked,20,0,,44,Portscan,Portscan,30513
+A_decorr,ranked,20,0,,44,SSH-Patator,Normal,19
+A_decorr,ranked,20,0,,44,SSH-Patator,SSH-Patator,692
+A_decorr,ranked,20,0,,44,Slow DoS,DoS GoldenEye,157
+A_decorr,ranked,20,0,,44,Slow DoS,Normal,243
+A_decorr,ranked,20,0,,44,Slow DoS,Slow DoS,945
+A_decorr,ranked,15,0,,44,DDoS,DDoS,22814
+A_decorr,ranked,15,0,,44,DDoS,Normal,21
+A_decorr,ranked,15,0,,44,DoS GoldenEye,DoS GoldenEye,1801
+A_decorr,ranked,15,0,,44,DoS GoldenEye,DoS Hulk,5
+A_decorr,ranked,15,0,,44,DoS GoldenEye,Normal,2
+A_decorr,ranked,15,0,,44,DoS GoldenEye,Slow DoS,9
+A_decorr,ranked,15,0,,44,DoS Hulk,DoS GoldenEye,2
+A_decorr,ranked,15,0,,44,DoS Hulk,DoS Hulk,38028
+A_decorr,ranked,15,0,,44,DoS Hulk,Normal,2
+A_decorr,ranked,15,0,,44,DoS Hulk,Slow DoS,1
+A_decorr,ranked,15,0,,44,FTP-Patator,FTP-Patator,953
+A_decorr,ranked,15,0,,44,FTP-Patator,Portscan,1
+A_decorr,ranked,15,0,,44,Normal,DDoS,1
+A_decorr,ranked,15,0,,44,Normal,DoS GoldenEye,26
+A_decorr,ranked,15,0,,44,Normal,DoS Hulk,17
+A_decorr,ranked,15,0,,44,Normal,Normal,341183
+A_decorr,ranked,15,0,,44,Normal,Portscan,2951
+A_decorr,ranked,15,0,,44,Normal,Slow DoS,123
+A_decorr,ranked,15,0,,44,Portscan,Normal,70
+A_decorr,ranked,15,0,,44,Portscan,Portscan,30514
+A_decorr,ranked,15,0,,44,SSH-Patator,Normal,23
+A_decorr,ranked,15,0,,44,SSH-Patator,SSH-Patator,688
+A_decorr,ranked,15,0,,44,Slow DoS,DoS GoldenEye,98
+A_decorr,ranked,15,0,,44,Slow DoS,Normal,248
+A_decorr,ranked,15,0,,44,Slow DoS,Slow DoS,999

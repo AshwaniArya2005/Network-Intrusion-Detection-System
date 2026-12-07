@@ -1,0 +1,25 @@
+tier,family,n_seeds,n_flows_per_seed,n_flagged_unknown_mean,detect_rate_mean,detect_rate_std,unknown_conf_median_mean,unknown_conf_median_std,primary_routed_known_class
+58,Botnet,3,729,196.33,0.269319,0.466474,0.999892,0.000182,Normal
+58,Heartbleed,3,11,0.0,0.0,0.0,1.0,0.0,Normal
+58,Infiltration,3,36,2.0,0.055556,0.027778,1.0,0.0,Normal
+58,Web Attack,3,103,12.0,0.116505,0.009709,1.0,0.0,Normal
+40,Botnet,3,729,439.0,0.602195,0.521516,0.963635,0.062566,Normal
+40,Heartbleed,3,11,0.0,0.0,0.0,1.0,0.0,Normal
+40,Infiltration,3,36,1.0,0.027778,0.0,1.0,0.0,Normal
+40,Web Attack,3,103,6.0,0.058252,0.025687,1.0,0.0,Normal
+30,Botnet,3,729,219.67,0.301326,0.521912,0.999903,0.000103,Normal
+30,Heartbleed,3,11,0.0,0.0,0.0,1.0,0.0,Normal
+30,Infiltration,3,36,1.33,0.037037,0.042431,1.0,0.0,Normal
+30,Web Attack,3,103,7.67,0.074434,0.045882,1.0,0.0,Normal
+25,Botnet,3,729,23.33,0.032007,0.055438,0.999981,3.3e-05,Normal
+25,Heartbleed,3,11,0.0,0.0,0.0,1.0,0.0,Normal
+25,Infiltration,3,36,1.67,0.046296,0.032075,1.0,0.0,Normal
+25,Web Attack,3,103,12.0,0.116505,0.009709,1.0,0.0,Normal
+20,Botnet,3,729,219.67,0.301326,0.521912,0.872531,0.220746,Normal
+20,Heartbleed,3,11,0.0,0.0,0.0,1.0,0.0,Normal
+20,Infiltration,3,36,1.33,0.037037,0.016038,1.0,0.0,Normal
+20,Web Attack,3,103,11.33,0.110032,0.005605,1.0,0.0,Normal
+15,Botnet,3,729,0.0,0.0,0.0,0.999994,6e-06,Normal
+15,Heartbleed,3,11,0.0,0.0,0.0,1.0,0.0,Normal
+15,Infiltration,3,36,0.0,0.0,0.0,1.0,0.0,Normal
+15,Web Attack,3,103,10.67,0.10356,0.005605,1.0,0.0,Normal
