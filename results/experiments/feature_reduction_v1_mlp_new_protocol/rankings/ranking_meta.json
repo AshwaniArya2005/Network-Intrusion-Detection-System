@@ -1,0 +1,36 @@
+{
+  "ranking_seed": 42,
+  "n_train_rows": 305404,
+  "train_rows_per_class": {
+    "DDoS": 60158,
+    "DoS GoldenEye": 5675,
+    "DoS Hulk": 81251,
+    "FTP-Patator": 2979,
+    "Normal": 77346,
+    "Portscan": 72246,
+    "SSH-Patator": 2220,
+    "Slow DoS": 3529
+  },
+  "ranking_sample_rows_per_class": {
+    "DDoS": 2000,
+    "DoS GoldenEye": 2000,
+    "DoS Hulk": 2000,
+    "FTP-Patator": 2000,
+    "Normal": 2000,
+    "Portscan": 2000,
+    "SSH-Patator": 2000,
+    "Slow DoS": 2000
+  },
+  "corr_threshold": 0.95,
+  "pool_size_before": 83,
+  "pool_size_after_A": 58,
+  "kept_features_by_threshold": {
+    "0.9": 49,
+    "0.95": 58,
+    "0.99": 71
+  },
+  "n_dropped": 25,
+  "original_ranking_reproduces_earlier_tier_study_ranking": false,
+  "train_signature": "693a9c7fe20e4335",
+  "uses": "training split only (the validation, test and zero-day rows are never read)"
+}

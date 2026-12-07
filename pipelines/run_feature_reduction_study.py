@@ -104,7 +104,7 @@ def build_rankings(config: dict, feature_sets: dict, out: Path) -> dict:
     """Rank the features using the TRAINING part of the seed-42 block-grouped split only (never validation, test or zero-day rows)."""
     fr = config["feature_reduction"]
     seed = fr["ranking_seed"]
-    cfg, sets, splits = seed_data(config, feature_sets, seed)
+    cfg, sets, splits = seed_data(config, feature_sets, seed, model_type=config["model"]["type"])
     train, pool, target = splits.train, list(sets["feature_pool"]), cfg["data"]["target_column"]
     rdir = out / "rankings"
     rdir.mkdir(exist_ok=True)
@@ -223,13 +223,17 @@ class Run:
             self.mapping_path.write_text(json.dumps(mapping, indent=2))
 
 
-def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashes: tuple[str, str], fr: dict) -> None:
+def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashes: tuple[str, str], fr: dict,
+            fit_idx: int | None = None, total_fits: int | None = None) -> None:
     features = list(job["features"])
     if len(set(features)) != len(features) or any(f not in splits.train.columns for f in features):
         raise RuntimeError(f"bad feature list for {job['arm']}/{job['method']}/{job['tier']}")
     if job["arm"] == "C_no_dst_port" and "dst_port" in features:
         raise RuntimeError("dst_port present in an arm that excludes it")
+    progress_tag = f"fit {fit_idx}/{total_fits} " if fit_idx is not None and total_fits is not None else ""
     t0 = time.time()
+    logger.info(f"[STAGE {progress_tag}seed={seed} arm={job['arm']} tier={len(features)}f] PREPROCESSING_AND_TRAINING started")
+    sys.stdout.flush()
     pred: dict = {}
     res = train_and_evaluate(cfg, sets, str(len(features)), True, splits, False, pred, features=features)
     fit_s = time.time() - t0
@@ -285,6 +289,12 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
         logger.warning(f"validation false-unknown rate on the {calibration} calibration population {calibration_val_fu:.4f} is far from the "
                        f"{cfg['open_set']['target_false_unknown_rate']} target (all-known validation rate={val_fu:.4f})")
 
+    logger.info(f"[STAGE {progress_tag}seed={seed} tier={len(features)}f] EVALUATION_DONE ({fit_s:.1f}s): "
+                f"acc={res['accuracy']:.4f} f1={res['f1']:.4f} fpr={res['false_positive_rate']:.4f} "
+                f"val_calib_fu={calibration_val_fu:.4f} test_fu={res.get('false_unknown_alarm_rate', float('nan')):.4f} "
+                f"zero_day={res.get('unknown_detection_rate', float('nan')):.4f}")
+    sys.stdout.flush()
+
     meta = {kk: row[kk] for kk in ("arm", "method", "tier", "draw", "variant", "seed")}
     append_csv(run.conf, [{**meta, "true": classes[i], "pred": classes[j], "count": int(cm[i, j])} for i in range(k) for j in range(k) if cm[i, j]])
     routing = []
@@ -295,8 +305,13 @@ def run_fit(cfg: dict, sets: dict, splits, job: dict, seed: int, run: Run, hashe
                 routing.append({**meta, "family": f, "predicted_class": c, "n": int(sel.sum()), "n_flagged_unknown": int(unk_flag[sel].sum())})
     append_csv(run.route, routing)
     if job["shap"]:
+        t_shap = time.time()
+        logger.info(f"[STAGE {progress_tag}seed={seed} tier={len(features)}f] SHAP_START (shap_rows={fr['shap_rows']})")
+        sys.stdout.flush()
         imp, _ = shap_with_bootstrap(pred["model"], pred["preprocessor"], splits.train, features, fr["shap_rows"], 1, seed)
         append_csv(run.shap, [{**meta, "feature": f, "importance": float(v)} for f, v in imp.items()])
+        logger.info(f"[STAGE {progress_tag}seed={seed} tier={len(features)}f] SHAP_DONE ({time.time() - t_shap:.1f}s)")
+        sys.stdout.flush()
     if seed == cfg["feature_reduction"]["ranking_seed"] and job["method"] == "ranked":
         aucs = []
         for ci, c in enumerate(classes):
@@ -324,7 +339,8 @@ def git_commit() -> str:
 
 def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[str], out: Path, smoke: bool, model_type: str = "xgboost") -> None:
     fr = config["feature_reduction"]
-    rankings = load_rankings(resolve_path(fr["out_dir"]))   # the rankings always live in the real output directory
+    rank_dir = out.parent if smoke else out
+    rankings = load_rankings(rank_dir)   # the rankings always live in the real output directory
     run = Run(out)
     import sklearn
     import xgboost
@@ -336,33 +352,47 @@ def run_study(config: dict, feature_sets: dict, seeds: list[int], parts: list[st
     calibration = config["open_set"].get("calibration", "all_known")
     run.manifest["invocations"].append({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "seeds": seeds, "parts": parts, "smoke": smoke, "model_type": model_type, "git_commit": git_commit(),
                                         "versions": {"xgboost": xgboost.__version__, "sklearn": sklearn.__version__, "pandas": pd.__version__},
-                                        "ranking_files": {f: file_sha(resolve_path(fr["out_dir"]) / "rankings" / f) for f in ARMS.values()},
+                                        "ranking_files": {f: file_sha(rank_dir / "rankings" / f) for f in ARMS.values()},
                                         "config": {"feature_reduction": fr, "model": {"type": model_type, "params": model_params, "random_state_policy": "fit seed"}, "data": config["data"],
                                                    "open_set": {"calibration": calibration, "target_false_unknown_rate": config["open_set"]["target_false_unknown_rate"]},
                                         "block_validation": {"block_size": config["tier_study"]["block_size"], "buffer": config["tier_study"]["buffer"]}}})
     run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
-    n_total = n_done = 0
+    pending_by_seed = {}
     for seed in seeds:
         jobs = [j for j in make_jobs(seed, rankings, fr, parts, smoke)]
-        todo = [j for j in jobs if (j["arm"], j["method"], int(j["tier"]), int(j["draw"]), j["variant"], seed) not in run.done]
-        n_total += len(todo)
+        pending_by_seed[seed] = [j for j in jobs if (j["arm"], j["method"], int(j["tier"]), int(j["draw"]), j["variant"], seed) not in run.done]
+    n_total = sum(len(v) for v in pending_by_seed.values())
+    n_done = 0
+    study_start = time.time()
+    logger.info(f"Starting study: model={model_type}, seeds={seeds}, parts={parts}, total_pending_fits={n_total}, out={out}")
+    sys.stdout.flush()
+    for seed in seeds:
+        todo = pending_by_seed[seed]
         if not todo:
             logger.info(f"seed {seed}: nothing to do")
             continue
         t_seed = time.time()
+        logger.info(f"[STAGE seed={seed}] DATA_LOAD_AND_BLOCK_SPLIT started")
+        sys.stdout.flush()
         cfg, sets, splits = seed_data(config, feature_sets, seed, model_type)
         hashes = run.check_split(splits, list(sets["feature_pool"]))
         run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
         for job in todo:
-            run_fit(cfg, sets, splits, job, seed, run, hashes, fr)
+            run_fit(cfg, sets, splits, job, seed, run, hashes, fr, fit_idx=n_done + 1, total_fits=n_total)
             n_done += 1
-        logger.info(f"seed {seed} done in {(time.time() - t_seed) / 60:.1f} min ({len(todo)} fits)")
+        logger.info(f"[SEED SUMMARY] seed={seed} done in {(time.time() - t_seed) / 60:.1f} min ({len(todo)} fits; total completed {n_done}/{n_total}, study elapsed {(time.time() - study_start) / 60:.1f} min)")
+        sys.stdout.flush()
     run.manifest["invocations"][-1]["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     run.manifest_path.write_text(json.dumps(run.manifest, indent=2))
-    logger.info(f"Feature-reduction run finished: {n_done} fits of {n_total} planned")
+    logger.info(f"Feature-reduction run finished: {n_done} fits of {n_total} planned ({(time.time() - study_start) / 60:.1f} min total)")
+    sys.stdout.flush()
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--step", choices=["rank", "run"], required=True)
     parser.add_argument("--seeds", nargs="*", type=int, help="default: feature_reduction.pilot_seeds")

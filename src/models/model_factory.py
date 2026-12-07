@@ -13,6 +13,7 @@ from typing import Any
 
 from src.models.base_model import BaseModel
 from src.models.hierarchical_model import HierarchicalModel
+from src.models.mlp_model import mlp_classifier
 from src.models.sklearn_model import logistic_regression, random_forest
 from src.models.xgboost_model import XGBoostModel
 from src.utils.config_loader import artifact_suffix
@@ -32,10 +33,12 @@ def create_model(model_type: str, params: dict[str, Any] | None = None) -> BaseM
         return random_forest(params)
     elif model_type == "logistic_regression":
         return logistic_regression(params)
+    elif model_type == "mlp":
+        return mlp_classifier(params)
     else:
         raise ValueError(
             f"Unknown model.type '{model_type}'. Add it to src/models/model_factory.py "
-            f"(known types: xgboost, lightgbm, random_forest, logistic_regression)."
+            f"(known types: xgboost, lightgbm, random_forest, logistic_regression, mlp)."
         )
 
 
